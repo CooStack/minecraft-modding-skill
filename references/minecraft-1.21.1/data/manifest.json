@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "minecraft_version": "1.21.1",
+  "mapping_primary_namespace": "mojang_named",
+  "generated_at": "2026-05-10T09:09:25.154179+00:00",
+  "project_root": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform",
+  "source": {
+    "zip_path": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\neoformruntime\\intermediate_results\\patch_7acf05113ecb034282a3e49bd9d443f92a4da716_output.zip",
+    "entry_count": 5364,
+    "sha256": "0348da537d0b9e611ee6d438a77b55d68ad5589cde002275beb01f75212c2415"
+  },
+  "mappings": {
+    "loom_tiny": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\fabric-loom\\1.21.1\\loom.mappings.1_21_1.layered+hash.2198-v2\\mappings.tiny",
+    "loom_base_tiny": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\fabric-loom\\1.21.1\\loom.mappings.1_21_1.layered+hash.2198-v2\\mappings-base.tiny",
+    "mojang_client_txt": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\fabric-loom\\1.21.1\\layered\\working_dir\\layered_hash_2198\\mojang\\client.txt",
+    "mojang_server_txt": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\fabric-loom\\1.21.1\\layered\\working_dir\\layered_hash_2198\\mojang\\server.txt",
+    "neoform_tsrg": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\neoformruntime\\intermediate_results\\mergeMappings_37703447528b13186a4fcd0b3da8be2a56f0121f_output.tsrg"
+  },
+  "jars": {
+    "neoform_merge_with_sources_jar": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\neoformruntime\\intermediate_results\\mergeWithSources_58c381a3affda47aaf539aa3855e96bd68d55959_output.jar",
+    "loom_mojang_merged_jar": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\fabric-loom\\minecraftMaven\\net\\minecraft\\minecraft-merged\\1.21.1-loom.mappings.1_21_1.layered+hash.2198-v2\\minecraft-merged-1.21.1-loom.mappings.1_21_1.layered+hash.2198-v2.jar",
+    "loom_intermediary_merged_jar": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\fabric-loom\\minecraftMaven\\net\\minecraft\\minecraft-merged-intermediary\\1.21.1-loom.mappings.1_21_1.layered+hash.2198-v2\\minecraft-merged-intermediary-1.21.1-loom.mappings.1_21_1.layered+hash.2198-v2.jar"
+  },
+  "artifacts": {
+    "neoform_version_manifest": "D:\\java\\mods\\CooParticlesAPI-MultiPlatform\\.gradle-user-home\\caches\\neoformruntime\\artifacts\\minecraft_1.21.1_version_manifest.json"
+  },
+  "counts": {
+    "java_files": 5364,
+    "classes": 5364,
+    "methods": 44392,
+    "fields": 28859,
+    "packages": 347,
+    "sides": {
+      "client": 1292,
+      "shared": 3792,
+      "server": 280
+    },
+    "systems": {
+      "rendering": 529,
+      "util": 520,
+      "client": 763,
+      "misc": 410,
+      "command": 116,
+      "registry": 84,
+      "data": 172,
+      "nbt_codec": 40,
+      "network": 380,
+      "server": 280,
+      "entity": 594,
+      "item": 255,
+      "level_world": 1221
+    }
+  },
+  "notes": [
+    "The KB indexes every Java source entry in the local NeoForm patched source zip.",
+    "The full source text is not copied into the skill data; query scripts read the local source zip on demand.",
+    "Mojang/named mappings are the primary namespace. Yarn names are not used as authoritative names for this project."
+  ]
+}

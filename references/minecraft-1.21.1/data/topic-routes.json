@@ -1,0 +1,79 @@
+{
+  "entity": [
+    "net.minecraft.world.entity",
+    "net.minecraft.world.entity.ai",
+    "net.minecraft.world.entity.player"
+  ],
+  "mob_ai": [
+    "net.minecraft.world.entity.ai",
+    "net.minecraft.world.entity.ai.goal",
+    "net.minecraft.world.entity.ai.behavior"
+  ],
+  "rendering": [
+    "net.minecraft.client.renderer",
+    "com.mojang.blaze3d",
+    "net.minecraft.client.model"
+  ],
+  "particle": [
+    "net.minecraft.core.particles",
+    "net.minecraft.client.particle"
+  ],
+  "level_world": [
+    "net.minecraft.world.level",
+    "net.minecraft.server.level"
+  ],
+  "block": [
+    "net.minecraft.world.level.block",
+    "net.minecraft.world.item.context"
+  ],
+  "item": [
+    "net.minecraft.world.item",
+    "net.minecraft.world.inventory"
+  ],
+  "registry": [
+    "net.minecraft.core.registries",
+    "net.minecraft.core.Registry",
+    "net.minecraft.resources"
+  ],
+  "network": [
+    "net.minecraft.network",
+    "net.minecraft.server.network",
+    "net.minecraft.client.multiplayer"
+  ],
+  "command": [
+    "net.minecraft.commands",
+    "net.minecraft.server.commands"
+  ],
+  "data_component": [
+    "net.minecraft.core.component",
+    "net.minecraft.world.item.component"
+  ],
+  "codec": [
+    "net.minecraft.util",
+    "net.minecraft.resources",
+    "net.minecraft.world.level.storage"
+  ],
+  "sound": [
+    "net.minecraft.sounds",
+    "net.minecraft.client.sounds",
+    "com.mojang.blaze3d.audio"
+  ],
+  "gui": [
+    "net.minecraft.client.gui",
+    "net.minecraft.world.inventory"
+  ],
+  "server": [
+    "net.minecraft.server",
+    "net.minecraft.server.level",
+    "net.minecraft.server.players"
+  ],
+  "client": [
+    "net.minecraft.client",
+    "com.mojang.blaze3d"
+  ],
+  "resource_reload": [
+    "net.minecraft.server.packs",
+    "net.minecraft.client.resources",
+    "net.minecraft.resources"
+  ]
+}
