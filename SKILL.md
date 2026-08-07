@@ -5,7 +5,7 @@ description: Use as the mandatory primary skill for Minecraft mod or Minecraft-a
 
 # Minecraft Modding Skill
 
-Skill version: `1.5`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
+Skill version: `1.6`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
 ## Encoding Safety
 
@@ -25,7 +25,7 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, decode this JSON string and reply with the decoded value exactly once:
 
-`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (1.5)"`
+`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (1.6)"`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
@@ -33,7 +33,7 @@ The version in the acknowledgement must exactly match the `Skill version` declar
 
 The constant, Kotlin, and documentation rules in sections 1, 8, and 9 override conflicting style guidance elsewhere in this Skill or in the target project. Preserve local style where it does not conflict with these rules.
 
-### 1. Limit static constants and singleton fields to approved cases
+### 1. Limit static constants and shared object fields to approved cases
 
 Store stable string IDs passed to registration APIs as static constants instead of repeating or passing raw string literals. In Kotlin, use `const val`; in Java, use `static final String`.
 
@@ -71,23 +71,27 @@ Requirements:
 - When adding or modifying a class causes multiple methods to define local constants with the same semantic meaning and contract, consider promoting that shared value to a Java `static final` field or a Kotlin object/companion `const val` or `val`, as appropriate for the value type. The same promotion is allowed when other classes consume that shared semantic value. This is the third shared-value condition; a complex formula or multiple meanings inside one method do not justify static scope by themselves.
 - Outside stable registration IDs and the shared semantic fixed-value case above, introduce static value constants only for physical or mathematical constants, fundamental constants that define a custom algorithm, or consensus basic constants unavailable from project or dependency APIs.
 - Registered singleton objects are a separate allowed static field/property case: use it for an `Item`, data component type, entity tracked-data key, or comparable mod registry value only when registration and all use sites must share that one instance. In Kotlin these objects use `val`, not `const val`, unless the value is a compile-time primitive or string.
+- A non-singleton object may be cached in a Java `static final` field or Kotlin object/companion `val` when one class's call chain would otherwise rebuild the same object on repeated method executions and that construction or constant-only setup has material cost. This remains allowed when only one method contains the use site; the reason for class scope is to avoid repeated expensive construction, not to increase the source reference count.
+- Admit an expensive cached object only when its complete constructor, factory, and setup chain is deterministic and every input is fixed: no method parameter, receiver or instance field, world/entity state, time, randomness, mutable external state, or other runtime context may affect the result. A plain cheap lookup such as `Blocks.DIRT.defaultBlockState()` does not qualify by itself, but an identical state followed by materially expensive setup using only fixed constants may qualify.
+- Treat every cached object as read-only after publication. A mutable type such as `ItemStack` qualifies only when every consumer can be audited, follows the same read-only convention, and never passes the shared instance to an API that may mutate it. Any consumer that needs mutation must first make an independent copy. If the call chain cannot enforce these conditions, keep construction local.
 - Search project and dependency APIs before defining a physical, mathematical, or consensus constant. If one class alone uses a missing constant, keep it on that feature class. When a second class needs it, extract it into a focused provider such as `MinecraftPhysicsConstants.GRAVITY_VELOCITY` and update both callers.
 
 #### Mandatory static value constant admission gate
 
-Treat every Java class-level `static final` primitive or string and every Kotlin class/object/companion `const val` or primitive/string `val` used as a constant as forbidden until it is positively classified into one allowed category above. The burden is to prove that the constant is allowed; uncertainty means the literal stays inline.
+Treat every Java class-level `static final` value and every Kotlin class/object/companion `const val` or `val` that is introduced as a value constant, registered singleton, or reusable cached object as forbidden until it is positively classified into one allowed category above. This gate does not cover infrastructure handles such as loggers that are not modeled as value constants. The burden is to prove that the constant is allowed; uncertainty means the literal or construction stays local.
 
 Apply these rules before writing the declaration and again before finishing the edited file:
 
-- Allowed static categories are exhaustive: stable registration string ID, one semantic fixed value shared by multiple methods or classes, missing physical or mathematical constant, fundamental base constant that defines a custom algorithm, missing consensus basic constant, or a registered singleton object whose identity must be shared. The two method-local cases above are not static categories. Do not invent another category for convenience, naming, testing, or style-checker compliance.
+- Allowed static categories are exhaustive: stable registration string ID, one semantic fixed value shared by multiple methods or classes, missing physical or mathematical constant, fundamental base constant that defines a custom algorithm, missing consensus basic constant, a registered singleton object whose identity must be shared, or a deterministic read-only object whose repeated constant-only construction has material cost. The two method-local numeric cases above are not static categories. Do not invent another category for convenience, naming, testing, or style-checker compliance.
 - Cooldowns, tick counts, durations, delays, speeds, maximum speeds, acceleration, turn rates, biases, offsets, distances, radii, ranges, chances, counts, multipliers, thresholds, interpolation factors, animation values, and other tuning inputs for one concrete feature stay inline when used once in a simple expression. Use method-local semantic constants when a complex argument formula or calculation combines fixed values with different meanings.
 - A descriptive uppercase name alone does not turn a tuning value into an algorithmic, physical, or shared constant. Promote it to class scope only when multiple methods created or modified in the class rely on the same semantic value, or when other classes consume that shared value; an equal literal with a different meaning is not a match.
-- Use the narrowest correct scope. Java method-local constants use `final`; Kotlin method-local constants use `val`. Promote a value to static or companion/object scope only after method scope is insufficient for its actual consumers.
+- Use the narrowest correct scope. Java method-local constants use `final`; Kotlin method-local constants use `val`. Promote a value to static or companion/object scope only after method scope is insufficient for its actual consumers, or when static lifetime is needed to avoid an approved object's repeated expensive construction.
 - Do not merge numerically equal values that represent different concepts. A damage multiplier and an animation multiplier remain separate even if both currently equal `1.5`.
-- After deleting behavior or fixing a bug, recount every affected constant's live use sites and reassess its semantic owner. If a formerly shared static constant is now used by only one method or one local scope, move the value into that scope as Java `final` or Kotlin `val` and remove the static declaration.
-- If constant `C` is owned by class `A`, but the change removes all valid uses from `A` or changes `A` so that `B` is now the clearer semantic owner, migrate `C` to `B`. Use a class-level constant in `B` only when multiple methods or classes still share it; otherwise make it local to the remaining method.
+- After deleting behavior or fixing a bug, recount every affected constant's live use sites and reassess its semantic owner. If a formerly shared static constant is now used by only one method or one local scope, move the value into that scope as Java `final` or Kotlin `val` and remove the static declaration unless it independently passes the registered-singleton or expensive cached-object category.
+- If constant `C` is owned by class `A`, but the change removes all valid uses from `A` or changes `A` so that `B` is now the clearer semantic owner, migrate `C` to `B`. Use a class-level constant in `B` only when multiple methods or classes still share it, or when it independently passes the registered-singleton or expensive cached-object category; otherwise make it local to the remaining method.
 - A feature-bound implementation parameter constant must be removed when its feature is deleted and no live use remains. This includes animation wait ticks, cooldowns, durations, speeds, multipliers, thresholds, offsets, ranges, chances, and comparable values that exist only to tune one behavior. Never retain or relocate one merely because it might be useful later.
-- A zero-reference constant may remain only when it belongs in a dedicated constants collection class or object and already qualifies as a durable mathematical or physical constant, stable registration ID or registration object, fundamental custom-algorithm or domain constant, missing consensus basic constant, or an equivalent category allowed by this admission gate. Do not move an obsolete feature parameter into a constants collection to evade deletion.
+- An expensive cached object must have at least one live consumer whose repeated execution would otherwise rebuild it. Delete the field when its last consumer disappears; avoiding construction cannot justify a zero-reference field.
+- A zero-reference constant may remain only when it belongs in a dedicated constants collection class or object and already qualifies as a durable mathematical or physical constant, stable registration ID or registration object, fundamental custom-algorithm or domain constant, missing consensus basic constant, or an equivalent durable category allowed by this admission gate. The expensive cached-object category is not a zero-reference exception. Do not move an obsolete feature parameter into a constants collection to evade deletion.
 - Document every retained zero-reference constants-collection entry in Chinese with its durable role or intended future integration point, and report that exception in the work summary. If the role is vague, the category cannot be proven, or the declaration still belongs to a deleted feature, delete it.
 - When editing a file, inspect every touched or behavior-relevant static value constant in that file, including pre-existing declarations used by the changed code. Inline and remove each disallowed declaration instead of preserving it for consistency with surrounding code.
 - Before the final response, report every newly added or intentionally retained static value constant and its allowed category, plus every retained zero-reference exception and its intended future role. If a physical, mathematical, or consensus constant remains, also state which project or dependency APIs were searched. If no value constant remains, state that directly.
@@ -130,6 +134,15 @@ val criticalDamageBonus = 2.0
 val armorScale = 4.0
 applyDamage((attackPower * baseDamageMultiplier + criticalDamageBonus) / armorScale)
 ```
+
+Allowed when repeated execution would rebuild one materially expensive, constant-only, read-only value:
+
+```java
+private static final ItemStack READ_ONLY_DISPLAY_STACK =
+        buildMateriallyExpensiveConstantDisplayStack();
+```
+
+The helper above stands for project-specific construction whose material cost has been verified; its full implementation may use only fixed inputs. Consumers may inspect `READ_ONLY_DISPLAY_STACK`; a consumer that needs to change it must call `READ_ONLY_DISPLAY_STACK.copy()` first. A normal `new ItemStack(...)` plus one cheap component assignment is not enough. Do not promote the construction when any argument or setup value comes from a method parameter or runtime state.
 
 ### Numeric literal spelling
 
@@ -579,7 +592,7 @@ Use this sequence for Minecraft mod development tasks:
 2. Reply once with the decoded activation message defined above.
 3. Identify loader, mappings, Minecraft version, and target side.
 4. If a Gradle task is required, use local `gradle` first and fall back to the project wrapper only when local Gradle is unavailable or not configured.
-5. Find or define the main-class `MOD_ID` constant, registration ID constants, and required registered singleton objects. Apply the mandatory static value constant admission gate, keep simple one-off feature numbers inline, and use method-local or shared constants only under the permitted semantic-scope rules. After deletion or bug-fix work, demote or migrate constants whose reference count or semantic owner changed, delete every zero-reference feature parameter, and retain a zero-reference durable constant only in an appropriate dedicated constants collection.
+5. Find or define the main-class `MOD_ID` constant, registration ID constants, required registered singleton objects, and any deterministic read-only object whose repeated constant-only construction is materially expensive. Apply the mandatory static value constant admission gate, keep simple one-off feature numbers inline, and use method-local or shared constants only under the permitted semantic-scope rules. After deletion or bug-fix work, demote or migrate constants whose reference count or semantic owner changed, delete every zero-reference feature parameter or expensive cached object, and retain a zero-reference durable constant only in an appropriate dedicated constants collection.
 6. Inspect relevant Minecraft or mod dependency classes before changing behavior.
 7. For Kotlin, run the bundled extension finder for relevant receiver types, prefer compatible extension functions, and verify Kotlin property access, math, and random APIs before using Java interop.
 8. Before creating a feature or declaration, search existing behavior, helper, utility, manager, extension, equivalent packages, and call sites. Before modifying a function or method, prefer indexed GitNexus caller data when available and run `scripts/find_callers.py` for exact source positions; then trace implementations, wiring, state flow, and user-visible consumers. If the request conflicts with an existing behavior or requires high-cost compatibility, notify the user and wait for the decision before implementation.
@@ -588,7 +601,7 @@ Use this sequence for Minecraft mod development tasks:
 11. Build against verified symbols from the exact dependency version instead of memory.
 12. Implement with the project's established architecture, registration style, Javadoc or KDoc rules, and Chinese-only comment rule for the source language.
 13. Select the verification level from the rules below.
-14. Perform only the checks allowed by that level. Cover compile-time references, imports, interface naming, side usage, resource identifiers, the mandatory constant admission audit for every touched file, registered singleton reuse, caller-query ambiguity, Kotlin property access, Kotlin math and random usage, comment language, and documentation accuracy only where applicable.
+14. Perform only the checks allowed by that level. Cover compile-time references, imports, interface naming, side usage, resource identifiers, the mandatory constant admission audit for every touched file, registered singleton reuse, cached-object determinism and read-only use, caller-query ambiguity, Kotlin property access, Kotlin math and random usage, comment language, and documentation accuracy only where applicable.
 
 ## Verification Scope
 
