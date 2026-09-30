@@ -1,6 +1,6 @@
-# Minecraft 1.21.1 Shader Compatibility
+# Minecraft Shader Compatibility
 
-Use this reference for Minecraft `1.21.1` shader, framebuffer, post-process, shader API, and RenderType-like rendering work.
+Use this reference for shader, framebuffer, post-process, shader API, and RenderType-like rendering work across Minecraft versions.
 
 ## Compatibility scope
 
@@ -12,24 +12,21 @@ Run a quick Iris impact check for every shader or render-path change. Perform fu
 
 Before adding Iris-specific code, search existing shader managers, render layers, callbacks, optional integration modules, and extension packages. Reuse the established path when it already owns Iris compatibility.
 
-## OpenGL ceiling for 1.21.1
+## OpenGL and GLSL ceiling
 
-Treat OpenGL 3.2 Core and GLSL `150` as the required baseline. Development-machine support for newer OpenGL versions or extensions does not raise that baseline.
+Determine the OpenGL context version that the target Minecraft version and active render backend actually request or guarantee. Select a GLSL `#version` supported by that context; do not treat `150`, `330`, or any other version as a universal baseline. The shader declaration must not exceed the verified GLSL ceiling, and development-machine support for newer OpenGL versions or extensions does not raise it.
 
-Do not use required-path features that depend on OpenGL 4.x, including:
+Do not use required-path features that exceed the verified OpenGL or GLSL ceiling, including:
 
-- GLSL versions or syntax newer than `150`, including explicit `layout(location = ...)` qualifiers
-- compute or tessellation shader stages
-- shader storage buffer objects, `std430`, or shader storage bindings
-- image load/store, image uniforms, or image binding APIs
-- atomic counters or OpenGL 4-only memory barriers
-- direct-state-access APIs such as named buffer or texture operations
-- persistent mapped buffers or other OpenGL 4-only allocation paths
-- host imports or calls from LWJGL `GL40` and newer classes
+- GLSL declarations or syntax newer than the selected compatible version
+- shader stages that the target context does not provide
+- buffer layouts, storage bindings, image operations, atomic operations, or memory barriers introduced after the target context version
+- direct-state-access, persistent mapping, or other host APIs unavailable in the target context
+- LWJGL OpenGL imports or calls for a version newer than the target context
 
-Do not depend on an extension merely because the local driver exposes it. The required path must work without OpenGL 4 features.
+Do not depend on an extension merely because the local driver exposes it. The required path must work within the capabilities guaranteed by the target game context.
 
-Prefer GLSL `150` vertex/fragment shaders, uniforms or supported uniform buffers, VBO/VAO input, textures, framebuffer attachments, and multi-pass ping-pong rendering. Replace compute work with CPU preparation or fragment-pass processing; replace shader storage with supported buffers, textures, or explicit pass inputs.
+Prefer the lowest GLSL version that satisfies the requested effect within the verified context ceiling. Use vertex/fragment shaders, uniforms or supported uniform buffers, VBO/VAO input, textures, framebuffer attachments, and multi-pass ping-pong rendering when they fit the target context. Replace unsupported compute work with CPU preparation or fragment-pass processing; replace unsupported shader storage with compatible buffers, textures, or explicit pass inputs.
 
 ## Iris compatibility boundaries
 
@@ -51,10 +48,10 @@ If the requested effect cannot be made safe under Iris, provide an explicit fall
 
 For a full Iris compatibility case, verify at minimum:
 
-1. Minecraft `1.21.1` without Iris.
+1. The target Minecraft version without Iris.
 2. Iris installed with shader packs disabled.
 3. Iris installed with a representative shader pack enabled.
 4. Resource reload, window resize, world join/leave, and effect enable/disable transitions.
 5. No black frame, stale framebuffer, depth corruption, missing geometry, state leakage, or broken final composite.
 
-Compile shaders against GLSL `150`, run the required path on an OpenGL 3.2 Core context, and scan shader and host sources for OpenGL 4-only tokens or LWJGL calls. Record any untested matrix entry instead of claiming compatibility.
+Compile shaders against the selected GLSL version, run the required path on the OpenGL context guaranteed by the target Minecraft version and render backend, and scan shader and host sources for declarations, syntax, or LWJGL calls above that ceiling. Record any untested matrix entry instead of claiming compatibility.

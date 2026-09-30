@@ -6,6 +6,13 @@ This flow is derived from the structure and style of Minecraft `1.21.1` Mojang/n
 
 A good 1.21.1 mod feature should look like a small extension of vanilla's existing subsystem, not like a separate framework fighting Minecraft's lifecycle.
 
+Before choosing the implementation shape, apply the project's nature and architecture scope gate:
+
+- Inspect the repository tree, build files, source sets, main mod class, and nearby implementations to decide whether the project is empty or established.
+- For an empty project, confirm its audience and release or engineering stage. A reusable Mod API, API integration or compatibility layer, plugin or extension platform, library, or similar public framework can justify structured module boundaries, interfaces or abstract contracts, and factories where implementations or creation lifecycles are interchangeable. An ordinary feature project should use the smallest direct structure and reject speculative `Manager`, `Service`, `Factory`, or interface layers.
+- For an established project, identify its primary purpose and whether its current framework is intended for release or is still exploratory. Read representative code and follow its call style, parameter modeling, variable declarations, class boundaries, source-set split, and registration conventions.
+- Scale structure to the requested feature's actual lifecycle, side, persistence, compatibility, reuse, and blast radius. Do not infer an abstraction from similar-looking code, and do not replace missing evidence with model memory. Ask one focused question before coding when the unresolved intent could change the design.
+
 Before coding, classify the feature:
 
 - Definition type: block, item, entity, particle, sound, menu, command, data-driven object, renderer, worldgen feature, capability/attachment-like state, or networking payload
@@ -66,6 +73,7 @@ Development pattern:
 3. Register definitions in the loader's expected lifecycle.
 4. Keep definition objects mostly stateless.
 5. Store dynamic state in `BlockState`, `ItemStack` components/data, `Entity`, `BlockEntity`, or world saved data.
+6. For every newly added item and block, apply the [mandatory creative inventory inclusion gate](../../SKILL.md#mandatory-creative-inventory-inclusion): register any required block item form and include the entry in the mod's corresponding creative tab/item group. Reuse the existing category or create the missing mod category through verified loader APIs. Only an explicit user request to exclude the affected content permits omission. Verify the actual group population and initialization wiring, not just registry registration or command availability, while respecting Verification Scope's client-testing boundary.
 
 Vanilla style pressure test:
 
@@ -288,6 +296,8 @@ Development pattern:
 
 Minimum checks after implementing a feature:
 
+For gameplay checks driven through a Minecraft MCP shared by multiple agents, first follow [../minecraft-mcp-control.md](../minecraft-mcp-control.md) for FIFO ownership, top-level write tokens, explicit release, disconnect cleanup, and the owner indicator.
+
 - Compile with the project's chosen Gradle path. In this workspace policy, use system `gradle` when Gradle is required.
 - Check dedicated-server classloading for common/server changes that might reference client classes.
 - Check client startup for renderer/resource changes.
@@ -337,11 +347,12 @@ Fix: sync small authoritative deltas/events; derive visuals locally.
 
 ## 12. Default AI Workflow For 1.21.1 Mojmap Work
 
-1. Read `project-structure.md` to classify the target subsystem.
-2. Read this `mod-development-flow.md` to choose state, side, sync, serialization, and resource strategy.
-3. Inspect the user project's actual loader/source-set conventions.
-4. Only then use `mc1211_query.py` for exact vanilla symbols, method bodies, package inventory, or mapping bridges.
-5. Implement in the user's project style.
-6. Verify compile/load/runtime behavior with the narrowest meaningful Gradle/game checks.
+1. Apply the project nature and architecture scope gate: classify empty versus established, confirm audience and release or engineering status when needed, and sample existing style and call patterns.
+2. Read `project-structure.md` to classify the target subsystem.
+3. Read this `mod-development-flow.md` to choose state, side, sync, serialization, and resource strategy.
+4. Inspect the user project's actual loader/source-set conventions.
+5. Only then use `mc1211_query.py` for exact vanilla symbols, method bodies, package inventory, or mapping bridges.
+6. Implement in the justified architecture scope and the user's project style.
+7. Verify compile/load/runtime behavior with the narrowest meaningful Gradle/game checks.
 
 This keeps most AI sessions from starting with scripts while still retaining exact-source accuracy when needed.

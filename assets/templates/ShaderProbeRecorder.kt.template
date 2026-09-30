@@ -2,25 +2,37 @@ package {{package_name}}.graphics
 
 import java.nio.file.Path
 
+/**
+ * 记录可与捕获图像关联分析的确定性着色器状态。
+ */
 class ShaderProbeRecorder {
 
+    /**
+     * 采集场景状态并写出机器可读的探针 JSON。
+     *
+     * 示例：`recorder.record(scene, outputDir.resolve("probe.json"))`。
+     *
+     * @param scene 当前着色器场景
+     * @param outputJson 探针 JSON 的输出路径
+     * @return 探针路径、uniform 快照和 OpenGL 错误
+     */
     fun record(
         scene: ShaderSceneManifest,
         outputJson: Path,
     ): ShaderProbeResult {
-        /*
-         * Record deterministic state that AI can combine with the captured images.
-         * Good examples:
-         * - sampled pixel values
-         * - effective uniform values
-         * - framebuffer attachment metadata
-         * - pass order
-         * - GL errors
-         */
-        TODO("Write probe JSON with sampled state and debug metadata")
+        // 记录采样像素、实际 uniform、帧缓冲附件、阶段顺序和 GL 错误。
+        TODO("请写入包含采样状态和调试元数据的探针 JSON")
     }
 }
 
+/**
+ * 保存一次状态探针的输出位置和关键状态快照。
+ *
+ * @property sceneId 场景稳定标识
+ * @property probeJsonPath 探针 JSON 的相对路径
+ * @property uniformSnapshot 键为 uniform 名称，值为可序列化的实际状态值
+ * @property glErrors 捕获期间记录的 OpenGL 错误文本
+ */
 data class ShaderProbeResult(
     val sceneId: String,
     val probeJsonPath: String,

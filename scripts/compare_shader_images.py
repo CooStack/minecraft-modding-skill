@@ -17,7 +17,7 @@ from typing import Iterable
 
 try:
     from PIL import Image  # type: ignore
-except Exception:  # pragma: no cover - optional dependency
+except Exception:  # pragma: no cover - 可选依赖
     Image = None
 
 

@@ -9,16 +9,22 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Own the hidden OpenGL context, stable artifact directories, and metadata used
- * by offscreen tests against the project's standalone shader API.
+ * 管理离屏测试所需的隐藏 OpenGL 上下文、稳定制品目录和元数据，
+ * 用于验证项目的独立着色器 API。
  *
- * In a CooParticlesAPI-style project, this extension should serve tests that stay
- * inside abstractions such as CooShaderProgram, GlFrameBuffer, VertexBuffer,
- * GlTexture, ShaderPipe, and PipeLinker.
+ * 在 CooParticlesAPI 风格的项目中，此扩展应服务于只使用
+ * CooShaderProgram、GlFrameBuffer、VertexBuffer、GlTexture、ShaderPipe
+ * 和 PipeLinker 等抽象的测试。
  */
 class ShaderTestExtension : BeforeAllCallback, AfterAllCallback, ParameterResolver {
+    /** 当前测试类共享的离屏运行环境，在 `beforeAll` 中完成初始化。 */
     private lateinit var runtime: ShaderTestRuntime
 
+    /**
+     * 创建隐藏 OpenGL 上下文和稳定制品目录。
+     *
+     * @param context 当前 JUnit 测试容器上下文
+     */
     override fun beforeAll(context: ExtensionContext) {
         val projectRoot = Path.of("").toAbsolutePath()
         val artifactRoot = projectRoot.resolve("build/test-artifacts/shaders")
@@ -35,39 +41,89 @@ class ShaderTestExtension : BeforeAllCallback, AfterAllCallback, ParameterResolv
         )
     }
 
+    /**
+     * 在测试类结束后释放已经创建的隐藏 OpenGL 上下文。
+     *
+     * @param context 当前 JUnit 测试容器上下文
+     */
     override fun afterAll(context: ExtensionContext) {
         if (::runtime.isInitialized) {
             destroyHiddenContext(runtime.contextHandle)
         }
     }
 
+    /**
+     * 判断参数是否请求当前扩展维护的 [ShaderTestRuntime]。
+     *
+     * @param parameterContext 待解析参数的上下文
+     * @param extensionContext 当前 JUnit 扩展上下文
+     * @return 参数类型为 [ShaderTestRuntime] 时返回 `true`
+     */
     override fun supportsParameter(
         parameterContext: ParameterContext,
         extensionContext: ExtensionContext,
     ): Boolean = parameterContext.parameter.type == ShaderTestRuntime::class.java
 
+    /**
+     * 返回当前测试类共享的着色器运行环境。
+     *
+     * @param parameterContext 待解析参数的上下文
+     * @param extensionContext 当前 JUnit 扩展上下文
+     * @return 已在 `beforeAll` 中初始化的运行环境
+     */
     override fun resolveParameter(
         parameterContext: ParameterContext,
         extensionContext: ExtensionContext,
     ): Any = runtime
 
+    /**
+     * 创建不显示窗口的项目兼容 OpenGL 上下文。
+     *
+     * @return 原生上下文句柄
+     */
     private fun createHiddenContext(): Long {
-        TODO("Create a hidden GLFW or LWJGL OpenGL context here")
+        TODO("请在此创建隐藏的 GLFW 或 LWJGL OpenGL 上下文")
     }
 
+    /**
+     * 释放由 [createHiddenContext] 创建的上下文。
+     *
+     * @param handle 待释放的原生上下文句柄
+     */
     private fun destroyHiddenContext(handle: Long) {
-        TODO("Destroy the hidden OpenGL context here")
+        TODO("请在此销毁隐藏的 OpenGL 上下文")
     }
 
+    /**
+     * 查询当前上下文报告的 OpenGL 版本。
+     *
+     * @return `GL_VERSION` 文本
+     */
     private fun queryGlVersion(): String {
-        TODO("Read GL_VERSION from the active context")
+        TODO("请从当前上下文读取 GL_VERSION")
     }
 
+    /**
+     * 查询当前上下文使用的驱动厂商和渲染器。
+     *
+     * @return `GL_VENDOR` 与 `GL_RENDERER` 的组合文本
+     */
     private fun queryDriverString(): String {
-        TODO("Read GL_VENDOR and GL_RENDERER from the active context")
+        TODO("请从当前上下文读取 GL_VENDOR 和 GL_RENDERER")
     }
 }
 
+/**
+ * 保存离屏着色器测试共享的路径、上下文和驱动信息。
+ *
+ * @property projectRoot 项目根目录
+ * @property artifactRoot 所有着色器测试制品的根目录
+ * @property baselineRoot 基准图资源目录
+ * @property sceneRoot 场景清单资源目录
+ * @property contextHandle 隐藏 OpenGL 上下文的原生句柄
+ * @property glVersion 当前上下文报告的 OpenGL 版本
+ * @property driverString 当前驱动厂商和渲染器文本
+ */
 data class ShaderTestRuntime(
     val projectRoot: Path,
     val artifactRoot: Path,

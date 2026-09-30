@@ -3,7 +3,17 @@ package {{package_name}}.graphics
 import java.nio.file.Files
 import java.nio.file.Path
 
+/**
+ * 通过命令行复用着色器测试流程，生成与 JUnit 路径一致的捕获制品。
+ */
 object ShaderCaptureCli {
+    /**
+     * 从首个命令行参数读取场景清单并执行完整捕获流程。
+     *
+     * 示例：`ShaderCaptureCli.main(arrayOf("src/test/resources/shader-scenes/glow.json"))`。
+     *
+     * @param args 首项为场景清单路径，其余参数由项目按需扩展
+     */
     @JvmStatic
     fun main(args: Array<String>) {
         val scenePath = Path.of(args.firstOrNull() ?: error("Expected a scene manifest path"))
@@ -11,11 +21,7 @@ object ShaderCaptureCli {
         val artifactRoot = projectRoot.resolve("build/test-artifacts/shaders/cli")
         Files.createDirectories(artifactRoot)
 
-        /*
-         * Reuse the same helper classes as the JUnit path. This CLI exists only
-         * for batch runs or fast iteration loops; it should not diverge from the
-         * test implementation.
-         */
-        TODO("Load manifest, render scene, capture passes, record probes, compare baseline if present, write capture manifest")
+        // 复用 JUnit 流程中的辅助类，避免批量捕获与测试实现产生分歧。
+        TODO("请加载清单、渲染场景、捕获阶段输出、记录探针、比较可选基准并写入捕获清单")
     }
 }

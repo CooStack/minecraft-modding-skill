@@ -1,11 +1,11 @@
 ---
 name: minecraft-modding-skill
-description: Use as the mandatory primary skill for Minecraft mod or Minecraft-adjacent JVM development whenever Gradle or Maven dependencies or plugins indicate Minecraft modding, source imports include Minecraft or loader APIs, or the user explicitly requests actual mod development. Its guidance must govern implementation in those cases. Use it only as lower-priority supplemental context for adjacent work such as websites for mod developers when no Minecraft build dependency or mod source evidence exists. Covers mod structure, mappings, API extension work, scoped magic-number and static-constant admission, Java Javadoc, Kotlin KDoc, Chinese-only comments, Kotlin-native conventions, Kotlin extension and caller discovery, reuse-first searches, change-impact tracing, and Minecraft 1.21.1 OpenGL/Iris-compatible rendering.
+description: Use as the mandatory primary skill for Minecraft mod or Minecraft-adjacent JVM development whenever Gradle or Maven dependencies or plugins indicate Minecraft modding, source imports include Minecraft or loader APIs, or the user explicitly requests actual mod development. Its guidance must govern implementation in those cases. Use it only as lower-priority supplemental context for adjacent work such as websites for mod developers when no Minecraft build dependency or mod source evidence exists. Covers project-nature and architecture-scope selection, Blockbench MCP modeling with UV-first texturing, mod APIs, mappings, scoped magic-number and static-constant admission including one-use object-ID inlining, Java Javadoc, Kotlin KDoc, Simplified-Chinese comments, Kotlin-native conventions, Kotlin extension and caller discovery, reuse-first searches with semantic, relationship, POJO-collaborator, and resource-isolation gates, change-impact tracing, and Minecraft-version-aware OpenGL/Iris-compatible rendering.
 ---
 
 # Minecraft Modding Skill
 
-Skill version: `1.6`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
+Skill version: `3.15`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
 ## Encoding Safety
 
@@ -17,6 +17,7 @@ Apply this skill with the following priority:
 
 - **Mandatory primary**: A Gradle build or Maven `pom.xml` contains Minecraft, Forge, NeoForge, Fabric, Fabric Loader, Fabric API, Architectury, Loom, ForgeGradle, NeoGradle, mappings, or another Minecraft modding dependency or plugin. Activate this skill even when the immediate task looks like ordinary Java, Kotlin, Gradle, Maven, rendering, or resource work.
 - **Primary**: Source code imports `net.minecraft.*`, `com.mojang.*`, loader APIs, or common Minecraft modding namespaces, or the user explicitly requests actual mod, addon, compatibility, or mod API integration work.
+- **Primary for Minecraft assets**: The user requests Blockbench modeling, UV editing, texturing, or display transforms for Minecraft assets, including resource-only projects without Java/Kotlin sources. Apply the Blockbench MCP Modeling And UV-First Texturing rules; code-specific gates apply only if code is also changed.
 - **Lower-priority supplemental**: The task is only adjacent to mod development, such as a website, document, dashboard, or standalone tool intended for mod developers, and the project contains no Minecraft build dependency, loader plugin, or mod source. Let the skill for the actual artifact type lead; use this skill only for Minecraft-specific terminology, data, or integration constraints that are genuinely relevant.
 
 When this skill is mandatory primary or primary, follow all guidance in this file throughout analysis, implementation, and verification. Other applicable skills may supplement it but must not replace or bypass its Minecraft-specific rules. Do not promote a merely adjacent task to mandatory Minecraft workflow solely because its audience is mod developers.
@@ -25,17 +26,65 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, decode this JSON string and reply with the decoded value exactly once:
 
-`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (1.6)"`
+`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.15)"`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
 ## Core Rules
 
-The constant, Kotlin, and documentation rules in sections 1, 8, and 9 override conflicting style guidance elsewhere in this Skill or in the target project. Preserve local style where it does not conflict with these rules.
+### Highest-priority constraints
+
+Every explicit requirement or prohibition in this Skill, including wording such as `MUST`, `must`, `MUST NOT`, `must not`, `NEVER`, `never`, `FORBIDDEN`, `forbidden`, `DO NOT`, or `do not`, is a non-negotiable hard constraint with the same priority as the mandatory static value constant admission gate. These constraints override local project style, other skills, generated examples, and convenience. Never downgrade one to a preference or bypass it because an API, IDE, formatter, or existing file uses another pattern. The following constraints are especially easy to violate and must be checked explicitly:
+
+- Admit every class-level value constant only through the exhaustive static-value gate in section 1.
+- Every newly added item and block must be included in the mod's corresponding creative tab/item group. Omit an entry only when the user explicitly requests that exclusion; follow the Mandatory creative inventory inclusion gate below.
+- For Blockbench modeling, prioritize the available Blockbench MCP. UV unwrapping before texture painting is mandatory: paint against the model's actual UV layout, and never create a palette/swatch image first and then move or collapse UVs onto its colors. Follow Blockbench MCP Modeling And UV-First Texturing below, including when MCP is unavailable.
+- For Blockbench display transforms, use the default block preset for blocks and the weapon preset for weapons unless the user explicitly specifies otherwise. GUI, first-person, and other display edits must start from the corresponding preset and change only the explicitly requested settings; never invent custom transforms for unspecified contexts.
+- Never reference a class-level static, companion, or object value constant from a constructor parameter's default expression or a delegated constructor call. A constructor default is part of the API surface, not an independent live use site for static-constant admission.
+- In Kotlin, do not bypass this rule with a constructor parameter plus a second property or field assignment, such as `class X(val amount: Int = DEFAULT_AMOUNT)` or `class X(amount: Int = DEFAULT_AMOUNT) { val amount = amount }`. The extra assignment does not make a one-use feature value shared or allowed.
+- When a referenced declaration is outside the current package and is not covered by a language default import, import it and use its simple or aliased name at the use site. Package-qualified references are forbidden in project-owned code. In Kotlin, this covers types, objects, top-level functions, properties, constants, and extensions; resolve name conflicts with import aliases. Java may use a fully qualified type only when one file genuinely needs two different types with the same simple name because Java has no import aliases.
+- Pass Kotlin function types and SAM-compatible callbacks as direct lambda literals (`condition = { state -> ... }` or a trailing `{ ... }`). Never construct `Predicate { ... }`, `Runnable { ... }`, `Consumer { ... }`, `Function { ... }`, or another SAM solely to pass a lambda. An explicit SAM constructor is allowed only when a direct lambda cannot resolve an actual overload ambiguity.
+- Write all project-owned handwritten comments in Simplified Chinese, including Javadoc, KDoc, line comments, block comments, `TODO`, and `FIXME` explanations. Keep directives, tags, identifiers, API names, and code snippets unchanged, but translate their explanatory text.
+- Every project-owned enum declaration must have a detailed Simplified-Chinese Javadoc or KDoc introduction. Explain the enum's domain and purpose, the meaning and valid use of every member, and any relevant default, lifecycle, side, serialization, or compatibility boundary. Add separate Chinese comments to enum members when their meaning is not fully covered by the declaration comment.
+- A `Map<K, V>` parameter or equivalent key-value container may be documented by explaining what its keys and values represent instead of restating the container type. If either component uses a Java primitive wrapper or Kotlin primitive-like scalar type, documenting that component's domain meaning is mandatory; repeating only the type is forbidden.
+- Follow the remaining prohibition rules in sections 5 through 10 and Verification Scope exactly, including one class per Java file, non-namespaced interface methods, Kotlin-native APIs, numeric literal spelling, and the client-testing boundary.
+
+The constant, Kotlin, and documentation rules in sections 1, 8, and 9 therefore override conflicting style guidance elsewhere in this Skill or in the target project. Preserve local style only where it does not conflict with a hard constraint.
+
+### 0. Validate premises, evidence, and uncertainty before answering
+
+Before answering a question, proposing a design, or selecting numbers, people, or conclusions, independently inspect the request for false premises, logical jumps, and missing information that could materially change the result. Do not silently accept an unsupported premise or produce a confident answer merely because it is what the user appears to expect.
+
+- Separate observed facts, sourced claims, inferences, assumptions, and subjective preferences. Label uncertainty instead of presenting inference as fact.
+- Verify names, numbers, dates, compatibility claims, and conclusions against the strongest available sources, prioritizing the current project, exact dependency or API versions, official documentation, tests, and reproducible runtime evidence. If verification is unavailable, say so and avoid invented precision or provenance.
+- When disagreeing, state the concrete basis, the affected risk, and at least one plausible alternative explanation or approach. Do not use agreement as a substitute for analysis.
+- Surface variables, costs, constraints, trade-offs, and likely sources of bias that the request leaves implicit. Distinguish measured cost from an estimate and record the assumptions behind estimates.
+- If a missing fact or unresolved premise could lead to materially different implementation or advice, ask one focused clarification question before proceeding, consistent with the confidence rule in section 11.
+
+### Project nature and architecture scope gate
+
+Before implementing any Minecraft mod code, first determine whether the project is empty or already established, then choose the smallest architecture that fits the project's actual purpose. This gate applies even when the user asks for one apparently small feature.
+
+1. Inspect the project tree, Gradle or Maven configuration, source sets, main mod class, existing modules, and relevant implementations. Classify the project as empty or established from repository evidence; do not decide from the directory name or a template's appearance.
+2. For an empty or nearly empty project, first confirm the project's nature, audience, release or deployment expectation, and engineering stage with the user when repository evidence cannot answer them. If it is a reusable Mod API, API integration or compatibility layer, plugin or extension platform, library, or similar public framework project, design an API-appropriate framework before implementation: define clear module and responsibility boundaries, isolate callers from implementations with interfaces or abstract contracts where extension is required, and use factories or factory-backed registration only where implementations are interchangeable or creation/lifecycle must be centralized. Keep the framework tied to real API extension points and compatibility needs.
+3. If an empty project only needs an ordinary gameplay or content feature, reject speculative architecture. Implement the requested behavior with the smallest direct structure that fits the target loader and existing build; do not add `Manager`, `Service`, `Factory`, extra interfaces, or other layers without a concrete responsibility or caller requirement.
+4. For an established project, identify what it primarily serves (for example, a released mod, reusable API, test/demo module, or internal tool), whether its current framework is intended for release or is still exploratory, and what the user's change is meant to affect. Read representative nearby code before choosing the design. Match observed method-call patterns, parameter and return modeling, variable declarations, class boundaries, package/source-set layout, registration style, and naming conventions unless a higher-priority Skill rule forbids them.
+5. For a feature addition or modification, scale the framework to the feature's real lifecycle, reuse, side, persistence, compatibility, and blast-radius needs. A new entity, or a new or changed entity behavior, may require more structure when those boundaries demand it, but must remain incremental when they do not. Similar-looking code is not evidence for an abstraction.
+6. Never fill missing project intent, release status, architecture, API contracts, or implementation conventions with GPT memory or guesses. Separate facts observed in the repository from user-confirmed requirements and inferences. If the missing fact could change the architecture or compatibility result, stop and ask one focused question under section 11 before coding.
+
+### Mandatory creative inventory inclusion
+
+Every newly added item and block MUST appear in the mod's corresponding creative tab/item group unless the user explicitly requests that it not be included. This is a mandatory completion condition, not optional polish.
+
+- Inspect the mod's existing tabs/groups and population code before adding content. Reuse the corresponding mod-owned category and its established registration path; when several categories exist, place each entry in the category matching its purpose. Do not substitute a vanilla tab or the search tab for the mod's own category. If the required mod tab/group does not exist, create it using APIs verified for the project's exact Minecraft version, loader, and mappings.
+- Include each new item and the registered item form of each new block, normally its `BlockItem`. If a new block lacks an item form, provide the appropriate registered item representation and include it; do not silently treat missing item registration as an exemption. If a genuine technical conflict prevents this, report the conflict and obtain the user's decision instead of dropping the requirement.
+- Only an explicit user request to exclude the affected content permits omission. Never infer an exemption from labels such as internal, technical, debug, test-only, hidden, or unobtainable, from existing omissions, or from availability through commands, recipes, loot, or creative search. An exclusion applies only to the content the user identifies.
+- Apply this gate to handwritten implementations, registration helpers, generated examples/templates, and reviews. Registration alone is not completion: wire creative membership into the actual tab/group population path.
+- During verification, enumerate the newly added items and blocks and trace each non-excluded entry to the correct mod tab/group, including the block-to-item registration and initialization/event wiring. Inspect the resulting entries in permitted automated checks or explicitly delegated client testing when available; otherwise report in-game visibility as unverified and leave client testing to the user under Verification Scope.
 
 ### 1. Limit static constants and shared object fields to approved cases
 
-Store stable string IDs passed to registration APIs as static constants instead of repeating or passing raw string literals. In Kotlin, use `const val`; in Java, use `static final String`.
+Store stable string IDs passed to registration APIs as static constants when the ID has multiple live use sites or an independent consumer. In Kotlin, use `const val`; in Java, use `static final String`. A stable ID used only once as a direct argument in one registered singleton or cache-key object's field initializer is an explicit one-use exception: keep the literal inline at that initializer and do not create a private ID constant merely to reference it immediately.
 
 Correct Java pattern:
 
@@ -60,13 +109,43 @@ Registration and use sites must reference the constants:
 new ResourceLocation(UsefulMagic.MOD_ID, UsefulMagic.SPELL_BOOK_ID);
 ```
 
+For a stable ID used only once by one registered singleton or cache-key object, keep the ID at the object initializer:
+
+```kotlin
+@JvmField
+val EXPLOSION_TAIL_EMITTER =
+    CacheKey.of<ParticleEmitters>(
+        Identifier.of(YourSayIDo.MOD_ID, "explosion_tail_emitter")
+    )
+
+@JvmField
+val PENETRATION_TAIL_EMITTER =
+    CacheKey.of<ParticleEmitters>(
+        Identifier.of(YourSayIDo.MOD_ID, "penetration_tail_emitter")
+    )
+```
+
+Do not create a private ID constant only to reference it immediately from that one initializer:
+
+```kotlin
+private const val EXPLOSION_TAIL_EMITTER_ID = "explosion_tail_emitter"
+
+@JvmField
+val EXPLOSION_TAIL_EMITTER =
+    CacheKey.of<ParticleEmitters>(
+        Identifier.of(YourSayIDo.MOD_ID, EXPLOSION_TAIL_EMITTER_ID)
+    )
+```
+
 Requirements:
 
 - Prefer the main mod class as the owner of `MOD_ID`.
 - If the user has not defined such a constant, add one to the main mod class before doing further work.
 - When touching existing code, replace every raw mod ID passed to an API in the touched scope with the shared constant unless the user explicitly wants otherwise.
-- Apply the same rule to other stable string IDs supplied to registrations, such as item, block, entity, data component, particle, sound, and packet-channel IDs. This rule is about identifiers, not arbitrary display text or one-off string data.
+- Apply the same rule to other stable string IDs supplied to registrations, such as item, block, entity, data component, particle, sound, and packet-channel IDs, when those IDs have multiple live uses or independent consumers. A stable ID used only once inside one registered singleton or cache-key object's initializer must stay inline; do not add a separate `const val` or `static final String` only to reference it immediately. This rule is about identifiers, not arbitrary display text or one-off string data.
 - Keep a simple one-off numeric input inline when its meaning is clear from the call and surrounding code. Do not extract every literal mechanically.
+- Constructor default arguments must not reference static, companion, or object value constants, including constants that otherwise pass the admission gate. For a one-use feature input, keep the literal inline in the default expression or an explicit overload; do not create a static constant merely to supply that default.
+- In Kotlin, `class X(val amount: Int = DEFAULT_AMOUNT)` and `class X(amount: Int = DEFAULT_AMOUNT) { val amount = amount }` are both forbidden. Treat the parameter default and the property or field assignment as one feature value rather than as extra constant use sites.
 - A method may replace magic numbers with semantically named local constants when a call argument contains a non-trivial formula built from multiple fixed values, or when one calculation combines fixed values with different meanings. In Java, declare each local constant with `final` before the type; in Kotlin, use `val`. These two cases are method-local only and do not by themselves justify a static or companion constant.
 - When adding or modifying a class causes multiple methods to define local constants with the same semantic meaning and contract, consider promoting that shared value to a Java `static final` field or a Kotlin object/companion `const val` or `val`, as appropriate for the value type. The same promotion is allowed when other classes consume that shared semantic value. This is the third shared-value condition; a complex formula or multiple meanings inside one method do not justify static scope by themselves.
 - Outside stable registration IDs and the shared semantic fixed-value case above, introduce static value constants only for physical or mathematical constants, fundamental constants that define a custom algorithm, or consensus basic constants unavailable from project or dependency APIs.
@@ -82,7 +161,8 @@ Treat every Java class-level `static final` value and every Kotlin class/object/
 
 Apply these rules before writing the declaration and again before finishing the edited file:
 
-- Allowed static categories are exhaustive: stable registration string ID, one semantic fixed value shared by multiple methods or classes, missing physical or mathematical constant, fundamental base constant that defines a custom algorithm, missing consensus basic constant, a registered singleton object whose identity must be shared, or a deterministic read-only object whose repeated constant-only construction has material cost. The two method-local numeric cases above are not static categories. Do not invent another category for convenience, naming, testing, or style-checker compliance.
+- Allowed static categories are exhaustive: a stable registration string ID with multiple live use sites or an independent consumer, one semantic fixed value shared by multiple methods or classes, a missing physical or mathematical constant, a fundamental base constant that defines a custom algorithm, a missing consensus basic constant, a registered singleton object whose identity must be shared, or a deterministic read-only object whose repeated constant-only construction has material cost. A stable ID used only once inside one registered singleton or cache-key object's initializer is not a separate static-constant category and must remain an inline literal. The two method-local numeric cases above are not static categories. Do not invent another category for convenience, naming, testing, or style-checker compliance.
+- Constructor parameter defaults are never an allowed static-constant use site. The prohibition applies even when the referenced constant belongs to an otherwise approved category, and it still applies when Kotlin assigns the parameter again to a property or field.
 - Cooldowns, tick counts, durations, delays, speeds, maximum speeds, acceleration, turn rates, biases, offsets, distances, radii, ranges, chances, counts, multipliers, thresholds, interpolation factors, animation values, and other tuning inputs for one concrete feature stay inline when used once in a simple expression. Use method-local semantic constants when a complex argument formula or calculation combines fixed values with different meanings.
 - A descriptive uppercase name alone does not turn a tuning value into an algorithmic, physical, or shared constant. Promote it to class scope only when multiple methods created or modified in the class rely on the same semantic value, or when other classes consume that shared value; an equal literal with a different meaning is not a match.
 - Use the narrowest correct scope. Java method-local constants use `final`; Kotlin method-local constants use `val`. Promote a value to static or companion/object scope only after method scope is insufficient for its actual consumers, or when static lifetime is needed to avoid an approved object's repeated expensive construction.
@@ -180,7 +260,7 @@ val floatRatio: Float = 1.2F
 
 ### Project initialization requests
 
-When the user's request matches the decoded value of `"\u521d\u59cb\u5316\u8fd9\u4e2aminecraft\u9879\u76ee"`, `"\u521d\u59cb\u5316\u8fd9\u4e2aMinecraft\u9879\u76ee"`, `"\u521d\u59cb\u5316\u8fd9\u4e2aMC\u9879\u76ee"`, or an equivalent Minecraft project initialization request, do not immediately scaffold everything. First inspect the project enough to identify loader/platform, Minecraft version, mapping set, source-set layout, main mod class, and current mod id. Then ask the user what initialization scope they want.
+When the user's request matches the decoded value of `"\u521d\u59cb\u5316\u8fd9\u4e2aminecraft\u9879\u76ee"`, `"\u521d\u59cb\u5316\u8fd9\u4e2aMinecraft\u9879\u76ee"`, `"\u521d\u59cb\u5316\u8fd9\u4e2aMC\u9879\u76ee"`, or an equivalent Minecraft project initialization request, do not immediately scaffold everything. Apply the Project nature and architecture scope gate first, then inspect the project enough to identify loader/platform, Minecraft version, mapping set, source-set layout, main mod class, and current mod id. Then ask the user what initialization scope they want. The gate also applies when the user asks for the first feature in a new project without using an initialization phrase.
 
 The clarification must cover whether to initialize any of these baseline areas. Ask about them across separate turns, one question per turn, and wait for the user's answer before asking the next question:
 
@@ -192,17 +272,17 @@ The clarification must cover whether to initialize any of these baseline areas. 
 - Resources: create the relevant `resources/assets/<modid>/...` folders, such as `blockstates`, `models`, `models/block`, `models/item`, `textures`, `textures/block`, `textures/item`, `lang`, `particles`, `sounds`, and shader/render folders only if requested or required.
 - Data resources: create relevant `resources/data/<modid>/...` folders for selected datagen/manual data needs, such as tags, damage types, loot tables, recipes, advancements, or worldgen.
 
-Ask one concise question per turn before coding. If the user asks for "basic/default initialization" without choosing modules, use a conservative default: `MOD_ID`, common registry holder classes for block/item/item group/sound/particle, matching resource folders, and datagen/tag skeletons only when the project already has a datagen convention or the user confirms datagen. Do not create entity, entity renderer, damage type, or item component scaffolding unless the user selects them or the project already clearly requires them.
+Ask one concise question per turn before coding. Only after the project nature and architecture scope gate has classified the project may the implementation use a default initialization scope. If the user asks for "basic/default initialization" without choosing modules, use a conservative default for an ordinary feature project: `MOD_ID`, common registry holder classes for block/item/item group/sound/particle, matching resource folders, and datagen/tag skeletons only when the project already has a datagen convention or the user confirms datagen. For an API, integration, compatibility, plugin, extension, library, or platform project, first confirm the public extension points and compatibility boundary; do not apply the ordinary-feature default as a substitute for that design. Do not create entity, entity renderer, damage type, or item component scaffolding unless the user selects them or the project already clearly requires them.
 
-### 2. Use local Gradle first, with wrapper fallback
+### 2. Use the system-installed Gradle command
 
-When a Gradle command is required for a Minecraft project, prefer the locally installed `gradle` command.
+When a Gradle command is required for a Minecraft project, use the system-installed `gradle` command.
 
 Requirements:
 
-- Use local `gradle` first when it is available and configured in the current environment.
-- Do not default to `gradlew`, `gradlew.bat`, or `./gradlew` when local `gradle` is already usable.
-- If local `gradle` is missing, not on `PATH`, or otherwise not configured for the current environment, fall back to the project's Gradle wrapper.
+- Use `gradle` from the current system environment.
+- Do not use `gradlew`, `gradlew.bat`, `./gradlew`, or another Gradle Wrapper entry point.
+- If system `gradle` is missing, not on `PATH`, or not configured for the project, report that validation is blocked instead of invoking the wrapper.
 - When reporting the command choice to the user, state which path was used only if it materially affects troubleshooting or reproducibility.
 
 ### 3. Respect mappings, loader, and Minecraft version
@@ -314,9 +394,9 @@ Requirements:
 - Move helper classes and enums into their own files with clear names when they are needed.
 - If existing code in the touched area violates this rule, split the extra classes or enums into separate files as part of the change unless the user explicitly asks to preserve the old structure.
 
-### 6. Import types instead of using fully qualified names at call sites
+### 6. Import declarations instead of using package-qualified names at use sites
 
-In project-owned Java and Kotlin source, import a type and use its simple name in declarations, annotations, generic arguments, and method bodies. Do not call a type through its package-qualified name merely to avoid adding an import.
+In project-owned Java and Kotlin source, keep package names out of declarations, annotations, generic arguments, expressions, and method bodies. Import referenced types and use their simple names. In Kotlin, also import referenced top-level functions, properties, constants, and extensions, then use their simple or aliased names. For a member, import its owning type or object and use `Owner.member`; a separate member import is optional when the language and local style allow it.
 
 Prefer:
 
@@ -326,13 +406,27 @@ import cn.coostack.cooparticlesapi.CooParticlesAPI;
 CooParticlesAPI.init();
 ```
 
+```kotlin
+import cn.coostack.cooparticlesapi.CooParticlesAPI
+import kotlin.math.PI
+import kotlin.math.sin
+
+CooParticlesAPI.init()
+val wave = sin(PI)
+```
+
 Avoid:
 
 ```java
 cn.coostack.cooparticlesapi.CooParticlesAPI.init();
 ```
 
-A fully qualified type reference is allowed only when the same source file must use two distinct types with the same simple class name. In Kotlin, prefer an import alias when it remains clear. Remove stale imports after changing type references.
+```kotlin
+cn.coostack.cooparticlesapi.CooParticlesAPI.init()
+val wave = kotlin.math.sin(kotlin.math.PI)
+```
+
+In Kotlin, name conflicts must use import aliases, including conflicts between types or top-level declarations. Do not keep a package-qualified name at the use site as a shortcut. Java may use a fully qualified type only when the same file genuinely needs two distinct types with the same simple name; this is the sole Java exception. Remove stale imports after changing references.
 
 ### 7. Do not namespace interface methods with a mod ID
 
@@ -346,17 +440,32 @@ Choose the documentation format from the source language. Use Javadoc for Java a
 
 All comments in project-owned handwritten source must use Simplified Chinese. This applies to Javadoc, KDoc, `//`, `/* ... */`, `TODO`, and `FIXME` text. Keep tag names, code identifiers, API names, mapping names, and code snippets unchanged, but write their explanations, examples, forbidden uses, and rationale in Chinese. Before delivery, scan every touched Java and Kotlin file and translate any remaining English comments in the touched scope. Preserve third-party license headers, generated source, and vendored upstream code verbatim; do not add comments to those files unless the task explicitly requires it.
 
+#### Enum documentation
+
+Document every project-owned Java `enum` and Kotlin `enum class` with a detailed declaration-level Javadoc or KDoc comment. The introduction must state the enum's domain, purpose, complete value set, and the meaning and valid use of each member. Include default behavior, lifecycle, logical-side, serialization, compatibility, or failure boundaries whenever they affect callers. Add a separate Chinese Javadoc/KDoc comment before an enum member when the declaration-level comment does not fully explain that member's semantics. This requirement applies to every enum declaration, regardless of visibility or whether it is used as an internal helper.
+
 #### Match documentation depth to the declaration's role
 
 Do not force an example or forbidden example into every declaration. Choose the detail level from the declaration's responsibility:
 
 - A trivial concrete method may omit declaration documentation and line comments when its body contains only a few straightforward calls, its name fully explains the behavior, and a beginner who knows only basic data structures can understand it without hidden context. This exception never applies to public API definitions, interface methods, abstract methods, or declarations with a non-obvious contract.
-- For a concrete implementation class, state what it does or what role it plays. Add lifecycle, logical-side, threading, or ownership constraints only when they affect correct use. A class-level usage example is not required.
+- For a concrete implementation class, state what it does or what role it plays. Add lifecycle, logical-side, threading, or ownership constraints only when they affect correct use. A class-level usage example is not required unless the API-entry rules below require a basic call description.
 - For an interface or abstract class, describe its design rationale, implementation goal, capability, boundary, expected callers or use sites, and what callers and implementers may rely on. Fully document every abstract method, including its purpose, behavior, parameters, return value, relevant failure contract, nullability, side or threading constraints, and where the method is expected to be called or implemented.
-- Add short valid examples and concrete forbidden or unsupported examples mainly to utility classes, helper classes, reusable utility methods, and public API declarations. Include them when they clarify a real contract; do not invent ceremonial examples for ordinary implementation details.
+- For utility classes, helper classes, reusable utility methods, and public API declarations, follow the API-entry documentation rules below. Include examples unless one of the explicitly listed exceptions applies; do not invent ceremonial examples for ordinary implementation details.
 - For instance, static, top-level, and companion properties, explain the value's meaning and any relevant unit, valid range, nullability, ownership, lifecycle, thread, mutability, or logical-side constraint. Add examples mainly for public API constants, configuration properties, or values whose semantics are otherwise easy to misuse.
 - In concrete implementation methods, do not explain a parameter when its type and name already make its standard framework role obvious and it has no additional contract. Ordinary Mixin `CallbackInfo` and `CallbackInfoReturnable` parameters do not need repetitive prose or an `@param` tag. This exception never applies to public API, interface, or abstract declarations, whose parameters must all be documented.
+- For a `Map<K, V>` parameter or another key-value container, the parameter documentation may explain what the keys and values represent rather than merely restating the container type. When a key or value uses a Java primitive wrapper such as `Integer` or `Double`, or a Kotlin primitive-like scalar such as `Int` or `Double`, the corresponding key or value description must state its domain meaning. Wording such as "the key is an integer" or "the value is a double" is insufficient. For example, document `Map<Integer, Double> damageByEntityId` as `键为实体 ID，值为累计伤害点数`, not `键为整数，值为双精度数`.
 - Keep every example and forbidden-use explanation in Chinese. Keep examples short enough that the contract remains easier to scan than the implementation.
+
+#### API-entry classes and utility classes
+
+When creating or changing a class that is intended to be called directly as a public API entry point or reusable utility, including classes named or functioning as `Manager`, `Helper`, `Util`, `Utils`, `Service`, `Facade`, or `Tool`, add class-level Javadoc/KDoc and document every `public` method declared by that class in detail. Apply the same method rules to public Kotlin top-level and extension functions that serve as reusable utility or API entry points. These requirements override the trivial-concrete-method documentation exception and any general guidance that examples are only needed mainly or conditionally.
+
+- Explain each public method's purpose and observable behavior. Document parameter meaning and constraints, return values, failures, side, lifecycle, threading, mutability, and ownership constraints whenever they affect correct use.
+- Include one short, valid usage example for every public method or function in this scope. Omit the example only when the method is a simple registration operation whose effect is obvious at a glance, or when its name, receiver, and parameters fully express the behavior, such as `Int.plus`. Even in those cases, keep the purpose and any non-obvious contract documented.
+- For Kotlin, treat a method with omitted visibility as public when it belongs to a public API-entry class.
+- For a `Manager` or semantically equivalent coordinator, the class-level comment must state what it manages, how it manages it (such as a registry, lifecycle, cache, or event flow), and the basic call or entry point that callers should use.
+- Keep examples minimal and Chinese. Use a real call shape with representative values; do not add a ceremonial example that repeats a self-explanatory method signature.
 
 #### Java: use Javadoc
 
@@ -423,7 +532,7 @@ Follow KDoc conventions:
 - Apply the same role-based detail rules as Java: implementation classes need a concise responsibility or role, while interfaces, abstract classes, and abstract functions need their design rationale, implementation goal, complete capability, expected use sites, and contract.
 - For concrete implementations, use `@param` for value and type parameters only when their meaning or constraints are not obvious. Document every parameter on public API, interface, and abstract functions. Use `@receiver` when an extension receiver needs explanation, `@return` for a non-`Unit` result, and `@throws` or `@exception` for contract-level failures.
 - Use `@property` in the class KDoc for a property declared in the primary constructor. Put KDoc directly above properties declared in the class body, an `object`, or a `companion object`.
-- Add examples mainly to utilities, helpers, reusable extension functions, and public API declarations. Write them with KDoc Markdown code spans or fenced code blocks. Use `@sample` only when the project has a real sample function that can be referenced.
+- For API-entry classes, utility classes, reusable extension functions, and public API declarations, follow the API-entry rules above. Write required examples with KDoc Markdown code spans or fenced code blocks. Use `@sample` only when the project has a real sample function that can be referenced.
 - Do not copy Java-only forms such as `<p>`, `{@code ...}`, or `{@link ...}` into KDoc.
 - Keep KDoc synchronized with renamed parameters, changed nullability, default values, units, ranges, thrown exceptions, and side constraints.
 
@@ -475,11 +584,61 @@ Requirements:
 
 - Search the project for existing Kotlin extensions before introducing a wrapper or calling a Java utility directly.
 - Access Java POJO properties with Kotlin property syntax such as `player.health` or `player.health = value`; do not write `player.getHealth()` or `player.setHealth(value)`. Keep an explicit `getXxx()` call only when it is an API operation rather than a property getter or setter. This restriction does not apply inside Java source.
-- For math in Kotlin source, use Kotlin-provided APIs exclusively, including `kotlin.math` functions and Kotlin numeric extensions such as `pow`, `absoluteValue`, `roundToInt`, `coerceAtLeast`, `coerceAtMost`, and `coerceIn`. Do not use `java.lang.Math`, `java.lang.StrictMath`, or Java math helpers. The general Java-interop exception below does not apply to math utilities.
+- For math in Kotlin source, use Kotlin-provided APIs exclusively, including `kotlin.math` functions and Kotlin numeric extensions such as `pow`, `absoluteValue`, `roundToInt`, `coerceAtLeast`, `coerceAtMost`, and `coerceIn`. Import each referenced Kotlin math declaration and use its simple or aliased name: write `import kotlin.math.PI` and then `PI`, not `kotlin.math.PI` at the use site. Do not use `java.lang.Math`, `java.lang.StrictMath`, or Java math helpers. The general Java-interop exception below does not apply to math utilities.
 - Unless the user requests configurable or explicit seed behavior, import `kotlin.random.Random` and call `Random.nextXxx()` directly. Do not use `Random.Default.nextXxx()`, construct `Random(-1)`, or create another fixed-seed generator. Use `Random(seed)` only for seed behavior requested by the user.
 - Prefer nullable types and null-safety operators, `require`/`check`/`requireNotNull`, collection and string extensions, and `use` for closeable resources over Java-style `Optional`, `Objects`, `Collections`, and manual close handling when the contracts match.
 - Use scope functions such as `let`, `run`, `apply`, and `also` only when they make ownership or transformation clearer. Do not build long or nested scope-function chains.
 - Except for math utilities, use a Java API only when Kotlin has no equivalent, an interop boundary requires the Java type or exact behavior, or measurement proves the Java path is necessary. Record the reason when the choice is not obvious.
+
+#### Use direct and trailing lambdas at call sites
+
+When an argument accepts a Kotlin function type or a SAM-compatible interface, pass a lambda literal directly. Move an ordinary final lambda outside the parentheses. A final named lambda may remain inside the parentheses only when its parameter name is needed to distinguish multiple function arguments or clarify overload selection. If a call takes multiple function or SAM arguments without that need, keep earlier arguments as lambda literals inside the parentheses and move only the final lambda outside. This rule applies equally to Java functional interfaces such as `Predicate`, `Runnable`, `Consumer`, and `Function`.
+
+Prefer:
+
+```kotlin
+doSth(args) {
+    invokeAction()
+}
+
+checkState(condition = { state: BlockState ->
+    !state.isAir && state.fluidState.isEmpty
+})
+
+doSth(args, {
+    invokeFirst()
+}) {
+    invokeSecond()
+}
+
+beamTextures.drawWith {
+    beamBuffer.draw()
+}
+```
+
+Never construct a SAM type only to pass a lambda:
+
+```kotlin
+doSth(args, Predicate {
+    invokeAction()
+})
+
+beamTextures.drawWith(renderContext = Runnable {
+    beamBuffer.draw()
+})
+```
+
+An explicit SAM constructor is allowed only when overloads accept different functional-interface types with compatible lambda shapes and a direct lambda makes overload resolution ambiguous. Use the constructor only on the argument needed to select the intended overload:
+
+```kotlin
+doSth(Runnable {
+    invokeAction()
+})
+
+doSth(CustomRunnable {
+    invokeAction()
+})
+```
 
 Before implementing a Kotlin class or function, query each relevant receiver type with the bundled extension finder:
 
@@ -494,9 +653,11 @@ Prefer:
 
 ```kotlin
 import kotlin.math.pow
+import kotlin.math.PI
 import kotlin.math.sqrt
 
 sqrt(deltaX.pow(2) + deltaY.pow(2))
+val halfTurn = PI
 rawOpacity.coerceIn(0.0, 1.0)
 ```
 
@@ -505,6 +666,7 @@ Avoid:
 ```kotlin
 Math.sqrt(Math.pow(deltaX, 2.0) + Math.pow(deltaY, 2.0))
 Math.max(0.0, Math.min(1.0, rawOpacity))
+val halfTurn = kotlin.math.PI
 ```
 
 #### Prefer `runCatching` for result-shaped exception handling
@@ -540,8 +702,40 @@ Required search sequence:
 2. Inspect the owning paths and equivalent packages, including `helper`, `helpers`, `util`, `utils`, `manager`, `managers`, `extension`, `extensions`, registries, event handlers, mixins, render paths, resources, and data-generation providers.
 3. Search call sites, Kotlin extension declarations, and exact dependency or vanilla APIs, not only ordinary declarations. A compatible implementation may have a different name or live on the owning type.
 4. Trace the current behavior and compare side restrictions, mappings, version, lifecycle, threading, nullability, ownership, and user-visible results against the requested behavior.
-5. If an existing implementation already satisfies the request, reuse or configure it; do not create a parallel implementation. If it partially satisfies the request, extend the existing owner or established extension point before considering a new path.
+5. If an existing implementation already satisfies the request, reuse or configure it; do not create a parallel implementation. If it partially satisfies the request, extend the existing owner or established extension point only when the extension preserves the original contract, responsibility, and caller expectations; put caller-specific behavior in that caller's flow instead of adding it to the shared owner.
 6. Add a new implementation only when the search finds no compatible behavior. Record what was searched and the concrete contract mismatch that prevented reuse in the work summary.
+
+#### Reuse admission gate
+
+在把搜索结果作为复用候选之前，逐项执行以下门禁；任一项不通过时，候选必须判定为不可复用，不得因为方法签名、名称、返回类型或实现代码相似而继续复用：
+
+1. 语义一致门禁：如果用户功能和候选实现显然是两个功能，并且业务语义、输入含义、输出结果、异常契约或核心副作用存在实质差异，不得复用候选。它们不能只是表面相似的不同功能。
+2. 关系门禁：用户实现的内容与候选内容必须存在清晰的 `is A` 或 `can do A` 关系，或者二者确实共享同一能力契约；仅具有相似计算、相似调用链、相似字段或相似返回类型但不存在该关系时，不得复用。
+3. POJO 协作门禁：当目标实现类的方法需要调用候选方法时，如果候选方法不是职责中立的工具、服务、组件或目标类明确依赖的协作者，而是普通 POJO 的成员方法，并且该 POJO 与目标实现内容不存在组合、关联或其他领域关系，目标实现类不得直接调用它。此时应在目标类中实现所需逻辑，或在确认真正存在可复用能力后，将逻辑提取到职责中立的方法、服务或工具中；只有 POJO 与目标实现内容存在真实领域关系且契约一致时，才允许调用原成员方法。
+4. 资源隔离门禁：本节代码复用规则不适用于纹理、模型、UV、材质、动画、粒子、声音、资源 JSON 或其他资源文件。不得因为代码能力关系、`is A`/`can do A` 关系、文件格式相同、尺寸相同、名称相似或视觉效果相似，就推导出资源可以复用。资源必须按目标对象独立创建或引用；如果用户明确要求资源复用，必须另行评估，不得套用本节代码复用结论。
+5. 实体纹理专门门禁：不同实体之间不得复用实体纹理。必须为目标实体创建独立纹理，并分别核验模型拓扑和部件布局、UV 坐标、纹理尺寸或图集区域、材质槽、渲染层或着色器、动画约束以及资源加载路径。实体模型或代码可以复用，不代表实体纹理可以复用；UV 不一致时尤其不得通过修改引用或强行适配来复用纹理。
+
+#### Implementation change-scope gate
+
+在确定实现路径后，按下面的边界处理，并把必要的风险告知放在编辑之前：
+
+1. 如果需求只需要实现现有接口或抽象类中已经声明、但尚未由具体类完成的契约，或者只需要增加独立代码而不改变既有契约和行为，可以直接实现。
+2. 如果需求必须修改公共 API 接口、抽象类或抽象方法的签名、参数、返回值、异常、生命周期、逻辑侧或抽象语义，先告知用户兼容性和调用方风险，并说明为什么仅实现现有契约或采用增量代码不能满足需求；在用户确认前不要修改该契约。
+3. 如果需求会修改已有具体实现（方法、类或分支）的行为，先追踪其调用方、实现或覆写、Mixin、事件或注册 wiring、序列化或网络边界，以及用户可见结果；在实施前向用户列出可能受影响的功能、兼容性边界和验证范围，再进行修改。
+
+这里的“直接实现”仍须遵守本节的现有行为搜索、调用方追踪和验证要求；本门禁只规定何时需要先告知风险，不得用增量实现掩盖必须发生的 API 或既有行为变更。
+
+#### Shared capability and flow boundary
+
+复用实现时，先区分共享能力和调用流程，不要因为代码相似就把不同职责继续塞进同一个方法：
+
+1. 如果 A 和 B 需要的能力在输入含义、输出结果、异常契约、逻辑侧、生命周期和核心副作用上完全一致，应让 A 和 B 调用同一个实现，不得复制等价代码。如果现有实现绑定了 A 的状态或职责，应把真正共享的核心提取到职责中立的服务、组件或工具中，再由 A 和 B 分别调用。
+2. 如果 B 只是在执行相同核心能力前后增加自己的检查、状态更新、效果或异常处理，应增加 B 自己的流程方法，由它调用共享核心；不得为了 B 的专属流程在共享方法中添加 B 判断、调用方类型判断或只对 B 生效的分支。
+3. 如果 B 的输入含义、结果、异常、核心算法、生命周期或副作用与 A 不同，不能继续把两者当作同一个能力扩展。提取 A 和 B 真正共同的底层逻辑，再分别保留 A、B 的流程或实现。
+4. 问题应修复在其所属层：共享核心本身的错误由共享实现修复，并回归验证 A、B；只发生在 B 额外流程中的问题由 B 的流程修复，不得修改共享核心。若修复 B 必须改变共享核心的契约或结果，先按本节的 API 和既有行为变更门禁告知 A 的影响，再决定修改契约或拆分实现。
+5. “实现代码高度相似”只能说明存在复用机会，不能决定是否修改原方法。是否共用同一个方法，应以契约、职责和调用方预期为准。
+
+新增 B 的相同能力时，验证 A、B 在共同输入下得到一致结果；新增 B 的专属流程时，验证 A 的原有路径不变；修改共享核心时，同时回归 A、B 的调用路径；修改 B 专属逻辑时，不得只验证共享核心。
 
 Before modifying a function or method, resolve its direct callers and exact source positions. Prefer semantic data when the current Codex environment exposes GitNexus and the repository is indexed: use GitNexus `context` for incoming calls, `impact` for the wider blast radius, or a `CALLS` Cypher query when disambiguation is required. GitNexus is environment-dependent, so do not assume it exists in every installation.
 
@@ -584,30 +778,64 @@ Before coding, changing behavior, selecting a test scope, or making another deci
 - A request such as “按你的想法做”, “全程按你的方案”, or another delegation to choose the approach does not waive clarification. Still ask what concrete content, scope, or outcome the user wants unless the user explicitly says not to ask questions, such as “不要问我”.
 - If the user explicitly says not to ask questions, proceed with the smallest conservative scope, record the assumptions that materially affect the result, and avoid expanding the task beyond those assumptions.
 
+### 12. Sub-agent reviews must cover behavior and Skill compliance
+
+When a sub-agent performs a post-change review, including regression, impact, or dependency inspection, its review must include both of the following; completing only one is insufficient:
+
+1. Review the complete code change and affected call paths for functional correctness, regressions, exception handling, concurrency, lifecycle, performance, security, compatibility, and missing tests.
+2. Independently audit every changed file against all applicable constraints in this Skill. At minimum, check the highest-priority hard constraints, static value constant admission, numeric literal spelling, declaration imports and package-qualified references, interface method naming, Kotlin-native APIs and extension/property/direct-lambda rules, Simplified-Chinese comments and Javadoc/KDoc, loader/mappings/version/side/thread/lifecycle constraints, caller-impact tracing, verification scope, and the client-testing boundary.
+
+The sub-agent output must separate functional findings from convention findings. Every convention finding must include the file path, line number, and the applicable `SKILL.md` section or rule. If no convention issue is found, say explicitly that the Skill-compliance review passed. Existing project style does not waive a Skill constraint, and the primary agent must inspect the sub-agent report before closing the task.
+
+## Blockbench MCP Modeling And UV-First Texturing
+
+For Blockbench modeling tasks, prioritize the available Blockbench MCP for operations it actually supports. Before calling it, inspect the exposed tools, descriptions, and schemas; never invent tool names, arguments, or capabilities. Follow [references/blockbench-modeling.md](references/blockbench-modeling.md) for the modeling, UV, painting, and verification workflow. If MCP is unavailable or lacks a required operation, report that limitation and use only an available, authorized alternative; the UV-first requirement still applies.
+
+UV unwrapping is mandatory. Establish the geometry and unwrap its faces into a usable UV layout before painting the texture, then use that actual layout or its UV template to draw the corresponding surface details. Never paint a palette or swatch image first and then move, stack, or collapse UVs onto color patches as a substitute for unwrapping and UV-guided painting. A color palette may guide color selection, but must not replace the model-specific texture. Preserve a valid existing unwrap when editing a model; unwrap new or changed faces and update affected texture regions together. This is a hard constraint for analysis, implementation, generated assets/examples, and verification, not an optional art-style preference.
+
+Display transforms must use the default block preset for blocks and the weapon preset for weapons unless the user explicitly requests a different presentation. This includes GUI, first-person, and other display contexts. When the user requests a particular display change, keep the appropriate preset as the baseline and override only the requested settings; preserve existing user-specified overrides outside that scope. Verify the actual preset identity and values in the current Blockbench environment instead of guessing preset names, IDs, rotations, translations, or scales. Follow the display-preset checks in [references/blockbench-modeling.md](references/blockbench-modeling.md).
+
+## IDEA MCP Development And Debugging
+
+Treat IDEA MCP as an existing external IDE bridge. Never implement, recreate, or install an IDEA MCP server, connector, or substitute as part of Mod work. Before using it, inspect the tools actually exposed in the current session and their descriptions and schemas. A project configuration or documentation may help identify an existing connection, but does not make an unavailable tool callable. Never guess a tool name, schema, or capability. For Java/Gradle Mod work, use only exposed IDEA MCP operations that are documented for project inspection, building, logs, run configurations, or debugging; read [references/idea-mcp.md](references/idea-mcp.md) first. Preserve the system-Gradle rule below for Gradle task execution and never invoke a Gradle Wrapper entry point. IDEA MCP is for IDE development and debugger operations; Minecraft MCP is for game state, screenshots, and in-game actions. Neither bridge substitutes for the other's role.
+
+## Shared Minecraft MCP Control Ownership
+
+When several agents share one Minecraft client, acquire exclusive task-level control once before the first write action and pass the current token at the top level of every write call; read-only calls need no token. The server provides FIFO queueing. Keep the same lease during observation, Laya inference, and agent reasoning; default MCP configuration has no idle expiry, and the task owner explicitly releases in `finally` on completion, failure, cancellation, or handoff. MCP-session, WebSocket, or Mod disconnects clear ownership and held inputs. A Mod that supports this protocol must show the current owning `agentName` and the latest agent request/Laya status at the top-left. Follow [references/minecraft-mcp-control.md](references/minecraft-mcp-control.md); use only the exposed service protocol and never invent additional operations or fields.
+
+## End-To-End Minecraft Agent Workflows
+
+For tasks that build or operate an integrated Minecraft MCP agent loop, including installation, client observation, local multi-step Laya control, and gameplay verification, follow [references/minecraft-agent-loop.md](references/minecraft-agent-loop.md). The current Codex task conversation is the high-level planner/chat; local Laya replaces JEV as the low-level controller and should make most repeated fast decisions from fresh state inside one bounded MCP session. Do not create separate Astra/JEV clients or call another model API for each primitive action. Treat the current fixed `candidateActions` schema as a task-level permitted action vocabulary rather than a step-by-step script; report its limitation honestly if it cannot cover the task. Keep the task lease through both local control and agent reasoning, and use ordinary goals and permitted actions rather than a game-specific completion macro. This reference defines architecture responsibilities and acceptance evidence; it does not establish that any component is present or working. For client screenshots, render targets, FBOs, and RenderDoc scope, also read [references/minecraft-smoke.md](references/minecraft-smoke.md). Report each acceptance item as verified, unavailable, or still pending from actual evidence.
+
 ## Working Process
 
 Use this sequence for Minecraft mod development tasks:
 
-1. Confirm the project is Minecraft-related using dependencies, imports, or the user's statement.
-2. Reply once with the decoded activation message defined above.
+For Blockbench resource-only tasks, follow [references/blockbench-modeling.md](references/blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset in addition to the applicable steps below.
+
+1. Confirm the project is Minecraft-related using dependencies, imports, or the user's statement. Once confirmed, reply exactly once with the decoded activation message defined above; do not delay that acknowledgement for clarification.
+2. Apply the Project nature and architecture scope gate: classify empty versus established, confirm purpose and release or engineering status when needed, sample existing code style and call patterns, and set the minimum architecture scope before implementation.
 3. Identify loader, mappings, Minecraft version, and target side.
-4. If a Gradle task is required, use local `gradle` first and fall back to the project wrapper only when local Gradle is unavailable or not configured.
+4. For Java/Gradle Mod work involving IDE operations or debugging, inspect the exposed IDEA MCP capabilities and follow [references/idea-mcp.md](references/idea-mcp.md). For Gradle task execution, use the system-installed `gradle` command and never invoke the project wrapper.
 5. Find or define the main-class `MOD_ID` constant, registration ID constants, required registered singleton objects, and any deterministic read-only object whose repeated constant-only construction is materially expensive. Apply the mandatory static value constant admission gate, keep simple one-off feature numbers inline, and use method-local or shared constants only under the permitted semantic-scope rules. After deletion or bug-fix work, demote or migrate constants whose reference count or semantic owner changed, delete every zero-reference feature parameter or expensive cached object, and retain a zero-reference durable constant only in an appropriate dedicated constants collection.
 6. Inspect relevant Minecraft or mod dependency classes before changing behavior.
 7. For Kotlin, run the bundled extension finder for relevant receiver types, prefer compatible extension functions, and verify Kotlin property access, math, and random APIs before using Java interop.
-8. Before creating a feature or declaration, search existing behavior, helper, utility, manager, extension, equivalent packages, and call sites. Before modifying a function or method, prefer indexed GitNexus caller data when available and run `scripts/find_callers.py` for exact source positions; then trace implementations, wiring, state flow, and user-visible consumers. If the request conflicts with an existing behavior or requires high-cost compatibility, notify the user and wait for the decision before implementation.
-9. Import referenced types and check new or changed interface method names before implementation.
+8. Before creating a feature or declaration, search existing behavior, helper, utility, manager, extension, equivalent packages, and call sites. Before modifying a function or method, prefer indexed GitNexus caller data when available and run `scripts/find_callers.py` for exact source positions; then trace implementations, wiring, state flow, and user-visible consumers. Apply the reuse admission gate, including its separate resource and entity-texture gates, implementation change-scope gate, and shared capability/flow boundary in section 10: reject candidates with different semantics or no `is A`/`can do A` relation, never infer resource compatibility from code relationships or surface similarity, keep resource reuse outside the code-reuse decision and require separate evaluation, never reuse textures between different entities, avoid calling unrelated POJO member methods from the target class, disclose API-contract risks before a contract change, disclose affected functionality and verification scope before changing an existing behavior, reuse identical capability cores, and isolate caller-specific flows. If the request conflicts with an existing behavior or requires high-cost compatibility, notify the user and wait for the decision before implementation.
+9. Import referenced declarations, keep package-qualified names out of use sites, and check new or changed interface method names before implementation.
 10. If another mod API is involved, create a short requirements and integration plan first.
 11. Build against verified symbols from the exact dependency version instead of memory.
-12. Implement with the project's established architecture, registration style, Javadoc or KDoc rules, and Chinese-only comment rule for the source language.
-13. Select the verification level from the rules below.
-14. Perform only the checks allowed by that level. Cover compile-time references, imports, interface naming, side usage, resource identifiers, the mandatory constant admission audit for every touched file, registered singleton reuse, cached-object determinism and read-only use, caller-query ambiguity, Kotlin property access, Kotlin math and random usage, comment language, and documentation accuracy only where applicable.
+12. Implement with the architecture scope justified by the Project nature and architecture scope gate, then follow the project's established registration style, mandatory creative inventory inclusion gate for every new item/block, Javadoc or KDoc rules, and Chinese-only comment rule for the source language.
+13. Select the verification level from the rules below. For end-to-end Minecraft MCP/Laya installation or runtime tasks, apply [references/minecraft-agent-loop.md](references/minecraft-agent-loop.md) and its acceptance checklist. Before a permitted in-game write through a Minecraft MCP shared by agents, follow [references/minecraft-mcp-control.md](references/minecraft-mcp-control.md).
+14. Perform only the checks allowed by that level. Cover compile-time references, imports, interface naming, side usage, resource identifiers, the mandatory constant admission audit for every touched file, registered singleton reuse, cached-object determinism and read-only use, caller-query ambiguity, Kotlin property access, Kotlin math and random usage, comment language, enum declaration and member documentation, and documentation accuracy only where applicable.
 
 ## Verification Scope
 
 Choose verification from the complete change, not from one convenient file in a mixed change. These rules take precedence over broader testing suggestions elsewhere in this skill:
 
+- For Blockbench assets, verify the actual UV layout, texture correspondence, and correct block/weapon display preset under [references/blockbench-modeling.md](references/blockbench-modeling.md), including GUI/first-person settings and the scope of any explicit overrides. A correct-looking 3D preview alone does not prove that UV-first authoring was followed. Inspect saved model/UV/texture/display data and available authoring evidence; client launching or interactive testing still requires the explicit delegation below, and unavailable visual checks must be reported as unverified.
 - Do not use the `computer-use` skill, computer-control tools, or desktop GUI automation for testing unless the user explicitly delegates testing to the assistant or explicitly requests computer-controlled testing. Requests such as `全程由你来帮我测试`, `你来帮我完成测试`, `使用电脑控制测试`, and clear semantic equivalents grant that permission for the requested test scope.
+- Without that explicit delegation, leave client testing entirely to the user. The user must launch, operate, and observe the Minecraft client or related desktop application and return the relevant results, logs, screenshots, or recordings for analysis.
+- Apply this prohibition to the behavior, not only to a named tool. Do not use Shell commands, scripts, CLIs, process launchers, browser or desktop automation, or any other mechanism to launch, restart, focus, control, or interact with applications on the user's computer for client testing. Shell remains allowed for permitted non-client checks such as compilation, static analysis, and automated tests that do not launch or operate the client.
 - Do not infer `computer-use` permission merely because the feature has a GUI, visual output matters, a game can be launched, or another verification rule recommends a visual or smoke test. Permission to use `computer-use` for testing does not authorize unrelated desktop actions.
 - If the task only edits source comments, Javadoc, or KDoc, do not automatically run compilation, unit tests, integration tests, game launches, or visual tests. Review the changed text, comment format, and diff only.
 - If the task only answers a user question and makes no code or resource change, do not run tests or build tasks. Read-only source, dependency, log, or documentation inspection is still allowed when needed for an evidence-based answer.
@@ -619,9 +847,9 @@ Choose verification from the complete change, not from one convenient file in a 
 
 This skill also covers shader, framebuffer, render-pass, and RenderEntity workflows in Minecraft-adjacent JVM projects.
 
-### Minecraft 1.21.1 OpenGL and Iris compatibility
+### OpenGL and Iris compatibility
 
-For Minecraft `1.21.1`, treat OpenGL 4.x as unavailable. Build required shader paths for an OpenGL 3.2 Core context and GLSL `150`; do not use OpenGL 4 shader syntax, stages, buffers, image operations, or host API calls even when the development GPU exposes them.
+Do not hard-code GLSL `150`, `330`, or another shader version as a universal Minecraft baseline. Verify the OpenGL context version that the target Minecraft version and its active render backend actually request or guarantee, then choose a GLSL `#version` supported by that context. The declared GLSL version and every required shader or host-side OpenGL feature must not exceed that verified ceiling, even when the development GPU exposes a newer OpenGL version. If the target ceiling is unclear, inspect the exact game, loader, backend, and context-creation sources before selecting the shader version.
 
 Perform a quick Iris impact check for every shader or render-path change. Require explicit Iris compatibility design and validation when any of these is true:
 

@@ -2,24 +2,37 @@ package {{package_name}}.graphics
 
 import java.nio.file.Path
 
+/**
+ * 导出着色器各阶段和帧缓冲附件的确定性调试图像。
+ */
 class ShaderDebugCapture {
 
+    /**
+     * 捕获场景的中间阶段输出，并将图像写入指定目录。
+     *
+     * 示例：`capture.capturePassOutputs(scene, outputDir.resolve("passes"))`。
+     *
+     * @param scene 当前着色器场景
+     * @param outputDir 中间图像和附件图像的输出目录
+     * @return 已写出图像的路径索引
+     */
     fun capturePassOutputs(
         scene: ShaderSceneManifest,
         outputDir: Path,
     ): ShaderPassCaptureResult {
-        /*
-         * Export deterministic debug artifacts that AI can inspect directly.
-         * Good examples:
-         * - one PNG per ShaderPipe stage
-         * - one PNG per MRT color attachment
-         * - optional depth visualization
-         * - optional debug views controlled by a uniform or compile flag
-         */
-        TODO("Capture intermediate pass outputs and write them under outputDir")
+        // 每个 ShaderPipe 阶段和 MRT 颜色附件各输出一张 PNG。
+        // 项目需要时还可输出深度可视化及由 uniform 或编译标志控制的调试视图。
+        TODO("请捕获中间阶段输出并写入 outputDir")
     }
 }
 
+/**
+ * 记录一次中间阶段捕获生成的图像路径。
+ *
+ * @property sceneId 场景稳定标识
+ * @property passImagePaths 各渲染阶段输出图像的相对路径
+ * @property attachmentImagePaths 各帧缓冲附件图像的相对路径
+ */
 data class ShaderPassCaptureResult(
     val sceneId: String,
     val passImagePaths: List<String>,

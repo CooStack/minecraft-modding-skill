@@ -2,8 +2,23 @@ package {{package_name}}.graphics
 
 import java.nio.file.Path
 
+/**
+ * 将一次着色器捕获产生的图像、指标和探针结果汇总成制品索引。
+ */
 class ShaderCaptureManifestWriter {
 
+    /**
+     * 写入供自动分析流程读取的捕获清单。
+     *
+     * 示例：`writer.write(scene, renderResult, passResult, probeResult, compareResult, outputJson)`。
+     *
+     * @param scene 当前捕获使用的场景
+     * @param renderResult 最终渲染结果及运行环境元数据
+     * @param passCaptureResult 中间阶段和附件的捕获结果
+     * @param probeResult 状态探针结果
+     * @param compareResult 可选的基准比较结果
+     * @param outputJson 捕获清单的输出路径
+     */
     fun write(
         scene: ShaderSceneManifest,
         renderResult: ShaderRenderResult,
@@ -12,10 +27,7 @@ class ShaderCaptureManifestWriter {
         compareResult: ShaderCompareResult?,
         outputJson: Path,
     ) {
-        /*
-         * Write one manifest that indexes every artifact the AI should inspect.
-         * This is an artifact map, not an interpretation layer.
-         */
-        TODO("Write capture-manifest.json")
+        // 清单只索引每个制品，不负责解释捕获结果。
+        TODO("请写入 capture-manifest.json")
     }
 }

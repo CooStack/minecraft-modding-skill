@@ -2,8 +2,23 @@ package {{package_name}}.graphics
 
 import java.nio.file.Path
 
+/**
+ * 比较着色器实际输出与可选基准图，并写出机器可读的差异制品。
+ */
 class ShaderBaselineComparator {
 
+    /**
+     * 在场景声明了基准图时执行比较；没有基准图时返回 `null`。
+     *
+     * 示例：`comparator.compareIfPresent(scene, projectRoot, actualImage, metricsJson, diffImage)`。
+     *
+     * @param scene 当前着色器场景及其基准图配置
+     * @param projectRoot 用于解析相对基准路径的项目根目录
+     * @param actualImage 本次渲染产生的实际图像
+     * @param outputMetricsJson 差异指标 JSON 的输出路径
+     * @param outputDiffImage 差异图像的输出路径
+     * @return 场景存在基准图时返回比较结果，否则返回 `null`
+     */
     fun compareIfPresent(
         scene: ShaderSceneManifest,
         projectRoot: Path,
@@ -13,14 +28,21 @@ class ShaderBaselineComparator {
     ): ShaderCompareResult? {
         val baseline = scene.baseline ?: return null
 
-        /*
-         * Load the expected image, compare it to actualImage, write metrics JSON
-         * and a diff image, then return a machine-readable result.
-         */
-        TODO("Compare actualImage with baseline $baseline")
+        // 加载基准图并与 actualImage 比较，再写入指标 JSON 和差异图像。
+        TODO("请将 actualImage 与基准图像 $baseline 比较")
     }
 }
 
+/**
+ * 保存一次着色器基准比较的确定性指标。
+ *
+ * @property sceneId 场景稳定标识
+ * @property matchesBaseline 所有阈值是否均满足基准要求
+ * @property rmse 所有像素通道的均方根误差
+ * @property maxDiff 单个颜色通道的最大绝对差值
+ * @property failingPixelsRatio 超出容差的像素比例
+ * @property brightRegionShiftPx 明亮区域相对基准的位移，单位为像素
+ */
 data class ShaderCompareResult(
     val sceneId: String,
     val matchesBaseline: Boolean,

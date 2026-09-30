@@ -2,29 +2,55 @@ package {{package_name}}.graphics
 
 import java.nio.file.Path
 
+/**
+ * 按场景清单驱动项目的独立着色器 API，并写出最终渲染图像和元数据。
+ */
 class ShaderSceneRunner {
 
+    /**
+     * 在测试运行环境中渲染一个场景并保存最终图像。
+     *
+     * 示例：`runner.render(scene, runtime, outputDir.resolve("actual.png"))`。
+     *
+     * @param scene 待执行的场景清单
+     * @param runtime 离屏上下文和制品目录等测试运行环境
+     * @param outputImage 最终渲染图像的输出路径
+     * @return 本次渲染的环境信息和制品路径
+     */
     fun render(
         scene: ShaderSceneManifest,
         runtime: ShaderTestRuntime,
         outputImage: Path,
     ): ShaderRenderResult {
-        /*
-         * Replace this with project-local rendering that directly uses the
-         * standalone shader API. In a CooParticlesAPI-style project this is where
-         * you exercise CooShaderProgram, GlShader, GlFrameBuffer, VertexBuffer,
-         * GlTexture, ShaderPipe, and PipeLinker.
-         *
-         * Do not depend on Minecraft.getInstance() or mainRenderTarget here.
-         */
-        TODO("Render the manifest scene and write outputImage")
+        // 直接接入项目的独立着色器 API，不要依赖 Minecraft.getInstance() 或 mainRenderTarget。
+        // CooParticlesAPI 风格项目应在这里组合 CooShaderProgram、GlFrameBuffer 和 ShaderPipe 等抽象。
+        TODO("请渲染清单中的场景并写入 outputImage")
     }
 
+    /**
+     * 将渲染环境和最终图像路径写入元数据 JSON。
+     *
+     * 示例：`runner.writeMetadata(result, outputDir.resolve("metadata.json"))`。
+     *
+     * @param result 待序列化的渲染结果
+     * @param outputJson 元数据 JSON 的输出路径
+     */
     fun writeMetadata(result: ShaderRenderResult, outputJson: Path) {
-        TODO("Serialize result metadata to JSON")
+        TODO("请将渲染结果元数据序列化为 JSON")
     }
 }
 
+/**
+ * 保存一次离屏着色器渲染的环境信息和最终图像路径。
+ *
+ * @property sceneId 场景稳定标识
+ * @property pipelineVariant 本次使用的渲染管线变体
+ * @property glVersion 实际 OpenGL 上下文版本
+ * @property driver 驱动厂商和渲染器信息
+ * @property viewportWidth 视口宽度，单位为像素
+ * @property viewportHeight 视口高度，单位为像素
+ * @property actualImagePath 最终渲染图像的相对路径
+ */
 data class ShaderRenderResult(
     val sceneId: String,
     val pipelineVariant: String,
@@ -35,14 +61,30 @@ data class ShaderRenderResult(
     val actualImagePath: String,
 )
 
+/**
+ * 描述一次可重复执行的着色器测试场景。
+ *
+ * @property sceneId 场景稳定标识
+ * @property pipelineVariant 要执行的渲染管线变体
+ * @property baseline 可选基准图路径，相对于项目根目录
+ */
 data class ShaderSceneManifest(
     val sceneId: String,
     val pipelineVariant: String,
     val baseline: String?,
 ) {
+    /** 提供场景清单的解析入口。 */
     companion object {
+        /**
+         * 读取并校验一个场景清单 JSON。
+         *
+         * 示例：`ShaderSceneManifest.load(sceneRoot.resolve("glow.json"))`。
+         *
+         * @param path 场景清单 JSON 路径
+         * @return 校验后的场景清单
+         */
         fun load(path: Path): ShaderSceneManifest {
-            TODO("Load and validate the scene manifest JSON")
+            TODO("请加载并校验场景清单 JSON")
         }
     }
 }
