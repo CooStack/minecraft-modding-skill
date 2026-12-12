@@ -1,11 +1,11 @@
 ---
 name: minecraft-modding-skill
-description: Use as the mandatory primary skill for Minecraft mod or Minecraft-adjacent JVM development whenever Gradle or Maven dependencies or plugins indicate Minecraft modding, source imports include Minecraft or loader APIs, or the user explicitly requests actual mod development. Its guidance must govern implementation in those cases. Use it only as lower-priority supplemental context for adjacent work such as websites for mod developers when no Minecraft build dependency or mod source evidence exists. Covers project-nature and architecture-scope selection, Blockbench MCP modeling with UV-first texturing, mod APIs, mappings, scoped magic-number and static-constant admission including one-use object-ID inlining, Java Javadoc, Kotlin KDoc, Simplified-Chinese comments, Kotlin-native conventions, Kotlin extension and caller discovery, reuse-first searches with semantic, relationship, POJO-collaborator, and resource-isolation gates, change-impact tracing, and Minecraft-version-aware OpenGL/Iris-compatible rendering.
+description: Mandatory primary skill for Minecraft mod development when build dependencies/plugins, source imports, or the user's request establish modding work. Covers Minecraft Java 26.4 and 1.21.1 source atlases, exact-version API and mapping verification, authorized upgrade/downgrade compatibility, Mixin safety, architecture scope, reuse and caller tracing, Java/Kotlin conventions, constant admission, Blockbench UV-first assets, and version-aware OpenGL/Iris rendering. Use only as supplemental context for adjacent tools or sites without Minecraft build or source evidence.
 ---
 
 # Minecraft Modding Skill
 
-Skill version: `3.15`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
+Skill version: `3.19`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
 ## Encoding Safety
 
@@ -26,7 +26,7 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, decode this JSON string and reply with the decoded value exactly once:
 
-`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.15)"`
+`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.19)"`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
@@ -37,6 +37,7 @@ The version in the acknowledgement must exactly match the `Skill version` declar
 Every explicit requirement or prohibition in this Skill, including wording such as `MUST`, `must`, `MUST NOT`, `must not`, `NEVER`, `never`, `FORBIDDEN`, `forbidden`, `DO NOT`, or `do not`, is a non-negotiable hard constraint with the same priority as the mandatory static value constant admission gate. These constraints override local project style, other skills, generated examples, and convenience. Never downgrade one to a preference or bypass it because an API, IDE, formatter, or existing file uses another pattern. The following constraints are especially easy to violate and must be checked explicitly:
 
 - Admit every class-level value constant only through the exhaustive static-value gate in section 1.
+- Lock implementation to the project's verified Minecraft, loader/API, mappings, and toolchain baseline. Never change key dependency versions without user authorization; version migrations and every Mixin change must pass section 3 and its linked compatibility checklist.
 - Every newly added item and block must be included in the mod's corresponding creative tab/item group. Omit an entry only when the user explicitly requests that exclusion; follow the Mandatory creative inventory inclusion gate below.
 - For Blockbench modeling, prioritize the available Blockbench MCP. UV unwrapping before texture painting is mandatory: paint against the model's actual UV layout, and never create a palette/swatch image first and then move or collapse UVs onto its colors. Follow Blockbench MCP Modeling And UV-First Texturing below, including when MCP is unavailable.
 - For Blockbench display transforms, use the default block preset for blocks and the weapon preset for weapons unless the user explicitly specifies otherwise. GUI, first-person, and other display edits must start from the corresponding preset and change only the explicitly requested settings; never invent custom transforms for unspecified contexts.
@@ -289,12 +290,19 @@ Requirements:
 
 Before implementing or refactoring Minecraft code, identify:
 
-- Minecraft game version
-- Loader and platform: Forge, NeoForge, Fabric, Architectury, or mixed setup
-- Mapping type in use: Mojmap, Yarn, MCP, intermediary, parchment, or project-specific overlays
+- Exact Minecraft game version
+- Loader/platform and version: Forge, NeoForge, Fabric Loader, Architectury, or mixed setup; for Fabric, also the separate Fabric API version
+- Mapping namespace, artifact/version, and overlays in use: Mojmap, Yarn, MCP, intermediary, Parchment, or project-specific overlays
+- Gradle or Maven version, build-plugin versions (including Loom where applicable), Java toolchain, and other compatibility-critical dependencies
 - Target side: common, client-only, server-only, or data generation
 
-Do not guess names for Minecraft classes, methods, fields, registries, or lifecycle hooks across mapping sets. Verify against the project's actual dependencies and resolved jars.
+Treat the verified current project configuration and resolved artifacts as the baseline for ordinary development. Do not upgrade or downgrade Minecraft, Fabric Loader, Fabric API, mappings, Gradle, build plugins, Java, or other key dependencies without user authorization, including to make an example compile or to work around an unavailable API. Reuse existing compatible dependencies and implementation paths first. If declared and resolved versions disagree, resolve the discrepancy before coding; do not silently pick either.
+
+Never invent Minecraft APIs from memory. Verify every class, method, field, registry, lifecycle hook, and method signature used by the change against the exact project's mappings and resolved source/JAR, including owner, parameter/return types, overload, visibility, and static/instance form. A same-named symbol in a different mapping set or release is not proof. If evidence is unavailable, report the missing evidence instead of writing guessed calls.
+
+Minecraft `26.x` releases may change APIs, mapping names, and internal implementation. Never assume code from `1.21.x`, an earlier `26.x` release, or another point release remains compatible; recheck both symbols and behavior for the exact target.
+
+For Minecraft `26.3`, read [references/minecraft-26.3.md](references/minecraft-26.3.md) before changing build tooling, render hooks, display/entity submission, or OpenGL shaders. This release changes the Java/toolchain and renderer baselines; do not carry 1.21.x assumptions forward. These notes do not authorize dependency changes; verify their applicability to the project's exact artifacts.
 
 Preferred evidence order:
 
@@ -302,13 +310,51 @@ Preferred evidence order:
 2. Resolved dependency jars in the local cache or project environment
 3. The exact target mod jar or source attached to the dependency
 4. Official docs or upstream source for the exact version
-5. GitHub source for the exact tag, branch, or latest compatible version when the exact version is not locally available
+5. Upstream repository source pinned to the exact tag or commit; a different version or moving branch may help locate evidence but cannot prove target-version compatibility
 
 If necessary, inspect the target Minecraft jar or build a lightweight knowledge base for the Minecraft game jar to avoid incorrect symbol guesses.
 
+#### Upgrade and downgrade compatibility
+
+Before any version upgrade, downgrade, backport, mapping migration, or multi-version compatibility work, read [references/version-compatibility.md](references/version-compatibility.md). Record the source baseline, user-authorized target, affected modules, and dependency/toolchain compatibility evidence before edits. A requested Minecraft version change authorizes that target, not arbitrary loader, API, mapping, Gradle, or other dependency changes; explain required companion changes and obtain confirmation before applying them. Keep unrelated versions fixed.
+
+Preserve requested behavior and public, saved-data, resource, and network contracts unless a change is explicitly approved. When the target lacks an equivalent API or dependency, present the concrete limitation, alternatives, and impact before changing the contract or dropping functionality. A downgrade is not an inverse text replacement of an upgrade. Do not claim compatibility from compilation alone or widen published supported-version ranges beyond evidence.
+
+#### Mixin safety gate
+
+Before adding or modifying a Mixin, and when a version/mapping/dependency change affects an existing Mixin, read the Mixin checklist in [references/version-compatibility.md](references/version-compatibility.md). Verify the exact target class, method name and JVM descriptor, handler signature, injection point, local-variable capture, invocation order, and expected match count against the target's mapped source or bytecode.
+
+Prefer an existing compatible event/API or project extension point. If a Mixin is necessary, choose the stable, smallest-impact injection supported by the verified target and existing dependencies; preserve vanilla behavior and minimize conflicts with other mods. Do not unnecessarily overwrite vanilla methods or replace their behavior wholesale.
+
+Never hide Mixin injection failures with unsupported exception handling, `runCatching`, silent fallbacks, or weakened match requirements. Optional-mod gates must reflect a verified optional dependency, not conceal a broken required injection. After editing, inspect Mixin configuration, target matches, packaging/remapping where applicable, and relevant runtime logs. Compilation is not proof of injection success; runtime evidence must come from explicitly delegated testing or user-provided logs under Verification Scope, and missing evidence must be reported as unverified.
+
+### Minecraft Java source atlas
+
+Confirm the exact game version, mappings and side. Start with the guide for the task; combine guides when a feature crosses boundaries:
+
+- [World](references/atlas-guides/world.md): generate terrain and structures, modify chunks and blocks, or persist block entities and world data.
+- [Content](references/atlas-guides/content.md): register items, manage stack components and inventory transfers, or implement recipes, loot and enchantments.
+- [Entity](references/atlas-guides/entity.md): spawn mobs, choose Goals or Brain, navigate, synchronize state or handle player respawn and effects.
+- [Render](references/atlas-guides/render.md): trace client models, GPU batches, particles, GUI, resource reloads and sound.
+- [System](references/atlas-guides/system.md): handle packets and commands, schedule server work, generate data, select codecs or calculate transforms.
+
+Then query offline class and method cards with [mc_explain.py](scripts/mc_explain.py) from the skill directory. Use the target version (`26.4` or `1.21.1`) in both commands:
+
+```text
+python -X utf8 scripts/mc_explain.py --version 26.4 ItemStack
+python -X utf8 scripts/mc_explain.py --version 26.4 "ItemStack#split"
+```
+
+Use the class card to identify the owner, then check the method signature and behavior. For broader context select the matching atlas and subsystem packs:
+
+- Java `26.4` release: [26.4 source atlas](references/minecraft-26.4/atlas/index.md). Verify release provenance. Never substitute a snapshot, pre-release, release candidate or 26.3 build for the final release.
+- Java `1.21.1`: [1.21.1 source atlas](references/minecraft-1.21.1/atlas/index.md). Prefer this atlas: the source ZIP path in the legacy manifest is stale.
+
+Use [scripts/mc_atlas.py](scripts/mc_atlas.py) for targeted lookups. Run `python -X utf8 scripts/mc_atlas.py --help` from the skill directory for supported commands. Only inspect source when evidence is insufficient or when verifying an implementation. Verify declarations, descriptors and callers against the exact mapped dependency. The `26.4` decompilation has 36 files requiring syntax recovery and failure markers in `EnvironmentAttributeDebugRenderer` and `MonomorphicDelegateTemplate`; verify affected behavior against bytecode rather than trusting recovered code or stubs. Report coverage gaps; a missing hit does not prove absence. Never transfer symbols across versions without verification.
+
 ### Minecraft 1.21.1 Mojang source KB
 
-When the target project is Minecraft `1.21.1` and uses Mojang/named mappings, use the bundled full-source index before guessing vanilla symbols.
+For Minecraft `1.21.1` with Mojang/named mappings, use this legacy lookup only for the source checks above, after verifying or rebuilding the local ZIP reference.
 
 Knowledge base entrypoint:
 
@@ -815,7 +861,7 @@ For Blockbench resource-only tasks, follow [references/blockbench-modeling.md](r
 
 1. Confirm the project is Minecraft-related using dependencies, imports, or the user's statement. Once confirmed, reply exactly once with the decoded activation message defined above; do not delay that acknowledgement for clarification.
 2. Apply the Project nature and architecture scope gate: classify empty versus established, confirm purpose and release or engineering status when needed, sample existing code style and call patterns, and set the minimum architecture scope before implementation.
-3. Identify loader, mappings, Minecraft version, and target side.
+3. Identify the exact version/mapping/toolchain baseline and target side under section 3. For upgrade/downgrade or multi-version work, read the compatibility reference and confirm authorized targets and companion changes; for Mixin work, apply its safety gate.
 4. For Java/Gradle Mod work involving IDE operations or debugging, inspect the exposed IDEA MCP capabilities and follow [references/idea-mcp.md](references/idea-mcp.md). For Gradle task execution, use the system-installed `gradle` command and never invoke the project wrapper.
 5. Find or define the main-class `MOD_ID` constant, registration ID constants, required registered singleton objects, and any deterministic read-only object whose repeated constant-only construction is materially expensive. Apply the mandatory static value constant admission gate, keep simple one-off feature numbers inline, and use method-local or shared constants only under the permitted semantic-scope rules. After deletion or bug-fix work, demote or migrate constants whose reference count or semantic owner changed, delete every zero-reference feature parameter or expensive cached object, and retain a zero-reference durable constant only in an appropriate dedicated constants collection.
 6. Inspect relevant Minecraft or mod dependency classes before changing behavior.
@@ -827,6 +873,7 @@ For Blockbench resource-only tasks, follow [references/blockbench-modeling.md](r
 12. Implement with the architecture scope justified by the Project nature and architecture scope gate, then follow the project's established registration style, mandatory creative inventory inclusion gate for every new item/block, Javadoc or KDoc rules, and Chinese-only comment rule for the source language.
 13. Select the verification level from the rules below. For end-to-end Minecraft MCP/Laya installation or runtime tasks, apply [references/minecraft-agent-loop.md](references/minecraft-agent-loop.md) and its acceptance checklist. Before a permitted in-game write through a Minecraft MCP shared by agents, follow [references/minecraft-mcp-control.md](references/minecraft-mcp-control.md).
 14. Perform only the checks allowed by that level. Cover compile-time references, imports, interface naming, side usage, resource identifiers, the mandatory constant admission audit for every touched file, registered singleton reuse, cached-object determinism and read-only use, caller-query ambiguity, Kotlin property access, Kotlin math and random usage, comment language, enum declaration and member documentation, and documentation accuracy only where applicable.
+15. For version or Mixin changes, report the tested version combination, target-match/configuration evidence, relevant runtime-log results, and pending checks under section 3. Do not infer runtime compatibility from a successful build.
 
 ## Verification Scope
 
@@ -850,6 +897,8 @@ This skill also covers shader, framebuffer, render-pass, and RenderEntity workfl
 ### OpenGL and Iris compatibility
 
 Do not hard-code GLSL `150`, `330`, or another shader version as a universal Minecraft baseline. Verify the OpenGL context version that the target Minecraft version and its active render backend actually request or guarantee, then choose a GLSL `#version` supported by that context. The declared GLSL version and every required shader or host-side OpenGL feature must not exceed that verified ceiling, even when the development GPU exposes a newer OpenGL version. If the target ceiling is unclear, inspect the exact game, loader, backend, and context-creation sources before selecting the shader version.
+
+For Minecraft `26.3`, apply the backend and Iris notes in [references/minecraft-26.3.md](references/minecraft-26.3.md); RenderPearl or the presence of a Vulkan backend does not raise the OpenGL backend's guaranteed ceiling.
 
 Perform a quick Iris impact check for every shader or render-path change. Require explicit Iris compatibility design and validation when any of these is true:
 
