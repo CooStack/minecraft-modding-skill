@@ -1,0 +1,1365 @@
+[
+  {
+    "aliases": [
+      "旋转",
+      "齿轮",
+      "应力",
+      "转速",
+      "动力传动",
+      "移动结构",
+      "机械臂",
+      "传送带",
+      "可视化教学",
+      "机械动力"
+    ],
+    "tags": [
+      "kinetics",
+      "contraption",
+      "tutorial",
+      "animation"
+    ],
+    "feature": "旋转传动、移动结构和 Ponder 可视化教学。怎样摆放机器本身就是玩法。",
+    "study": "从轴和旋转源追到应力网络，再比较静态方块与移动结构的表现及同步边界。",
+    "id": "create",
+    "name": "Create / 机械动力",
+    "repo": "https://github.com/Creators-of-Create/Create",
+    "scope": "",
+    "notes": "",
+    "branch": "mc1.21.1/dev",
+    "sha": "1526635fb69afb525577c13479fd3a4ca90032fb",
+    "sha256": "90f15253ad22cf53338f62445483bf35e8b61a52ef4143f910ffe213bface125",
+    "project": "create",
+    "mc": "head",
+    "ref": "mc1.21.1/dev",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "自动合成",
+      "自动制作",
+      "合成任务",
+      "样板",
+      "数字化存储",
+      "存储网络",
+      "频道",
+      "物品网络"
+    ],
+    "tags": [
+      "storage",
+      "network",
+      "crafting",
+      "automation"
+    ],
+    "feature": "存储和自动合成由 ME 网络组织，频道与样板影响布网。",
+    "study": "从一次合成请求追到依赖图、任务执行、库存变动和取消回收。",
+    "id": "ae2",
+    "name": "Applied Energistics 2 / 应用能源 2",
+    "repo": "https://github.com/AppliedEnergistics/Applied-Energistics-2",
+    "scope": "",
+    "notes": "",
+    "branch": "main",
+    "sha": "79b485a26e273c5c30a031ba847dc4ffe626b811",
+    "sha256": "7355458cdb1aa8982603ba4d4289807e4db59d91518807d43638757b990fd6ba",
+    "project": "ae2",
+    "mc": "head",
+    "ref": "main",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "化学品",
+      "矿物加工",
+      "反应堆",
+      "输导矩阵",
+      "多倍矿",
+      "气体"
+    ],
+    "tags": [
+      "machine",
+      "pipeline",
+      "multiblock",
+      "network"
+    ],
+    "feature": "矿物多段加工、化学物流、反应堆及输导矩阵。",
+    "study": "沿一台化学处理机追踪配方、侧面配置、持久化和客户端显示；另看多方块拆组后的状态归属。",
+    "id": "mekanism",
+    "name": "Mekanism / 通用机械",
+    "repo": "https://github.com/mekanism/Mekanism",
+    "scope": "",
+    "notes": "",
+    "branch": "26.3",
+    "sha": "9801efb44db2adbdda8864ab90e449fa226656be",
+    "sha256": "260ab0a1c661d4e60f201df97634f1fccac6dd26cb353a677d98780070c0b7f5",
+    "project": "mekanism",
+    "mc": "head",
+    "ref": "26.3",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "电网",
+      "发电机",
+      "机器加工",
+      "工业机器",
+      "电力",
+      "耗电"
+    ],
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "从资源加工到电网与高阶机器的技术路线，覆盖多个正式游戏版本。",
+    "study": "选一台机器，比较 1.21.1 与 26.4 的注册、能量接入、菜单和存档变更。",
+    "id": "techreborn",
+    "name": "Tech Reborn / 科技复兴",
+    "repo": "https://github.com/TechReborn/TechReborn",
+    "scope": "",
+    "notes": "",
+    "branch": "26.4",
+    "sha": "6c8932be879323b08aebef45b39c689c968f825d",
+    "sha256": "7dcc3f5ecbccb61562708df6bbe9e0e762f6d66e89d939e3a987062cb4cd879b",
+    "project": "techreborn",
+    "mc": "head",
+    "ref": "26.4",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "铁砧",
+      "砸击",
+      "方块序列",
+      "序列装配"
+    ],
+    "tags": [
+      "kinetics",
+      "impact",
+      "crafting",
+      "cross-version"
+    ],
+    "feature": "把铁砧下落、砸击和方块序列变成可组合的自动化工序。",
+    "study": "追踪下落命中到配方匹配、相邻方块修改和物理反馈；别把 26.4 预发布当稳定版。",
+    "id": "anvilcraft",
+    "name": "AnvilCraft / 铁砧工艺",
+    "repo": "https://github.com/Anvil-Dev/AnvilCraft",
+    "scope": "",
+    "notes": "",
+    "branch": "releases/1.21/1.6",
+    "sha": "664c3477fb12450da41bd2948b5a484cd5131b66",
+    "sha256": "73a3ec1e11934c771e17477000e51b189f8aa642f4e3170509ee57ddd5af6429",
+    "project": "anvilcraft",
+    "mc": "head",
+    "ref": "releases/1.21/1.6",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "服务端工厂",
+      "原版客户端",
+      "传送带",
+      "物品运输",
+      "旋转动力"
+    ],
+    "tags": [
+      "kinetics",
+      "polymer",
+      "server-side",
+      "display-entity"
+    ],
+    "feature": "服务端工厂，旋转动力驱动设备和运输，可观察原版客户端如何看到机器。",
+    "study": "对比真实服务端方块状态、客户端所见展示实体、递送与重连时的投影生命周期。",
+    "id": "polyfactory",
+    "name": "PolyFactory",
+    "repo": "https://github.com/Patbox/PolyFactory",
+    "scope": "",
+    "notes": "",
+    "branch": "master",
+    "sha": "c67c52b1bc634505aa025210df813bbf5f6511db",
+    "sha256": "940eeb0c64de11409272433edc8aef02aed4b22b775c76e75fbcaf5033b325e6",
+    "project": "polyfactory",
+    "mc": "head",
+    "ref": "master",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "导管",
+      "管线",
+      "管道",
+      "多通道",
+      "同格"
+    ],
+    "tags": [
+      "transfer",
+      "network",
+      "placement"
+    ],
+    "feature": "同一位置部署不同导管，机器和管线共享紧凑布局。",
+    "study": "沿导管接入、相邻设备变动、网络拆分及交互选择器追同一条管线。",
+    "id": "enderio",
+    "name": "Ender IO / 末影接口",
+    "repo": "https://github.com/Team-EnderIO/EnderIO",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1",
+    "sha": "ff72695a7ab226d301fe76db7bf47195f9c591ef",
+    "sha256": "0c2662f333fc9c62be8f7c295add15423ab3752d9f34a05b6a714ca20c463647",
+    "project": "enderio",
+    "mc": "head",
+    "ref": "1.21.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "长链加工",
+      "多方块",
+      "蒸汽",
+      "并行产线",
+      "工业化"
+    ],
+    "tags": [
+      "machine",
+      "pipeline",
+      "multiblock"
+    ],
+    "feature": "长链工业配方、并行产线、多方块和蒸汽到电力的进度。",
+    "study": "比较机器框架、配方生成、等级推进和多方块吞吐怎样分工。",
+    "id": "modern-industrialization",
+    "name": "Modern Industrialization / 现代工业化",
+    "repo": "https://github.com/AztechMC/Modern-Industrialization",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.x",
+    "sha": "2743abdc5b7b6b9f255936186acacf8ca5815e5c",
+    "sha256": "f9ab260e1e5948b8048feed3cd4faf2f66d44cf7be31b731615aa5840a52cb90",
+    "project": "modern-industrialization",
+    "mc": "head",
+    "ref": "1.21.x",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "变量卡",
+      "运算符",
+      "逻辑网络",
+      "读取世界",
+      "自动化规则"
+    ],
+    "tags": [
+      "logic",
+      "automation",
+      "data-driven",
+      "cross-version"
+    ],
+    "feature": "读取世界状态，用变量卡和运算符表达自动化规则。",
+    "study": "追一张变量卡的类型、求值、失效缓存和错误反馈，区分表达式与执行器。",
+    "id": "integrated-dynamics",
+    "name": "Integrated Dynamics / 集成动力",
+    "repo": "https://github.com/CyclopsMC/IntegratedDynamics",
+    "scope": "",
+    "notes": "",
+    "branch": "master-26-lts",
+    "sha": "a3cf36304dc1cd2d9196c201101b2949434910ac",
+    "sha256": "dd0e859af61042d16e300cb78937161fbdaf7d4ff1acdd1fe8f3fd9fac915b70",
+    "project": "integrated-dynamics",
+    "mc": "head",
+    "ref": "master-26-lts",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "气压",
+      "压力室",
+      "装配线",
+      "无人机",
+      "可编程"
+    ],
+    "tags": [
+      "pressure",
+      "automation",
+      "ai",
+      "multiblock"
+    ],
+    "feature": "气压动力、压力室、装配线和可编程无人机。",
+    "study": "追气压阈值、输入输出与无人机任务队列，找出失压和中途卸载的恢复点。",
+    "id": "pneumaticcraft-repressurized",
+    "name": "PneumaticCraft: Repressurized / 气动工艺",
+    "repo": "https://github.com/TeamPneumatic/pnc-repressurized",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21",
+    "sha": "0206d0095c7a18e130f549629481e1cd084a51ba",
+    "sha256": "734367d2584a059c5b3ee2f82c1c06a9976f5afada8d03420b56749f111a0cea",
+    "project": "pneumaticcraft-repressurized",
+    "mc": "head",
+    "ref": "1.21",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "飞艇",
+      "双翼机",
+      "飞行载具",
+      "驾驶"
+    ],
+    "tags": [
+      "vehicle",
+      "animation",
+      "network"
+    ],
+    "feature": "可制作和驾驶的双翼机、飞艇等，科技与探索交叉。",
+    "study": "从载具输入追到伺服端运动、乘客同步、镜头及螺旋桨视觉反馈。",
+    "id": "immersive-aircraft",
+    "name": "Immersive Aircraft / 沉浸式飞机",
+    "repo": "https://github.com/Luke100000/ImmersiveAircraft",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1",
+    "sha": "7690eb782e8ca3d652a628c8ef74018722f64b0e",
+    "sha256": "5e88e2becb24aceb3ef977cf01784af5dc18f1703b32da7051a89b59fabfb014",
+    "project": "immersive-aircraft",
+    "mc": "head",
+    "ref": "1.21.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "发电",
+      "物流",
+      "电力",
+      "加工机器"
+    ],
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "发电、加工、物流等完整科技链，适合做新版机器实现对照。",
+    "study": "在相同加工需求下对比 Fabric、NeoForge 或 Forge 已发布构建对应的机器接口与表现层。",
+    "id": "energized-power",
+    "name": "Energized Power",
+    "repo": "https://github.com/JDDev0/EnergizedPower",
+    "scope": "",
+    "notes": "",
+    "branch": "master",
+    "sha": "78bf29d429021699903cca8121c4531bdd3c9fb8",
+    "sha256": "8633b8beec1e44c61d19ecd0e6ca76c3bce31b24d485a02bf252513d5e387d8f",
+    "project": "energized-power",
+    "mc": "head",
+    "ref": "master",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "采石场",
+      "自动采矿",
+      "自动挖掘",
+      "抽水泵"
+    ],
+    "tags": [
+      "machine",
+      "automation",
+      "cross-version"
+    ],
+    "feature": "采石场、泵和可附魔采矿设备，把挖掘做成自动化任务。",
+    "study": "追矿区标定、工作进度、产物路由与存档恢复。",
+    "id": "additional-enchanted-miner",
+    "name": "Additional Enchanted Miner / QuarryPlus",
+    "repo": "https://github.com/Kotori316/QuarryPlus",
+    "scope": "",
+    "notes": "",
+    "branch": "26.4",
+    "sha": "76869f49fe88dd1cb49012d6819f6a35521e7336",
+    "sha256": "612df7998c2593b26ce3872ed3f9c2a8ee5e31e3aa5d70fcb353f88d5a62f61e",
+    "project": "additional-enchanted-miner",
+    "mc": "head",
+    "ref": "26.4",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "颜色合成",
+      "色彩",
+      "进度解锁",
+      "隐藏配方",
+      "发现配方"
+    ],
+    "tags": [
+      "progression",
+      "recipe",
+      "visuals"
+    ],
+    "feature": "用颜色、探索和发现推进制作，部分配方由玩家进度解锁。",
+    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，而非照搬内容。",
+    "id": "spectrum",
+    "name": "Spectrum / 频谱世界",
+    "repo": "https://github.com/DaFuqs/Spectrum",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1-neoforge",
+    "sha": "2122827f27ced60788365e9c43ed9acef39e0f88",
+    "sha256": "2c4806607e787b67b1f43d166b9a7f4ad62ad16b02494c6cc9a23a82b8344cb3",
+    "project": "spectrum",
+    "mc": "head",
+    "ref": "1.21.1-neoforge",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "灵魂",
+      "仪式",
+      "饰品",
+      "魔法粒子"
+    ],
+    "tags": [
+      "soul",
+      "ritual",
+      "particles"
+    ],
+    "feature": "灵魂材料、仪式、饰品和粒子表现构成黑暗魔法进度。",
+    "study": "从一次灵魂收集追到客户端显示，区分共享状态、粒子跟随和特效结束条件。",
+    "id": "malum",
+    "name": "Malum / 灵灾",
+    "repo": "https://github.com/SammySemicolon/Malum-Mod",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1",
+    "sha": "1b42436afa375ef073bcf828d3f740854f53d7bb",
+    "sha256": "ec8ce229634643dc4207a160459088feefaa999c64a84485fe83cdf2631baa3b",
+    "project": "malum",
+    "mc": "head",
+    "ref": "1.21.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "仪式",
+      "召唤",
+      "灵体",
+      "自动搬运",
+      "自动采矿"
+    ],
+    "tags": [
+      "ritual",
+      "automation",
+      "ai"
+    ],
+    "feature": "通过仪式召唤灵体，让灵体承担搬运、采矿等自动化工作。",
+    "study": "查仪式匹配、召唤结果、灵体任务和主人权限如何解耦；重点比较卸载与重启。",
+    "id": "occultism",
+    "name": "Occultism / 神秘学",
+    "repo": "https://github.com/klikli-dev/occultism",
+    "scope": "",
+    "notes": "",
+    "branch": "version/26.1.2",
+    "sha": "42904fa1c474627000a944907f327b6074f7b784",
+    "sha256": "09f65c3fa566dfb1e8acab3151a0a13163e7b78ac51a467e9e38f07f05b2fdff",
+    "project": "occultism",
+    "mc": "head",
+    "ref": "version/26.1.2",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "吸血鬼",
+      "猎人",
+      "阵营",
+      "技能树"
+    ],
+    "tags": [
+      "progression",
+      "faction",
+      "transformation"
+    ],
+    "feature": "吸血鬼与猎人分支、技能和生存条件改变日常玩法。",
+    "study": "比较玩家阵营数据、升级解锁和多人服状态同步，审视死亡与转换的处理。",
+    "id": "vampirism",
+    "name": "Vampirism / 吸血鬼生存",
+    "repo": "https://github.com/TeamLapen/Vampirism",
+    "scope": "",
+    "notes": "",
+    "branch": "dev",
+    "sha": "0630c5f447ed8605f2d99ce4327ef18bd3939e96",
+    "sha256": "dca21e91d716ceccf7eb5ec4f8e079c708b572f603c804824cfb741f49c6be94",
+    "project": "vampirism",
+    "mc": "head",
+    "ref": "dev",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "元素操控",
+      "组合施法",
+      "元素技能",
+      "施法条件"
+    ],
+    "tags": [
+      "spell",
+      "particles",
+      "input",
+      "entity"
+    ],
+    "feature": "元素操控动作和组合，把环境、输入与投射体变成施法条件。",
+    "study": "用一个能力追踪输入、目标校验、执行和粒子表现；确认选中的是模组构建而不是插件。",
+    "id": "bending",
+    "name": "Bending",
+    "repo": "https://github.com/PrimordialMoros/Bending",
+    "scope": "",
+    "notes": "",
+    "branch": "master",
+    "sha": "3bff037cfadfa79abec410cdb94beb13f9ae0d15",
+    "sha256": "767f182baec6a926c4d5f274af0f0da50679718f75d7411d1e63885bfd65c77d",
+    "project": "bending",
+    "mc": "head",
+    "ref": "master",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "低温",
+      "体温",
+      "寒冷",
+      "冻结",
+      "冰雪"
+    ],
+    "tags": [
+      "survival",
+      "temperature",
+      "status",
+      "visuals"
+    ],
+    "feature": "低温生存、环境温度与冰雪主题装备和生物相互作用。",
+    "study": "从环境温度采样到角色状态，再追踪冻结提示；区分核心规则和客户端冷感表达。",
+    "id": "frostiful",
+    "name": "Frostiful",
+    "repo": "https://github.com/TheDeathlyCow/frostiful",
+    "scope": "",
+    "notes": "",
+    "branch": "26.1.x",
+    "sha": "6ec9f264c6fc36662c830b56e9c9399a2db1a974",
+    "sha256": "bb42889da6bb0c18e8ea36ffae35dab8ab5b42b583522de45e9ec863347946b2",
+    "project": "frostiful",
+    "mc": "head",
+    "ref": "26.1.x",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "炼金",
+      "分解",
+      "重组",
+      "炼金转换"
+    ],
+    "tags": [
+      "alchemy",
+      "automation",
+      "data-driven"
+    ],
+    "feature": "炼金转换、分解与重新组合，仪器可以串成自动化工序。",
+    "study": "比较转换配方、物料路由和失败条件如何让炼金系统既可预测又可扩展。",
+    "id": "theurgy",
+    "name": "Theurgy",
+    "repo": "https://github.com/klikli-dev/theurgy",
+    "scope": "",
+    "notes": "",
+    "branch": "version/26.1.2",
+    "sha": "6bf4116779ddcb4cf32c2e2429cbefec44626e99",
+    "sha256": "96ab17ac96318307a8db2c934cb1bf6fb92d29440d47112adcd3712be96e3d6e",
+    "project": "theurgy",
+    "mc": "head",
+    "ref": "version/26.1.2",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "炼药锅",
+      "酿造",
+      "药箭",
+      "投料",
+      "酿药"
+    ],
+    "tags": [
+      "alchemy",
+      "recipe",
+      "data-driven",
+      "cross-version"
+    ],
+    "feature": "让炼药锅直接酿药、浸药箭，也可抛入材料实现自动化；规模小，适合读完整流程。",
+    "study": "追炼药锅自定义配方、原版酿造后备规则、交互与状态保存，核对附属是否只需要数据包。",
+    "id": "toil-and-trouble",
+    "name": "Toil and Trouble",
+    "repo": "https://github.com/cassiancc/Toil-and-Trouble",
+    "scope": "",
+    "notes": "",
+    "branch": "26.1",
+    "sha": "bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe",
+    "sha256": "d92fedbb39c4f396534de57a31d084cb541cc08e15dab41c51518485d1fcbc1f",
+    "project": "toil-and-trouble",
+    "mc": "head",
+    "ref": "26.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "阶段门槛",
+      "维度进度",
+      "地牢",
+      "首领",
+      "迷宫"
+    ],
+    "tags": [
+      "boss",
+      "dimension",
+      "progression",
+      "worldgen"
+    ],
+    "feature": "带阶段门槛的维度探险、地牢和 Boss 链。",
+    "study": "对照成就、区域限制和结构探索，记录失败预警如何给玩家下一步线索。",
+    "id": "twilight-forest",
+    "name": "The Twilight Forest / 暮色森林",
+    "repo": "https://github.com/TeamTwilight/twilightforest",
+    "scope": "",
+    "notes": "",
+    "branch": "latest",
+    "sha": "f14866440cb69d6bff11a028223ff5779621dd28",
+    "sha256": "02892d6fa999a7350444f2d55c74ac6791c91f18835912f9724936906b92140c",
+    "project": "twilight-forest",
+    "mc": "head",
+    "ref": "latest",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "空岛",
+      "天空维度",
+      "地牢",
+      "首领"
+    ],
+    "tags": [
+      "boss",
+      "dimension",
+      "worldgen",
+      "progression"
+    ],
+    "feature": "空岛维度、专属材料、地牢与 Boss，探索节奏与主世界不同。",
+    "study": "挑一座地牢查结构触发、门槛、战斗和战利品；检查代码与资源许可证范围。",
+    "id": "aether",
+    "name": "The Aether / 天境",
+    "repo": "https://github.com/The-Aether-Team/The-Aether",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1-develop",
+    "sha": "e07d30e16fbd0f09cc067b39594035e395dcf996",
+    "sha256": "11afa926a79b9f9e77a45b6e269eff9409961f6527f794c74784d2c031c27786",
+    "project": "aether",
+    "mc": "head",
+    "ref": "1.21.1-develop",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "捕捉",
+      "野外生成",
+      "对战",
+      "物种",
+      "骨骼动画",
+      "姿态切换"
+    ],
+    "tags": [
+      "battle",
+      "animation",
+      "worldgen",
+      "progression"
+    ],
+    "feature": "野外生成、捕捉、对战与模型动画，带来独立成长循环。",
+    "study": "从一次相遇追到战斗状态、退出和表现同步；不复制宝可梦名称、素材或模型。",
+    "id": "cobblemon",
+    "name": "Cobblemon / 方块宝可梦",
+    "repo": "https://gitlab.com/cable-mc/cobblemon",
+    "scope": "",
+    "notes": "",
+    "branch": "main",
+    "sha": "5aba9a9c58f657037e336151589ef5fed2e11421",
+    "sha256": "6432a7cd9eed674746ce4f364334cdad28473db9f7c729c120e778c234fb8005",
+    "project": "cobblemon",
+    "mc": "head",
+    "ref": "main",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "随机地牢",
+      "地下城",
+      "多层地牢",
+      "程序生成",
+      "战利品"
+    ],
+    "tags": [
+      "worldgen",
+      "structure",
+      "loot",
+      "cross-version"
+    ],
+    "feature": "程序化拼装的大型多层地下城，布局及战利品可变。",
+    "study": "追踪房间选择、连通性、深度与战利品权重；确认发行文件来自该项目而非同名重铸版。",
+    "id": "roguelikedungeons",
+    "name": "Roguelike Dungeons",
+    "repo": "https://github.com/Greymerk/minecraft-roguelike",
+    "scope": "",
+    "notes": "",
+    "branch": "master",
+    "sha": "5a972ad2d2be1ac80e9b87b4fb987512b4e11bc4",
+    "sha256": "e724f5b2c4e9cac4c8007d26efa83b1f9541b4d45906cdbc164ea58841e8acba",
+    "project": "roguelikedungeons",
+    "mc": "head",
+    "ref": "master",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "星光",
+      "维度",
+      "首领",
+      "氛围特效",
+      "粒子"
+    ],
+    "tags": [
+      "boss",
+      "dimension",
+      "worldgen",
+      "particles"
+    ],
+    "feature": "星光维度、新生物与 Boss，战斗和氛围特效兼具。",
+    "study": "挑一场 Boss 战，拆为预警、阶段变更、命中判定和客户端粒子／音效四条线索。",
+    "id": "eternal-starlight",
+    "name": "Eternal Starlight / 永恒星光",
+    "repo": "https://github.com/LeoMinecraftModding/eternal-starlight",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1-arch",
+    "sha": "e5e69ccb113b574b7a5200fb3ad6bfdc3ac09d45",
+    "sha256": "89867e7a7b8762212be17b9b8dc511372e2a619734d5514aed6c8cb8bc0ad7b9",
+    "project": "eternal-starlight",
+    "mc": "head",
+    "ref": "1.21.1-arch",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "末地",
+      "末地地形",
+      "末地生物群系"
+    ],
+    "tags": [
+      "worldgen",
+      "dimension",
+      "cross-version"
+    ],
+    "feature": "重做末地生态，加入新地形、生物、结构和探索内容。",
+    "study": "看生物群系与结构的注入、地形过渡，以及旧存档生成边界。资产保留权利，只参考代码。",
+    "id": "enderscape",
+    "name": "Enderscape",
+    "repo": "https://github.com/Penumbra-MC/Enderscape",
+    "scope": "",
+    "notes": "",
+    "branch": "26.1",
+    "sha": "d5bb71f37dc0169d79f56e906d6f65ac84b823eb",
+    "sha256": "228551395089076bc77261e143ef984e3bf484cfd5d5832767a968d92e454042",
+    "project": "enderscape",
+    "mc": "head",
+    "ref": "26.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "幽匿",
+      "远古城市",
+      "深暗维度",
+      "维度入口"
+    ],
+    "tags": [
+      "dimension",
+      "worldgen",
+      "atmosphere"
+    ],
+    "feature": "以远古城市为入口，扩展幽匿主题维度、生物和探索。",
+    "study": "调查传送入口、维度生成和随场景变化的视听反馈如何连成探索路径。",
+    "id": "deeperdarker",
+    "name": "Deeper and Darker / 幽匿深域",
+    "repo": "https://github.com/KyaniteMods/DeeperAndDarker",
+    "scope": "",
+    "notes": "",
+    "branch": "fabric-1.20.x-2.0.0s",
+    "sha": "2d5a93082a5dd7931838826907ce902a8d55c09f",
+    "sha256": "9b0e55ff34c41fd3d971a71e7e18385e4363576d0b119f0c0bb07c1da8bc67a9",
+    "project": "deeperdarker",
+    "mc": "head",
+    "ref": "fabric-1.20.x-2.0.0s",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "突变",
+      "怪物招式",
+      "变异",
+      "攻击动画"
+    ],
+    "tags": [
+      "boss",
+      "mob",
+      "animation"
+    ],
+    "feature": "把熟悉的原版生物换成有独立招式和压迫感的遭遇。",
+    "study": "对照一个怪物的攻击选择、蓄力预警、范围判定、特效和掉落。",
+    "id": "mutant-monsters",
+    "name": "Mutant Monsters / 突变怪物",
+    "repo": "https://github.com/Fuzss/mutant-monsters",
+    "scope": "",
+    "notes": "默认分支没有 Java、Kotlin 或 Scala 源码，不能据此推断模组实现。",
+    "branch": "main",
+    "sha": "b1f3fb60b839f900ea554d46ae97deef4aa35131",
+    "sha256": "594b537ed87ce112dbe3ba0164e6437b244f46c0f1184d8d8f6459e8cb5bbd4a",
+    "project": "mutant-monsters",
+    "mc": "head",
+    "ref": "main",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "结构数据包",
+      "结构模板",
+      "遗迹分布",
+      "拼图池"
+    ],
+    "tags": [
+      "worldgen",
+      "datapack-style",
+      "loot",
+      "cross-version"
+    ],
+    "feature": "大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。",
+    "study": "将它作为数据驱动的结构样本，阅读模板、处理器和战利品表，不把壳当 Java 架构参考。",
+    "id": "moogs-voyager-structures",
+    "name": "Moog’s Voyager Structures",
+    "repo": "https://github.com/Moog-s-Mods/MoogsVoyagerStructures",
+    "scope": "",
+    "notes": "默认分支没有 Java、Kotlin 或 Scala 源码，不能据此推断模组实现。",
+    "branch": "1.21-datapack",
+    "sha": "ddbbcd88e0c0f855c782c67da5db173e00984822",
+    "sha256": "ba15f21c88b5b506fcae0e8402f2d98049e9bb02b5379f672726959d942678aa",
+    "project": "moogs-voyager-structures",
+    "mc": "head",
+    "ref": "1.21-datapack",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "考古",
+      "化石",
+      "文物",
+      "挖掘"
+    ],
+    "tags": [
+      "worldgen",
+      "structure",
+      "loot",
+      "progression"
+    ],
+    "feature": "从遗迹、挖掘到化石与文物，放大原版考古循环。",
+    "study": "区分结构布点、挖掘掉落、藏品和回报逻辑，追踪同一遗物的获取路径。",
+    "id": "better-archeology",
+    "name": "Better Archeology / 更好的考古",
+    "repo": "https://github.com/Pandarix/BetterArcheology-MultiLoaded",
+    "scope": "",
+    "notes": "",
+    "branch": "26.3.x",
+    "sha": "f73d8d36a1f7cb21e05b3bb75addcafde5c78956",
+    "sha256": "20f2592068c3411dcc56bb07f1ed051b5ca06d17570d0b28ec16cf81a706ce2d",
+    "project": "better-archeology",
+    "mc": "head",
+    "ref": "26.3.x",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "地牢布局",
+      "模块化地牢",
+      "地牢结构"
+    ],
+    "tags": [
+      "worldgen",
+      "structure",
+      "loot"
+    ],
+    "feature": "重做地牢布局和遭遇，模块化结构为原版式探索提供变化。",
+    "study": "定位具体地下城模组对应的源码和版本，不把 YUNG 其他项目的版本并到这里。",
+    "id": "yungs-better-dungeons",
+    "name": "YUNG’s Better Dungeons",
+    "repo": "https://github.com/YUNG-GANG/YUNGs-Mods",
+    "scope": "YUNGs-Better-Dungeons/",
+    "notes": "",
+    "branch": "26.1.2",
+    "sha": "fa2cd2c9ca7db4d5ef1642bbaf0199a037519563",
+    "sha256": "befad7590f76507de294754c0f860ee5ab025cc702f5d83a928260b37b99cf0e",
+    "project": "yungs-better-dungeons",
+    "mc": "head",
+    "ref": "26.1.2",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "游戏刻",
+      "红石",
+      "规则开关",
+      "脚本",
+      "假玩家",
+      "调试工具"
+    ],
+    "tags": [
+      "rule",
+      "mixin",
+      "tick",
+      "redstone",
+      "cross-version"
+    ],
+    "feature": "通过规则和脚本改变机器、红石、游戏刻与自动化玩法，也有调试工具。",
+    "study": "选一个实际改变生存的可开关规则，追踪设置入口、注入点与关闭后的原版行为。",
+    "id": "carpet",
+    "name": "Fabric Carpet",
+    "repo": "https://github.com/gnembon/fabric-carpet",
+    "scope": "",
+    "notes": "",
+    "branch": "master",
+    "sha": "17e1bcafdffaa9e2ed2fdc080a896f85e98a88c5",
+    "sha256": "fd5b8ee675905fffb58186ba8a5f422a3b1f7028ed7098e595d8ee3546a7cfeb",
+    "project": "carpet",
+    "mc": "head",
+    "ref": "master",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "传送门",
+      "跨维度渲染",
+      "无缝传送",
+      "空间连续"
+    ],
+    "tags": [
+      "portal",
+      "rendering",
+      "dimension",
+      "network"
+    ],
+    "feature": "门内直接看到另一侧，穿越时尽可能保持空间连续。",
+    "study": "拆分门户递归渲染、区块可见性和服务端传送，不据此推断任意渲染模组兼容。",
+    "id": "immersiveportals",
+    "name": "Immersive Portals / 沉浸式传送门",
+    "repo": "https://github.com/iPortalTeam/ImmersivePortalsMod",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21",
+    "sha": "2b1d3546aa60c7d866adfcb7236fba136a8433cb",
+    "sha256": "a804efc5ddb0ac112b021a6bc0fd2c3b7f61b6c1319fb79aaf3a43170fafbde6",
+    "project": "immersiveportals",
+    "mc": "head",
+    "ref": "1.21",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "烹饪锅",
+      "案板",
+      "砧板",
+      "切菜",
+      "烹饪",
+      "煎锅",
+      "菜谱",
+      "食物加工"
+    ],
+    "tags": [
+      "cooking",
+      "recipe",
+      "interaction",
+      "port",
+      "cross-version"
+    ],
+    "feature": "案板、烹饪锅、刀具和食物组成操作可见的加工流程；本体和 Fabric 移植合并。",
+    "study": "从同一锅配方或案板动作比较本体与移植的交互、配方格式、掉落和反馈各自如何实现。",
+    "id": "farmers-delight",
+    "name": "Farmer’s Delight / 农夫乐事",
+    "repo": "https://github.com/vectorwing/FarmersDelight",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21",
+    "sha": "dd8b9b0bfec916a2da88a6d64e3a37f4a02c3259",
+    "sha256": "0aa80ae9e111a0f443ee113b84133c18cf2a4d558a601fe23c5d3bd4fcc3c538",
+    "project": "farmers-delight",
+    "mc": "head",
+    "ref": "1.21",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "连招",
+      "动作时序",
+      "姿态",
+      "近战动作",
+      "命中反馈"
+    ],
+    "tags": [
+      "combat",
+      "animation",
+      "hitbox",
+      "state-machine"
+    ],
+    "feature": "重写近战手感，以姿态、连招、动作时序和命中反馈形成操作空间。",
+    "study": "从攻击输入追到动作状态、有效命中帧、碰撞与服务端结算，避免用纯视觉时长推伤害。",
+    "id": "epic-fight",
+    "name": "Epic Fight / 史诗战斗",
+    "repo": "https://github.com/Yesssssman/epicfightmod",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1",
+    "sha": "48910370c04c2844249b6da845d2ee8d36c8848f",
+    "sha256": "47066829549c51193b74e3a61240a016aa0ad42736661b9324227df95b78555e",
+    "project": "epic-fight",
+    "mc": "head",
+    "ref": "1.21.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "有限流体",
+      "有限水",
+      "液体流动",
+      "水量守恒",
+      "熔岩流动"
+    ],
+    "tags": [
+      "fluid",
+      "simulation",
+      "tick",
+      "cross-version"
+    ],
+    "feature": "把水和熔岩改为有限流体，地形、容器和水量影响流动结果。",
+    "study": "查流体状态编码、更新调度、守恒检查与边界性能；重点对比跨区块和多人场景。",
+    "id": "flowing-fluids",
+    "name": "Flowing Fluids",
+    "repo": "https://github.com/Traben-0/flowing_fluids",
+    "scope": "",
+    "notes": "",
+    "branch": "master",
+    "sha": "303ca9978de56ad077028fb8f32c8cafca26dd86",
+    "sha256": "c21a2401adf300f4b6e13f0c0859c558a9c366d508bc3e740974eb3d2b029003",
+    "project": "flowing-fluids",
+    "mc": "head",
+    "ref": "master",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "种族",
+      "起源",
+      "种族能力",
+      "能力条件"
+    ],
+    "tags": [
+      "data-driven",
+      "ability",
+      "addon",
+      "cross-version"
+    ],
+    "feature": "用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。",
+    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；不直接假定 Fabric Origins 的扩展全兼容。",
+    "id": "neo-origins",
+    "name": "Neo Origins",
+    "repo": "https://github.com/CyberDay1/NeoOrigins",
+    "scope": "",
+    "notes": "",
+    "branch": "master",
+    "sha": "59358a52a0f0a72bae106bf64e3af51a5b7d2b40",
+    "sha256": "8441ff7dd37d6ce1329f9c697b34a1eee6366df6eef26acaba2f447f1dcd388a",
+    "project": "neo-origins",
+    "mc": "head",
+    "ref": "master",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "村民社交",
+      "关系",
+      "家庭",
+      "好感",
+      "代际",
+      "婚姻"
+    ],
+    "tags": [
+      "villager",
+      "ai",
+      "social",
+      "persistence"
+    ],
+    "feature": "村民社交、关系、家庭和代际系统改变村庄生存体验。",
+    "study": "从一次对话追到关系变更和家谱持久化，再检查村民身份和同步边界。",
+    "id": "minecraft-comes-alive-reborn",
+    "name": "Minecraft Comes Alive Reborn / 虚拟人生重生",
+    "repo": "https://github.com/Luke100000/minecraft-comes-alive",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1",
+    "sha": "1349336790f6286388b956ca7f067744e5f3ea0d",
+    "sha256": "ae4b551c03e7b77f9d97a8741817a2f564b73529c4c842ca428ab63d1a562877",
+    "project": "minecraft-comes-alive-reborn",
+    "mc": "head",
+    "ref": "1.21.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "摄影",
+      "相机",
+      "胶卷",
+      "冲洗",
+      "照片"
+    ],
+    "tags": [
+      "camera",
+      "rendering",
+      "item",
+      "network"
+    ],
+    "feature": "摄影机、胶卷、冲洗及照片形成完整玩法，而非仅截图快捷键。",
+    "study": "跟踪一张照片从采集到元数据、冲洗、显示和多人同步；注意尺寸和网络上限。",
+    "id": "exposure",
+    "name": "Exposure / 拾光定影",
+    "repo": "https://github.com/mortuusars/Exposure",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1",
+    "sha": "6b757575c097165fd7526185c86c8b4ba71b6391",
+    "sha256": "a8ae4a28b39694c9c2c67ff6e281ba6d7cfde006dea757c6ac8dc243a9f430a5",
+    "project": "exposure",
+    "mc": "head",
+    "ref": "1.21.1",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "翻滚",
+      "闪避",
+      "躲避",
+      "方向性位移"
+    ],
+    "tags": [
+      "combat",
+      "movement",
+      "animation"
+    ],
+    "feature": "以方向性闪避动作和受限频率改变近战走位。",
+    "study": "追踪触发条件、翻滚状态、安全校验、冷却与动作同步。",
+    "id": "combat-roll",
+    "name": "Combat Roll / 战斗翻滚",
+    "repo": "https://github.com/ZsoltMolnarrr/CombatRoll",
+    "scope": "",
+    "notes": "",
+    "branch": "26.2",
+    "sha": "21ea9cbdb45b4abca4408c3a90bb2587b3711b29",
+    "sha256": "b96bc4e2ad21f27144af676692f9b09bdef3c479f60581cc1fa6ec5c524ad939",
+    "project": "combat-roll",
+    "mc": "head",
+    "ref": "26.2",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "受伤特效",
+      "屏幕反馈",
+      "屏幕特效",
+      "受伤滤镜"
+    ],
+    "tags": [
+      "overlay",
+      "feedback",
+      "visuals",
+      "cross-version"
+    ],
+    "feature": "以受伤等游戏事件驱动屏幕反馈；本项偏表现层，作特效对照而非新玩法。",
+    "study": "分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。",
+    "id": "enhancedvisuals",
+    "name": "EnhancedVisuals / 增强视觉",
+    "repo": "https://github.com/CreativeMD/EnhancedVisuals",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21",
+    "sha": "82b2cd72ea2a87b58ec83e9288e485130b59eee8",
+    "sha256": "5c4b948fe2967e998835f700afa4989cd7304e93f9bc43d4ef4031dfcd8baed3",
+    "project": "enhancedvisuals",
+    "mc": "head",
+    "ref": "1.21",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "倒地",
+      "救援",
+      "施救",
+      "复活队友",
+      "救人",
+      "濒死",
+      "扶起"
+    ],
+    "tags": [
+      "multiplayer",
+      "state-machine",
+      "revive",
+      "cross-version"
+    ],
+    "feature": "把立即死亡替换为倒地状态，提供队友施救及超时失败。",
+    "study": "追踪从致死到倒地、被救和死亡三个分支以及断线回归处理。",
+    "id": "playerrevive",
+    "name": "PlayerRevive",
+    "repo": "https://github.com/CreativeMD/PlayerRevive",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21",
+    "sha": "94c790133e9193389a9f14bc901995dc7de789f2",
+    "sha256": "43c5b7872031a5e4b4f659cb35894c1224229cecfe433c1cad534d0443268125",
+    "project": "playerrevive",
+    "mc": "head",
+    "ref": "1.21",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "细雪",
+      "冻结",
+      "积雪重力",
+      "落雪",
+      "寒带生存"
+    ],
+    "tags": [
+      "survival",
+      "snow",
+      "simulation",
+      "cross-version"
+    ],
+    "feature": "细雪冻结、积雪重力等规则改变寒带生存。",
+    "study": "从一个积雪规则追触发条件、邻接更新与服务端同步。",
+    "id": "embers-and-icicles",
+    "name": "Embers and Icicles",
+    "repo": "https://github.com/cassiancc/Embers-And-Icicles",
+    "scope": "",
+    "notes": "",
+    "branch": "main",
+    "sha": "f95ec7c66f06c98609b3b6643a912a3b33842923",
+    "sha256": "5008b3065f99829ec7deb255a517cee066eb1c47784302326abb53ee12cbf29d",
+    "project": "embers-and-icicles",
+    "mc": "head",
+    "ref": "main",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "壁虎库",
+      "壁虎动画库"
+    ],
+    "tags": [
+      "骨骼动画",
+      "动画控制器",
+      "关键帧",
+      "动画库",
+      "GeoModel",
+      "GeoEntity",
+      "AnimationController"
+    ],
+    "feature": "实体、方块实体与物品骨骼动画",
+    "study": "跟踪动画控制器、模型、渲染层与关键帧回调",
+    "id": "geckolib",
+    "name": "GeckoLib",
+    "repo": "https://github.com/bernie-g/geckolib",
+    "scope": "",
+    "notes": "",
+    "branch": "main",
+    "sha": "e1510b7cf7057b80a726864110b66c9e36d7272b",
+    "sha256": "3b8d238269441d0c7e18d916551966b056be0e671f9d1d93d582cbf50e4e4342",
+    "project": "geckolib",
+    "mc": "head",
+    "ref": "main",
+    "anchors": [],
+    "status": "默认分支快照，非精确版本"
+  },
+  {
+    "aliases": [
+      "壁虎库",
+      "壁虎动画库"
+    ],
+    "tags": [
+      "骨骼动画",
+      "动画控制器",
+      "关键帧",
+      "动画库",
+      "GeoModel",
+      "GeoEntity",
+      "AnimationController"
+    ],
+    "feature": "实体、方块实体与物品骨骼动画",
+    "study": "跟踪动画控制器、模型、渲染层与关键帧回调",
+    "id": "geckolib",
+    "name": "GeckoLib",
+    "repo": "https://github.com/bernie-g/geckolib",
+    "scope": "",
+    "notes": "",
+    "branch": "1.21.1",
+    "sha": "cc08a276569a00597fecb8ed639874a5107aebd1",
+    "sha256": "a4577177d833bd8eb908ad7e1ede08860caf33fc175f6cf071bd0bac698e9172",
+    "project": "geckolib",
+    "mc": "1.21.1",
+    "ref": "1.21.1",
+    "anchors": [],
+    "status": "GeckoLib 4.9.6 源码快照"
+  }
+]

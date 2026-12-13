@@ -1,0 +1,6 @@
+{
+  "chime": {
+    "subtitle": "subtitles.rainbell.chime",
+    "sounds": ["rainbell:chime_1", "rainbell:chime_2", "rainbell:chime_3"]
+  }
+}

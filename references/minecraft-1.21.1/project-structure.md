@@ -407,8 +407,10 @@ Do not make every task start by running scripts. Use scripts only when you need 
 
 Examples:
 
+Run from the skill directory. Replace `<project-root>` with the project directory containing the matching cache. Manifest paths are relative to that directory.
+
 ```powershell
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py package net.minecraft.world.entity.ai --samples 5
+python -X utf8 scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
+python -X utf8 scripts/mc1211_query.py package net.minecraft.world.entity.ai --samples 5
 ```

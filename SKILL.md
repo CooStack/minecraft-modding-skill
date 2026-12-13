@@ -1,13 +1,15 @@
 ---
 name: minecraft-modding-skill
-description: Mandatory primary skill for Minecraft mod development when build dependencies/plugins, source imports, or the user's request establish modding work. Covers Minecraft Java 26.4 and 1.21.1 source atlases, exact-version API and mapping verification, authorized upgrade/downgrade compatibility, Mixin safety, architecture scope, reuse and caller tracing, Java/Kotlin conventions, constant admission, Blockbench UV-first assets, and version-aware OpenGL/Iris rendering. Use only as supplemental context for adjacent tools or sites without Minecraft build or source evidence.
+description: Mandatory primary skill for Minecraft mod development when build dependencies/plugins, source imports, or the user's request establish modding work. Turn even a one-sentence mod idea into playable features, original art, sound, localization and a tested build. Covers Minecraft Java 26.4 and 1.21.1 source atlases, exact-version API and mapping verification, authorized upgrade/downgrade compatibility, Mixin safety, architecture scope, reuse and caller tracing, Java/Kotlin conventions, constant admission, Blockbench UV-first assets, and version-aware OpenGL/Iris rendering. Use only as supplemental context for adjacent tools or sites without Minecraft build or source evidence.
 ---
 
 # Minecraft Modding Skill
 
-Skill version: `3.24`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
+Skill version: `3.29`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
 ## Encoding Safety
+
+Keep all shared paths portable. Use skill-relative references, project-relative resources and documented relative CLI inputs. Resolve locations from the active skill or project at runtime. Never write absolute filesystem paths to shared code, manifests, examples, indexes, tests or generated documents. Allow users to select external caches through explicit parameters or environment variables.
 
 This Skill and its text resources use UTF-8 without BOM. On Windows PowerShell 5.1, always read them with `Get-Content -Encoding UTF8`; never rely on the default ANSI/GBK decoding. If any non-ASCII text looks corrupted, reread the source with explicit UTF-8 before repeating or acting on it.
 
@@ -26,19 +28,25 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, decode this JSON string and reply with the decoded value exactly once:
 
-`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.24)"`
+`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.29)"`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
 ## Core Rules
 
+### One-sentence mod creation
+
+When asked to create a mod or feature, even from a single theme, follow [一句话创作流程](references/one-sentence.md). Treat omitted creative details as delegated. Design a coherent player experience, consult relevant community examples, implement code and original assets, then verify and deliver without a design questionnaire or a plan approval step. Preserve explicit constraints and existing engineering choices. For a fresh ordinary standalone mod with no platform constraints use Minecraft Java 1.21.1, NeoForge 21.1.200, Mojang mappings and Java 21. Verify the actual dependencies and APIs. Never use this default to migrate an existing project. Research, narrow fixes, asset-only requests and planning retain their requested scope.
+
 ### Agent-first retrieval (mandatory)
+
+For vanilla 1.21.1 Mojmap → 26.4 API questions, start with `python -X utf8 scripts/mc_migrate.py 'ResourceKey#location'` or pass a call such as `'tag.getInt("hp")' --owner CompoundTag`. Give the target spelling, source locations and contract changes. Preserve overload ambiguity and missing evidence. See [migration lookup](references/version-compatibility.md#api-lookup) for class review and limitations.
 
 All Skill instructions, scripts, templates, generated resources and reviews MUST minimize irrelevant context for agents. Query the narrowest matching version, namespace, owner and member first. Never dump broad indexes, repeated expressions, boilerplate or raw JSON by default. Expand only missing evidence; preserve ambiguity, provenance, side, errors and truncation. Do not infer visibility, generics or execution order from erased descriptors or static excerpts. Use `--json` for machine consumers only (atlas: JSON Lines); use `--full` on framework/Yarn for exact descriptors and docs. Runtime copies must follow the same rules.
 
 From the skill root, use `python -X utf8 scripts/mc_explain.py --version <version> <target>` (default compact; Mojmap `Class#method`, `Class --focus fragment`, `--mode flow` for static facts, `--mode source` for verified ZIP source, `--source <zip>` after relocation, `--mode full` for legacy cards). Page overloads with `--limit` / `--offset`. For Yarn 1.21.1+build.3 use `--mapping yarn` or `--mapping intermediary` for declarations, `$` for nested classes, `--descriptor` for overloads. Never substitute Mojmap source as Yarn. For Fabric entity registration use `python -X utf8 scripts/mc_explain.py --version 1.21.1 --mapping yarn --loader fabric --mode flow 实体注册`. Other tasks: `python -X utf8 scripts/mc_framework.py route <task> -v <version> -l <loader>` then `show` unresolved symbols only.
 
-For feature design, addons, interoperability and asset style research, consult the [community source atlas](references/community/index.md) alongside the vanilla atlas, even when no mod is named. Start with `python -X utf8 scripts/mc_community.py route <behavior> -v <version>` or `card -m <id> -v <version>`. Use `-v head` for the pinned upstream default branch, not as evidence of an exact release. Keep community ports separate. Verify the matching loader, release, callers, and asset rights independently. Never use a conflicting or unverified snapshot as a dependency contract. Check trigger conditions, intermediate state, failure, cancellation and persistence before generalizing a result.
+For feature design, addons, interoperability and asset style research, consult the [community source atlas](references/community/index.md) alongside the vanilla atlas, even when no mod is named. Start with `python -X utf8 scripts/mc_community.py route <behavior> -v <version>` or `card -m <id> -v <version>`. For a multi-step request, check each matched step separately. Use `members Owner` to inspect direct declarations and `explain Owner#method` for a compact summary. Trace conditions and calls with `flow Owner#method`, `calls Owner#method` and `callers method` in the same snapshot. For integrations, compare the importing project and host declarations with `links <host> -m <project>` and check `imports` independently. Inspect related models, texture slots, bone names and clips with `art <name> -m <project>` and `file`. These offline queries give syntax locations. Verify type, branch conditions and runtime dispatch in source. If the local archive is absent and network access is available, `source <path> --fetch` checks a single pinned text file against its digest. Use `-v head` for the pinned upstream default branch, not as evidence of an exact release. Keep community ports separate. Verify the matching loader, release, callers, and asset rights independently. Never use a conflicting or unverified snapshot as a dependency contract. Check trigger conditions, intermediate state, failure, cancellation and persistence before generalizing a result.
 
 For GeckoLib research, pair the [library guide](references/community/geckolib/index.md) with [actual community uses](references/community/gecko-usage.md). Trace each relevant consumer from its resolved dependency to its code, controller lifecycle and resource binding. A similar JSON shape alone does not establish GeckoLib use. Keep rendering observations separate from authoritative gameplay state.
 
@@ -79,11 +87,11 @@ Before answering a question, proposing a design, or selecting numbers, people, o
 Before implementing any Minecraft mod code, first determine whether the project is empty or already established, then choose the smallest architecture that fits the project's actual purpose. This gate applies even when the user asks for one apparently small feature.
 
 1. Inspect the project tree, Gradle or Maven configuration, source sets, main mod class, existing modules, and relevant implementations. Classify the project as empty or established from repository evidence; do not decide from the directory name or a template's appearance.
-2. For an empty or nearly empty project, first confirm the project's nature, audience, release or deployment expectation, and engineering stage with the user when repository evidence cannot answer them. If it is a reusable Mod API, API integration or compatibility layer, plugin or extension platform, library, or similar public framework project, design an API-appropriate framework before implementation: define clear module and responsibility boundaries, isolate callers from implementations with interfaces or abstract contracts where extension is required, and use factories or factory-backed registration only where implementations are interchangeable or creation/lifecycle must be centralized. Keep the framework tied to real API extension points and compatibility needs.
+2. For an empty or nearly empty project, use the one-sentence defaults for ordinary content. For a framework or public integration, resolve outstanding audience, release and contract questions under section 11. If it is a reusable Mod API, API integration or compatibility layer, plugin or extension platform, library, or similar public framework project, design an API-appropriate framework before implementation: define clear module and responsibility boundaries, isolate callers from implementations with interfaces or abstract contracts where extension is required, and use factories or factory-backed registration only where implementations are interchangeable or creation/lifecycle must be centralized. Keep the framework tied to real API extension points and compatibility needs.
 3. If an empty project only needs an ordinary gameplay or content feature, reject speculative architecture. Implement the requested behavior with the smallest direct structure that fits the target loader and existing build; do not add `Manager`, `Service`, `Factory`, extra interfaces, or other layers without a concrete responsibility or caller requirement.
 4. For an established project, identify what it primarily serves (for example, a released mod, reusable API, test/demo module, or internal tool), whether its current framework is intended for release or is still exploratory, and what the user's change is meant to affect. Read representative nearby code before choosing the design. Match observed method-call patterns, parameter and return modeling, variable declarations, class boundaries, package/source-set layout, registration style, and naming conventions unless a higher-priority Skill rule forbids them.
 5. For a feature addition or modification, scale the framework to the feature's real lifecycle, reuse, side, persistence, compatibility, and blast-radius needs. A new entity, or a new or changed entity behavior, may require more structure when those boundaries demand it, but must remain incremental when they do not. Similar-looking code is not evidence for an abstraction.
-6. Never fill missing project intent, release status, architecture, API contracts, or implementation conventions with GPT memory or guesses. Separate facts observed in the repository from user-confirmed requirements and inferences. If the missing fact could change the architecture or compatibility result, stop and ask one focused question under section 11 before coding.
+6. Apply the defined creative defaults only in scope. Never invent project facts, release status, architecture, API contracts or implementation conventions. Separate facts observed in the repository from user-confirmed requirements and inferences. If the missing fact could change the architecture or compatibility result, stop and ask one focused question under section 11 before coding.
 
 ### Mandatory creative inventory inclusion
 
@@ -111,14 +119,14 @@ Every newly added item and block MUST appear in the mod's corresponding creative
 
 - Before creating, changing or reviewing code, resources, behavior, contracts or reuse (§10): MUST read [rules](references/agent-reuse-impact.md).
 
-### 11. Clarify requirements below 95% confidence
+### 11. Clarify material constraints below 95% confidence
 
-Before coding, changing behavior, selecting a test scope, or making another decision whose plausible interpretations would produce materially different results, assess whether the user's intent is at least 95% clear.
+Assess whether the goal and binding constraints are at least 95% clear after inspecting the conversation and project and applying the one-sentence defaults. Creative latitude is not uncertainty about the goal. Keep working on independent tasks when a material external constraint remains unresolved.
 
 - If confidence is below 95%, stop and ask the user one specific question. Ask only one question in each turn, wait for the answer, then reassess; never bundle a checklist of questions into one prompt.
 - Prefer the available `AskUserQuestion`, `request_user_input`, or equivalent ask tool. If no ask tool is exposed, ask the same single question in plain text and do not continue implementation until it is answered.
 - Do not silently guess a missing loader, Minecraft version, target side, API contract, content scope, acceptance condition, or test boundary. Ask for the missing fact that most reduces the ambiguity.
-- A request such as “按你的想法做”, “全程按你的方案”, or another delegation to choose the approach does not waive clarification. Still ask what concrete content, scope, or outcome the user wants unless the user explicitly says not to ask questions, such as “不要问我”.
+- For “按你的想法做”, “全程按你的方案” or a brief creative prompt, choose the theme details, gameplay loop, balance, naming and presentation yourself. Ask only if an unresolved decision outside this delegation would materially change the requested outcome, compatibility or permissions.
 - If the user explicitly says not to ask questions, proceed with the smallest conservative scope, record the assumptions that materially affect the result, and avoid expanding the task beyond those assumptions.
 
 ### 12. Sub-agent reviews must cover behavior and Skill compliance

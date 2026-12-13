@@ -23,7 +23,6 @@ from pathlib import Path
 from typing import Iterable
 
 MC_VERSION = "1.21.1"
-DEFAULT_PROJECT_ROOT = Path(r"D:\java\mods\CooParticlesAPI-MultiPlatform")
 SCRIPT_DIR = Path(__file__).resolve().parent
 SKILL_DIR = SCRIPT_DIR.parent
 KB_DIR = SKILL_DIR / "references" / "minecraft-1.21.1"
@@ -151,7 +150,7 @@ def sha256(path: Path) -> str:
 
 def pick_source_zip(project_root: Path, explicit: str | None) -> Path:
     if explicit:
-        path = Path(explicit).expanduser().resolve()
+        path = (project_root / Path(explicit).expanduser()).resolve()
         if not path.exists():
             raise FileNotFoundError(path)
         return path
@@ -175,7 +174,7 @@ def pick_source_zip(project_root: Path, explicit: str | None) -> Path:
 
 def find_optional(project_root: Path, relative_path: str) -> str | None:
     path = project_root / relative_path
-    return str(path) if path.exists() else None
+    return relative_path if path.exists() else None
 
 
 def strip_noise_for_regex(source: str) -> str:
@@ -641,7 +640,7 @@ def write_docs(out_dir: Path, manifest: dict, package_index: list[dict]) -> None
 
 Generated: `{manifest['generated_at']}`
 
-This module indexes the full local Minecraft {MC_VERSION} Java source archive resolved by the CooParticlesAPI workspace. The primary namespace is Mojang/named. Yarn names are not the source of truth for this KB; the Loom `intermediary` namespace is available through the local `mappings.tiny` path when a bridge is needed.
+This module indexes the full local Minecraft {MC_VERSION} Java source archive resolved by the target workspace. The primary namespace is Mojang/named. Yarn names are not the source of truth for this KB; the Loom `intermediary` namespace is available through the local `mappings.tiny` path when a bridge is needed.
 
 ## Coverage
 
@@ -654,7 +653,7 @@ This module indexes the full local Minecraft {MC_VERSION} Java source archive re
 
 ## Provenance
 
-- Source zip: `{manifest['source']['zip_path']}`
+- Source zip: `{manifest['source']['zip_path'] or 'external (pass --source-zip before source or text)'}`
 - Source zip SHA-256: `{manifest['source']['sha256']}`
 - Mappings:
 """
@@ -663,16 +662,16 @@ This module indexes the full local Minecraft {MC_VERSION} Java source archive re
     index += f"""
 ## Query Chain
 
-Use `scripts/mc1211_query.py` from this skill directory:
+Run from the skill directory. Replace `<project-root>` with the project directory containing the matching cache. Manifest paths are relative to that directory.
 
 ```powershell
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py stats
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py search RenderType
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py text "SynchedEntityData"
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py route rendering
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py map net.minecraft.world.entity.Entity
+python -X utf8 scripts/mc1211_query.py stats
+python -X utf8 scripts/mc1211_query.py search RenderType
+python -X utf8 scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" text "SynchedEntityData"
+python -X utf8 scripts/mc1211_query.py route rendering
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" map net.minecraft.world.entity.Entity
 ```
 
 ## Use Rules For Agents
@@ -728,6 +727,7 @@ def build(args: argparse.Namespace) -> dict:
     data_dir.mkdir(parents=True, exist_ok=True)
 
     source_zip = pick_source_zip(project_root, args.source_zip)
+    zip_path = source_zip.relative_to(project_root).as_posix() if source_zip.is_relative_to(project_root) else None
     java_names = validate_source_zip(source_zip)
 
     mappings = {name: find_optional(project_root, rel_path) for name, rel_path in MAPPING_CANDIDATES.items()}
@@ -786,9 +786,9 @@ def build(args: argparse.Namespace) -> dict:
         "minecraft_version": MC_VERSION,
         "mapping_primary_namespace": "mojang_named",
         "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
-        "project_root": str(project_root),
+        "project_root": ".",
         "source": {
-            "zip_path": str(source_zip),
+            "zip_path": zip_path,
             "entry_count": len(java_names),
             "sha256": sha256(source_zip),
         },
@@ -816,8 +816,8 @@ def build(args: argparse.Namespace) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project-root", default=str(DEFAULT_PROJECT_ROOT), help="Workspace that resolved Minecraft 1.21.1 dependencies")
-    parser.add_argument("--source-zip", help="Explicit NeoForm patched source zip")
+    parser.add_argument("--project-root", default=".", help="Workspace that resolved Minecraft 1.21.1 dependencies")
+    parser.add_argument("--source-zip", help="NeoForm patched source zip, relative to --project-root or absolute. For external archives pass --source-zip again when querying.")
     parser.add_argument("--out", help="Output KB directory; defaults to references/minecraft-1.21.1")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)

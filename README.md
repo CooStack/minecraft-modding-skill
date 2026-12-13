@@ -4,6 +4,14 @@
 
 [社区模组知识库](references/community/index.md) · [GeckoLib 专题](references/community/geckolib/index.md) · [Iris 专题](references/community/iris/index.md) · [安装与使用](#安装与使用) · [捐助者名单](#捐助者名单)
 
+## 一句话做模组
+
+> 做一个下雨天会唱歌的风铃模组。
+
+直接说想在游戏里体验到什么。技能会查工程版本和现有实现，补足获取方式、玩法、视觉反馈、音效、说明和打包。新建独立模组时，没指定平台就默认用 Minecraft Java 1.21.1、NeoForge 21.1.200 和 Java 21。已有工程沿用当前配置。[创作流程](references/one-sentence.md)列出了需要核查的细节。
+
+[听雨风铃示例工程](research/one-line-demo/)使用原创像素图标和三段铃声。把风铃放入快捷栏或副手，露天淋雨时自动轻响，也能手持试音。进入示例目录运行 `gradle build`，产物位于 `build/libs/`。
+
 ## 从一个问题开始
 
 |想解决的问题|推荐阅读|
@@ -22,18 +30,31 @@
 
 ## 安装与使用
 
-只想阅读资料，可以直接打开上面的链接。在 Codex 中使用时，将仓库克隆到个人技能目录。以下命令适用于 PowerShell。
+只想阅读资料，可以直接打开上面的链接。在 Codex 中使用时，先进入自己配置的技能目录，再运行以下命令。后续示例均相对于技能根目录。
 
 ```powershell
-git clone https://github.com/CooStack/minecraft-modding-skill.git "$HOME/.agents/skills/minecraft-modding-skill"
-Set-Location "$HOME/.agents/skills/minecraft-modding-skill"
+git clone https://github.com/CooStack/minecraft-modding-skill.git
+Set-Location minecraft-modding-skill
 ```
 
 如果已经通过 Git 安装，请先检查本地修改，再进入原目录运行 `git pull --ff-only`。新开一次 Codex 会话，在模组工程中试试下面的请求。
 
 > 使用 $minecraft-modding-skill，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (3.24)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (3.29)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。
+
+## 从 1.21.1 查 26.4 写法
+
+直接问技能「`tag.getInt("hp")` 在 26.4 怎么写？`tag` 是 `CompoundTag`」，或在仓库根目录运行下面的命令。查询使用随附的两版原版 Java 源码索引，输入采用 1.21.1 Mojmap 名称。
+
+```powershell
+python -X utf8 scripts/mc_migrate.py 'ResourceLocation.fromNamespaceAndPath(MOD_ID, "wand")'
+python -X utf8 scripts/mc_migrate.py 'tag.getInt("hp")' --owner CompoundTag
+python -X utf8 scripts/mc_migrate.py 'Registry#get(ResourceLocation)'
+python -X utf8 scripts/mc_migrate.py ItemStack --changes --limit 10
+```
+
+第一条会给出 `Identifier.fromNamespaceAndPath(MOD_ID, "wand")`。第二条会给出 `tag.getIntOr("hp", 0)`，保留旧版缺值时返回零的做法。需要区分缺值和零时，用新版 `getInt` 处理 `Optional<Integer>`。更多用法见[升级查询说明](references/version-compatibility.md#api-lookup)。
 
 ## 离线开发入口
 
@@ -46,7 +67,7 @@ python -X utf8 scripts/yarn_docs.py 'ItemStack#split'
 python -X utf8 scripts/mc_ideas.py -m farmers-delight -v 1.21.1 --focus sources
 ```
 
-社区模组的上游源码包、全文数据库和音频原件保留在研究缓存中，克隆仓库不会下载这些内容。[社区查询指南](references/community/index.md)说明了如何为 `mc_community.py` 指定已有缓存。没有缓存时，可以从专题中的固定提交链接打开对应源码。
+社区模组的声明、标识符位置、方法行为、跨模组联动和美术索引随技能分发。[联动实例](references/community/integrations.md)涵盖物品组件、储存、热量和动画接口。运行 `python -X utf8 scripts/mc_community.py route "做一个会自动做饭的锅" -v 1.21.1` 可以查到候选方法和固定提交链接。上游源码包、证据正文和音频原件保留在研究缓存中。[社区查询指南](references/community/index.md)说明了如何指定已有缓存。
 
 ## 关于代码规范
 - 所有新增物品和方块都必须加入模组对应的 creative tab/item group；方块需要包含其已注册的物品形式。只有用户明确要求不加入时才能排除，不能自行以内部、调试或测试用途为由省略；完成前必须检查分类填充与注册接线。
@@ -65,7 +86,7 @@ python -X utf8 scripts/mc_ideas.py -m farmers-delight -v 1.21.1 --focus sources
 - 我要求AI区分实现路径：只需完成现有接口或抽象类已声明的未实现契约，或只需增加独立代码且不改变既有契约时，直接实现即可；必须修改公共API或抽象方法契约时，先说明兼容性风险以及不能只靠实现或增量完成的原因，得到确认后再改；修改已有具体实现的行为时，先追踪调用方和影响边界，列出可能受影响的功能与验证范围，再实施
 - 我要求AI区分共享能力和调用流程：A、B需要完全一致的能力时复用同一个核心实现；B特有的前置、后置或额外处理放在B自己的流程中，不得污染共享方法；核心语义不同时拆分实现；修复问题时按问题所属层修改，并分别回归共享核心和各调用流程
 - 下面关于何时优先使用增量代码而不是修改原有方法或类的三条条件仍在讨论中，本次不作为硬约束
-- 我要求AI在完成用户需求的时候， 如果存在歧义，会让AI停下来问用户（这里可能需要引导回复，如果不理会按AI自己的想法来）
+- 用户留下的创作空间由技能自行补足。只有无法从工程和上下文判断、又会改变兼容性或已有契约的关键问题才需要确认。
 - 我要求AI在完成接口，抽象方法的时候，一定会增加中文用例，注释 详细解释其中要实现的内容
 - 我要求AI在创建 `Manager`、`Helper`、`Util` 等API入口或工具类时，为每个 `public` 方法添加详细的中文注释和简短用例。效果一眼可见的简单注册方法，或者名称和参数已经完整表达功能的方法（例如 `Int.plus`），可以省略用例，但不能省略必要的作用和契约说明。`Manager` 的类注释还要说明管理对象、管理方式和基本调用入口
 - 我要求AI为所有枚举添加详细的中文介绍注释，说明枚举的领域和用途、全部成员的含义与有效使用范围，以及默认行为、生命周期、逻辑侧、序列化或兼容性边界等容易影响调用方的约束；成员语义未被枚举注释完整覆盖时，还要为成员单独添加中文注释

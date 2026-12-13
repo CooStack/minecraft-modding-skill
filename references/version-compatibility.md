@@ -10,6 +10,22 @@ Read this reference before upgrading, downgrading, backporting, changing mapping
 4. Do not independently upgrade or downgrade Minecraft, Fabric Loader, Fabric API, mappings, Gradle, Loom, Java, or other key dependencies. Explain any required companion changes, their evidence, and their impact, and obtain user confirmation unless those changes are already explicitly authorized. A toolchain mismatch is a blocker to resolve, not permission to edit versions or invoke a Gradle Wrapper.
 5. Reuse existing compatible dependencies, helpers, events, extension points, and registration patterns. Do not introduce a new compatibility library, loader, or architecture just because an old example uses it.
 
+## API lookup
+
+从技能目录运行 `python -X utf8 scripts/mc_migrate.py '旧 API'`。仅对照原版 Java 1.21.1 Mojmap 与 26.4，使用两版 Atlas 和行为卡的同摘要索引。加载器接口与 Yarn 映射另查[框架指南](frameworks/index.md)。
+
+| 想查什么 | 参数示例 |
+|---|---|
+| 类、字段、方法、构造器 | `ResourceLocation`、`Inventory.selected`、`Item#use`、`'ItemStack#ItemStack(ItemLike)'` |
+| 粘贴一个调用 | `'ResourceLocation.parse("demo:wand")'` 或 `'key.location()' --owner ResourceKey` |
+| 选定重载 | `'Registry#get(ResourceKey<T>)'`，括号内使用索引显示的类型。点号调用只按实参数量筛选 |
+| 按旧类排查 | `net.minecraft.world.level.Level --changes`，跳过签名相同的方法和只知道同名的字段。用 `--offset`、`--limit` 翻页 |
+| 供脚本读取 | `--json` 输出两版摘要、源码相对路径、行号、声明、侧别和截断状态 |
+
+`#` 默认选方法，字段和方法同名时用 `Level.isClientSide` 查字段、`Level#isClientSide()` 查方法。短名冲突时指定全限定类名。调用示例中的新变量需由项目提供，参数表达式内部不会递归改写。签名比较忽略参数名、参数修饰与 `@Override`，完整声明可在 JSON 中查看。字段只收录名称与位置。按类排查以旧版直接声明为范围，不枚举纯新增成员或自动展开继承树。
+
+优先核对返回类型、默认值、线程和生命周期。若旧类全名未命中且新版只有一个同名类型，查询会列出疑似移包的线索。多个候选、疑似移包、语法恢复和未命中的条目需继续查目标源码或字节码。比如 `LivingEntityRenderer#render` 需要分开处理状态提取与提交。用 `python -X utf8 scripts/mc_explain.py --version 26.4 'LivingEntityRenderer#submit' --mode flow` 追查具体调用。不要用静态配对证明运行时等价或直接批量替换项目代码。
+
 ## Migration Procedure
 
 Before editing, trace affected callers and existing behavior under SKILL.md section 10. Give a concise impact summary covering the actual affected features, contracts, compatibility boundaries, and permitted verification scope.

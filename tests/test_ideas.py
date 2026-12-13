@@ -27,3 +27,16 @@ def test_comparisons():
     assert all('comparison' in r and 'idea' not in r for r in results)
     for key in expected:
         assert read_cases('-m',key,'-v','26.4')[0]['mod']==key
+
+
+def test_topics():
+    result = read_cases('手持物消失', '-v', 'topics', '--limit', '1')[0]
+    assert result['doc'] == 'geckolib/occultism.md'
+    hits = read_cases('foliot_transporter arm_right', '-v', 'topics')
+    assert any(h['doc'] == 'geckolib/tracks.md' and h['sources'] for h in hits)
+    for hit in hits:
+        lines = (root/'references/community'/hit['doc']).read_text(encoding='utf8').splitlines()
+        assert 1 <= hit['line'] <= len(lines)
+        assert hit['matched'] and hit['excerpt']
+        assert all(url in lines[hit['line']-1] for url in hit['sources'])
+    assert read_cases('no_match_3adc72bf', '-v', 'topics') == [{'hits':0}]

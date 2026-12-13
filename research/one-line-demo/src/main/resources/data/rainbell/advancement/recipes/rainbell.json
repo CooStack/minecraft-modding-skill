@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"items": "minecraft:amethyst_shard"}]}
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe": "rainbell:rainbell"}
+    }
+  },
+  "requirements": [["has_crystal", "has_the_recipe"]],
+  "rewards": {"recipes": ["rainbell:rainbell"]}
+}

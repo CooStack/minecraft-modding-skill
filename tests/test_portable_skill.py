@@ -1,0 +1,64 @@
+from contextlib import closing
+from pathlib import Path, PureWindowsPath
+import re
+import sqlite3
+import subprocess
+import sys
+import tomllib
+import json
+import zlib
+
+
+root = Path(__file__).resolve().parents[1]
+
+
+def test_portable_indexes():
+    for version in ('1.21.1', '26.4'):
+        db = root / 'references' / ('minecraft-' + version) / 'atlas/atlas.sqlite'
+        with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)) as conn:
+            source, = conn.execute('SELECT source FROM meta').fetchone()
+            assert source == PureWindowsPath(source).name and source.endswith('.zip')
+
+
+def test_community_snapshots():
+    folder = root/'references/community'
+    rows = json.loads((folder/'manifest.json').read_bytes())+json.loads((folder/'snapshots.json').read_bytes())
+    expected = {r['sha'] for r in rows if 'warning' not in r}
+    for name,table in [('portable','snapshots'),('calls','meta'),('art','meta'),('source-digests','sources')]:
+        with closing(sqlite3.connect((folder/(name+'.sqlite')).as_uri()+'?mode=ro',uri=True)) as db:
+            assert {row[0] for row in db.execute('select distinct sha from '+table)}==expected
+            if name=='portable':
+                for body, in db.execute('select body from paths'):
+                    for _,path,*_ in json.loads(zlib.decompress(body)):
+                        assert not path.startswith(('/',chr(92))) and not PureWindowsPath(path).drive
+                        assert '..' not in path.split('/')
+            if name=='art':
+                for body, in db.execute('select content from art'):
+                    for _,_,_,links,_ in json.loads(zlib.decompress(body)):
+                        for _,ref,destination,ptr in links:
+                            assert not ptr.endswith(('/relative_path','/path'))
+                            assert not (PureWindowsPath(ref).anchor or PureWindowsPath(destination).anchor)
+                            assert not ref.startswith(('file:','~')) and '..' not in ref.split('/')
+
+
+def test_shareable_text():
+    local = re.compile(r'(?<![\w])(?:[A-Za-z]:[\\/]|file:///|/(?:home|Users|mnt|opt|tmp|root)/)', re.I)
+    files = [root / name for name in ('SKILL.md', 'README.md', 'AGENTS.md')]
+    for folder in ['agents', 'scripts', 'assets', 'references', 'research/one-line-demo/src', 'research/one-line-demo/art']:
+        files.extend(p for p in (root / folder).rglob('*') if p.is_file() and p.suffix not in ('.sqlite', '.pyc', '.ogg', '.png'))
+    for path in files:
+        assert not local.search(path.read_text(encoding='utf8')), path.relative_to(root)
+
+
+def test_template(tmp_path):
+    project = tmp_path / '新 工程'
+    args = [sys.executable, '-B', '-X', 'utf8', str(root/'scripts/new_mod.py'), 'tea_house', '--name', '山间茶馆', '--out', project.name]
+    subprocess.run(args, check=True, cwd=tmp_path)
+    meta = project / 'src/main/resources/META-INF/neoforge.mods.toml'
+    mod, = tomllib.loads(meta.read_text(encoding='utf8'))['mods']
+    assert mod['modId'] == 'tea_house' and mod['displayName'] == '山间茶馆'
+    main = project / 'src/main/java/dev/mod_tea_house/Main.java'
+    assert '"tea_house"' in main.read_text(encoding='utf8')
+    before = main.read_bytes()
+    assert subprocess.run(args, cwd=tmp_path).returncode != 0
+    assert main.read_bytes() == before

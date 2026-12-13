@@ -2,7 +2,7 @@
 
 Generated: `2026-05-10T09:09:25.154179+00:00`
 
-This module indexes the full local Minecraft 1.21.1 Java source archive resolved by the CooParticlesAPI workspace. The primary namespace is Mojang/named. Yarn names are not the source of truth for this KB; the Loom `intermediary` namespace is available through the local `mappings.tiny` path when a bridge is needed.
+This module indexes the full local Minecraft 1.21.1 Java source archive resolved by the target workspace. The primary namespace is Mojang/named. Yarn names are not the source of truth for this KB; the Loom `intermediary` namespace is available through the local `mappings.tiny` path when a bridge is needed.
 
 ## Coverage
 
@@ -15,14 +15,14 @@ This module indexes the full local Minecraft 1.21.1 Java source archive resolved
 
 ## Provenance
 
-- Source zip: `D:\java\mods\CooParticlesAPI-MultiPlatform\.gradle-user-home\caches\neoformruntime\intermediate_results\patch_7acf05113ecb034282a3e49bd9d443f92a4da716_output.zip`
+- Source zip: `.gradle-user-home/caches/neoformruntime/intermediate_results/patch_7acf05113ecb034282a3e49bd9d443f92a4da716_output.zip`
 - Source zip SHA-256: `0348da537d0b9e611ee6d438a77b55d68ad5589cde002275beb01f75212c2415`
 - Mappings:
-  - `loom_tiny`: `D:\java\mods\CooParticlesAPI-MultiPlatform\.gradle-user-home\caches\fabric-loom\1.21.1\loom.mappings.1_21_1.layered+hash.2198-v2\mappings.tiny`
-  - `loom_base_tiny`: `D:\java\mods\CooParticlesAPI-MultiPlatform\.gradle-user-home\caches\fabric-loom\1.21.1\loom.mappings.1_21_1.layered+hash.2198-v2\mappings-base.tiny`
-  - `mojang_client_txt`: `D:\java\mods\CooParticlesAPI-MultiPlatform\.gradle-user-home\caches\fabric-loom\1.21.1\layered\working_dir\layered_hash_2198\mojang\client.txt`
-  - `mojang_server_txt`: `D:\java\mods\CooParticlesAPI-MultiPlatform\.gradle-user-home\caches\fabric-loom\1.21.1\layered\working_dir\layered_hash_2198\mojang\server.txt`
-  - `neoform_tsrg`: `D:\java\mods\CooParticlesAPI-MultiPlatform\.gradle-user-home\caches\neoformruntime\intermediate_results\mergeMappings_37703447528b13186a4fcd0b3da8be2a56f0121f_output.tsrg`
+  - `loom_tiny`: `.gradle-user-home/caches/fabric-loom/1.21.1/loom.mappings.1_21_1.layered+hash.2198-v2/mappings.tiny`
+  - `loom_base_tiny`: `.gradle-user-home/caches/fabric-loom/1.21.1/loom.mappings.1_21_1.layered+hash.2198-v2/mappings-base.tiny`
+  - `mojang_client_txt`: `.gradle-user-home/caches/fabric-loom/1.21.1/layered/working_dir/layered_hash_2198/mojang/client.txt`
+  - `mojang_server_txt`: `.gradle-user-home/caches/fabric-loom/1.21.1/layered/working_dir/layered_hash_2198/mojang/server.txt`
+  - `neoform_tsrg`: `.gradle-user-home/caches/neoformruntime/intermediate_results/mergeMappings_37703447528b13186a4fcd0b3da8be2a56f0121f_output.tsrg`
 
 ## Query Chain
 
@@ -33,16 +33,16 @@ Default reading order for AI work:
 3. Use `systems.md` for package volume and system counts when choosing an impact area.
 4. Use `scripts/mc1211_query.py` only when exact vanilla symbols, source excerpts, or mapping bridges are needed.
 
-Precision query examples:
+Run from the skill directory. Replace `<project-root>` with the project directory containing the matching cache. Manifest paths are relative to that directory.
 
 ```powershell
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py stats
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py search RenderType
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py text "SynchedEntityData"
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py route rendering
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py map net.minecraft.world.entity.Entity
+python -X utf8 scripts/mc1211_query.py stats
+python -X utf8 scripts/mc1211_query.py search RenderType
+python -X utf8 scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" text "SynchedEntityData"
+python -X utf8 scripts/mc1211_query.py route rendering
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" map net.minecraft.world.entity.Entity
 ```
 
 ## Use Rules For Agents

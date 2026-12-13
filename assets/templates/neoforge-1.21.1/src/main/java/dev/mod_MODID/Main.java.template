@@ -1,0 +1,13 @@
+package dev.mod_MODID;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+
+@Mod(Main.MOD_ID)
+public final class Main {
+    public static final String MOD_ID = "MODID";
+
+    public Main(IEventBus bus) {
+        // 将本模组实际使用的注册表绑定到模组事件总线。
+    }
+}

@@ -52,7 +52,8 @@ class AtlasTests(unittest.TestCase):
         with sqlite3.connect((self.out/'atlas.sqlite').as_uri()+'?mode=ro',uri=True) as db:
             source = db.execute('SELECT source FROM meta').fetchone()[0]
         db.close()
-        if Path(source).is_file():
+        self.assertEqual(source, Path(source).name)
+        if atlas.source_path('1.21.1', source).is_file():
             self.assertIn('Registry',lookup('line',f"{row['path']}:{row['line']}")['text'])
 
 

@@ -10,7 +10,8 @@
 ## Sync the installed skill
 
 - Treat `SKILL.md`, `agents/`, `assets/`, `references/`, and `scripts/` in this repository as the source of truth for the runtime skill.
-- After modifying any runtime skill file, finish repository validation first, then synchronize the runtime files to the copy that Codex actually loads before sending the final response. The current loaded path is `C:\Users\CooStack\.agents\skills\minecraft-modding-skill`.
+- After modifying any runtime skill file, finish repository validation first, then synchronize the runtime files to the copy that Codex actually loads before sending the final response. Discover its directory from the active skill metadata. Skip copying when it already points to this checkout.
+- Shared files, generated indexes, examples and templates must use relative paths. Resolve local inputs at runtime from the skill, project, explicit arguments or environment. Never store a developer's machine paths in versioned output.
 - If the loaded path changes, discover the active path from the current skill metadata or Codex configuration and synchronize that path instead of assuming the current path still applies.
 - Do not install repository-only files such as `.git`, `AGENTS.md`, `README.md`, or `LICENSE` into the runtime skill directory.
 - Preserve UTF-8 without BOM. After synchronization, verify that the installed `SKILL.md` version, activation message, and `agents/openai.yaml` version agree with the repository, and compare hashes for every runtime skill file.

@@ -30,7 +30,7 @@ python -X utf8 scripts/mc_explain.py --version 26.4 "ItemStack#split"
 Use the class card to identify the owner, then check the method signature and behavior. For broader context select the matching atlas and subsystem packs:
 
 - Java `26.4` release: [26.4 source atlas](minecraft-26.4/atlas/index.md). Verify release provenance. Never substitute a snapshot, pre-release, release candidate or 26.3 build for the final release.
-- Java `1.21.1`: [1.21.1 source atlas](minecraft-1.21.1/atlas/index.md). Prefer this atlas: the source ZIP path in the legacy manifest is stale.
+- Java `1.21.1`: [1.21.1 source atlas](minecraft-1.21.1/atlas/index.md). Prefer this atlas. Legacy source lookups require a matching local ZIP.
 
 Use [scripts/mc_atlas.py](../scripts/mc_atlas.py) for targeted lookups. Run `python -X utf8 scripts/mc_atlas.py --help` from the skill directory for supported commands. Only inspect source when evidence is insufficient or when verifying an implementation. Verify declarations, descriptors and callers against the exact mapped dependency. The `26.4` decompilation has 36 files requiring syntax recovery and failure markers in `EnvironmentAttributeDebugRenderer` and `MonomorphicDelegateTemplate`; verify affected behavior against bytecode rather than trusting recovered code or stubs. Report coverage gaps; a missing hit does not prove absence. Never transfer symbols across versions without verification.
 
@@ -54,16 +54,16 @@ Default use order:
 3. Use `systems.md` and `INDEX.md` for coverage/provenance and package-size orientation.
 4. Use scripts only for precision lookups after the subsystem is understood.
 
-Precision query scripts:
+Run from the skill directory. Replace `<project-root>` with the project directory containing the matching cache. Manifest paths are relative to that directory. For a ZIP outside the project, pass `--source-zip "<archive>"` when building and again before `source` or `text`. The manifest keeps the checksum and omits the external path.
 
 ```powershell
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py stats
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py search RenderType
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py text "SynchedEntityData"
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py route mob_ai
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_query.py map net.minecraft.world.entity.Entity --members 20
+python -X utf8 scripts/mc1211_query.py stats
+python -X utf8 scripts/mc1211_query.py search RenderType
+python -X utf8 scripts/mc1211_query.py class net.minecraft.world.entity.Entity --members 40
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" source net.minecraft.client.renderer.LevelRenderer --grep renderLevel
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" text "SynchedEntityData"
+python -X utf8 scripts/mc1211_query.py route mob_ai
+python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" map net.minecraft.world.entity.Entity --members 20
 ```
 
 Use this call chain for 1.21.1 Mojmap tasks:
@@ -74,9 +74,8 @@ Use this call chain for 1.21.1 Mojmap tasks:
 4. Use `search`, `member`, `class --members`, `source --grep`, or `text --package` only when exact vanilla names or implementation details are required.
 5. If names must be bridged to Fabric intermediary, use `map`; do not treat Yarn names as authoritative in Mojmap work.
 
-The generated KB indexes every Java source entry in the local NeoForm patched source zip (`5364` files when generated on 2026-05-10). It stores indexes and provenance, not a copied full Minecraft source tree. If the local Gradle/NeoForm cache is moved or regenerated, rebuild it with:
+The generated KB indexes every Java source entry in the local NeoForm patched source zip (`5364` files when generated on 2026-05-10). It stores indexes and provenance, not a copied full Minecraft source tree. If cache paths or contents change within the project, rebuild the index with the actual project root.
 
 ```powershell
-python C:/Users/Administrator/.agents/skills/minecraft-modding-skill/scripts/mc1211_build_kb.py --project-root D:/java/mods/CooParticlesAPI-MultiPlatform
+python -X utf8 scripts/mc1211_build_kb.py --project-root "<project-root>"
 ```
-

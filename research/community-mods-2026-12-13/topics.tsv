@@ -1,0 +1,45 @@
+create	automation	双频红石网络和监听者更新	跨维度同频、接收端离开有效距离
+ae2	automation	空闲节点与任务唤醒	区块重载后队列能否继续执行
+mekanism	automation	维度稳定器选区与能耗	区块票据在断电和重启后如何回收
+techreborn	techreborn	发电机、磨粉机与电炉	电量刚好等于费用、输出堵塞后重启
+anvilcraft	automation	计时压力板的信号保持	计时中途卸载、再次触发的时序
+polyfactory	automation	同频道重复消息与接收者	跨区块重连时重复值是否重放
+enderio	automation	真空箱的候选与实际收货	相邻库存只接收部分物品时的余量
+modern-industrialization	modern-industrialization	锅炉试插、加工锁定与多方块重组	输出仓替换后物料与电量守恒
+integrated-dynamics	logic-miner	变量求值和网络更新	26.4 记录的构建目标存在冲突
+pneumaticcraft-repressurized	air-machines	气压网络和设备加工	气源断开再接入时的压力与进度
+immersive-aircraft	air-machines	载具燃料与飞行状态	换乘和跨区块后服务端状态同步
+energized-power	energized-power	热力发电、电缆缓存和粉碎机	网络分裂再接通后的整网传输量
+additional-enchanted-miner	logic-miner	采矿机范围和停机恢复	采掘边界跨越卸载区块时的行为
+spectrum	magic	梦门传送与睡眠缩放	多人睡眠、维度切换和权限差异
+malum	magic	仪式火花的分流与解织	分流目标失效时的实际回退
+occultism	magic	矩阵和使魔动作	职业缺少动画键时的客户端表现
+vampirism	magic	伪装解除与仇恨状态	多个观察者同时改变目标
+bending	magic	冷却的重复写入与到期	退出重登及零时长的边界时序
+frostiful	temperature	寒冷环境和温度联动	外部温度库的最终结算顺序
+theurgy	magic	蒸馏器停机与控制器	断热后恢复、区块重载时首帧状态
+toil-and-trouble	magic-powers	炼药锅投料与计时酿造	26.4 发行记录与构建矩阵的冲突
+twilight-forest	forest-aether	暮色森林传送与区域限制	多人进度差异对同一地点的影响
+aether	forest-aether	天境入口与跨维度状态	不同加载器下的传送与回程落点
+cobblemon	cobblemon	模型资源、姿势和动画选择	资源包替换后的模型与动画缓存
+roguelikedungeons	roguelikedungeons	村庄选址、跨层布局与分批施工	试放失败后的房间可达性
+eternal-starlight	realms	永恒星光的维度机制	重登和重复进入时的持久状态
+enderscape	realms	磁石绑定、传送检查和折跃门生成	不同加载器及资源覆盖下的生成结果
+deeperdarker	realms	幽匿深域照明和两种传送入口	默认分支较旧，先对照 1.21.1 的代码
+mutant-monsters	villagers-mutants	突变怪物的历史实现	默认分支只有发布资料，历史构建仍待核
+moogs-voyager-structures	moogs	结构集、处理器与版本化模板	外部选择器如何处理未列出的 26.4 区间
+better-archeology	better-archeology	处理器、刷取和奖励来源	四张奖励表的运行时入口和缺失调色板
+yungs-better-dungeons	yungs-dungeons	选址与拼图连接	外部 YUNG’s API 的碰撞与回退处理
+carpet	rules-fluids	规则的注册与生效	重启后规则值和运行时修改是否一致
+immersiveportals	portal-camera	跨维度状态与传送门渲染	光影开启后嵌套视图的状态恢复
+farmers-delight	farmers-delight	热源、分装与逐件抽取	管道方向、经验领取及数据包替换
+epic-fight	magic	动画、外部渲染接管	不同渲染器同时启用时的接管顺序
+flowing-fluids	rules-fluids	流体调度与更新条件	区块边界和刻顺序对总量的影响
+neo-origins	magic-powers	能力解析与状态同步	换形与触发消息同时到达的顺序
+minecraft-comes-alive-reborn	villagers-mutants	村民关系与持久状态	多人修改后再登录的关系一致性
+exposure	portal-camera	拍摄、保存与冲洗	切换世界时未完成的影像任务
+combat-roll	player-states	翻滚请求与冷却	高延迟下的输入和位置同步
+enhancedvisuals	player-states	视觉效果的触发与恢复	多种叠加效果的清理顺序
+playerrevive	player-states	倒地与复苏	复苏中途断线和跨维度的行为
+embers-and-icicles	temperature	冰柱食用与细雪转换	26.4 Fabric 的构建目标为 RC，需核对发行包
+geckolib	../geckolib/index	控制器、采样、网络与渲染	实际依赖版本的重载和多人同步

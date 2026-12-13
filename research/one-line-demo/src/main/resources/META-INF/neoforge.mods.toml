@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="rainbell"
+version="${version}"
+displayName="Rainbell"
+
+[[dependencies.rainbell]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version}]"
+side="BOTH"
+
+[[dependencies.rainbell]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"

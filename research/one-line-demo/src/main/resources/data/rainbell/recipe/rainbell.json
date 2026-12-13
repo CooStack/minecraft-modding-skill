@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" S ", "C C", " A "],
+  "key": {
+    "S": {"item": "minecraft:string"},
+    "C": {"item": "minecraft:copper_ingot"},
+    "A": {"item": "minecraft:amethyst_shard"}
+  },
+  "result": {"id": "rainbell:rainbell", "count": 1}
+}

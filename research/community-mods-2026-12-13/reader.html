@@ -4,12 +4,13 @@
 <style>
 *{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#fcfcfa;color:#242925;font:16px/1.84 system-ui,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere}aside{position:fixed;inset:0 auto 0 0;width:304px;background:#f1f3f0;border-right:1px solid #d9dfdb;padding:22px 16px;display:flex;flex-direction:column}aside strong{font-size:18px;padding:0 9px}input{font:inherit;font-size:15px;padding:7px 10px;margin:16px 0 6px;border:1px solid #bccac2;border-radius:5px;width:100%;background:white}input:focus{outline:2px solid #157160}nav{overflow:auto;flex:1}nav a{display:block;font-size:14px;padding:6px 10px;color:#2c3733;text-decoration:none;line-height:1.55}nav a:hover{background:#e3e9e5}nav a.active{background:#d6e8e0;color:#155440;font-weight:650}nav a.sub{font-size:13px;padding-left:22px;color:#465d51;border-left:2px solid #9cc4b2}main{margin-left:304px;padding:44px 6% 120px}article{max-width:850px;margin:auto}h1{font-size:30px;line-height:1.4;margin:0 0 16px}h2{font-size:21px;line-height:1.55;margin:0 0 14px}h3{font-size:17px}section{border-top:1px solid #dce1db;padding:25px 0 18px}header{color:#536057;padding-bottom:12px}p{margin:0 0 13px}code,small,.pkg{font:13px/1.6 ui-monospace,Consolas,monospace}code{background:#eef0ed;padding:2px 4px;color:#703f2a}small{display:block;color:#65716a;margin:6px 0}a{color:#17604c}summary{cursor:pointer;color:#17604c}details{padding:20px 0}.pkg{display:flex;justify-content:space-between;padding:5px 0;gap:16px;border-bottom:1px solid #e3e6e0}.pkg b{white-space:nowrap}output{color:#596960;font-size:13px;margin:3px 9px 12px}#empty{color:#6c4935}mark{background:#ffe9a4}
 @media(max-width:800px){aside{position:static;width:100%;height:265px;padding:12px 16px}main{margin:0;padding:24px 18px}h1{font-size:25px}input{margin:5px 0}output{margin:0 8px 4px}}@media print{aside,details{display:none}main{margin:0;padding:0}h2{break-after:avoid}}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6}th,td{border:1px solid #cdd9d4;padding:9px;text-align:left;vertical-align:top;min-width:106px}th{background:#edf4f0}tr:nth-child(even){background:#f7f9f7}section:has(table),header:has(table){overflow-x:auto}article:has(table){max-width:1180px}pre{white-space:pre-wrap}li{margin:6px 0}article[hidden],section[hidden]{display:none}
 </style>
 <aside><strong>社区模组 · 子系统手册</strong><input aria-label="搜索模组、机制、类名" placeholder="搜索模组、机制、类名" type="search" id="find"><output id="count"></output><nav aria-label="目录"></nav></aside>
 <main><p id="empty" hidden>未找到相关章节。请缩短关键词或改用类名。</p><!--BOOKS--></main>
 <script>
 const nav=document.querySelector('nav'),input=document.querySelector('#find'),books=[...document.querySelectorAll('article')];
-const entries=books.map(el=>({el,name:el.querySelector('h1').textContent,parts:[...el.querySelectorAll('section')].map(s=>({s,title:s.querySelector('h2').textContent,text:s.textContent.toLowerCase()}))}));
+const entries=books.map(el=>({el,name:el.querySelector('h1').textContent,parts:[...el.querySelectorAll('section')].map(s=>({s,title:s.querySelector('h2').textContent,text:s.textContent.toLowerCase(),rows:[...s.querySelectorAll('tbody tr')].map(row=>[row,row.textContent.toLowerCase()])}))}));
 function link(name,el,cls){const a=document.createElement('a');a.textContent=name;a.className=cls;a.href='#'+el.id;a.onclick=()=>{if(location.hash===a.hash)el.scrollIntoView()};nav.append(a)}
 function show(jump){
  const key=input.value.trim().toLowerCase(),target=document.getElementById(location.hash.slice(1)),current=target?.closest('article')||books[0];let n=0,m=0;
@@ -20,11 +21,12 @@ function show(jump){
   if(!hits.length)continue;
   m++;n+=hits.length;link(name,el,el===current?'active':'');
   el.querySelector('details')?.toggleAttribute('hidden',!!key);
-  for(const p of parts){p.s.hidden=!all&&!p.text.includes(key);if(!p.s.hidden&&(key||el===current))link(p.title,p.s,'sub')}
+  for(const p of parts){p.s.hidden=!all&&!p.text.includes(key);if(!p.s.hidden&&(key||el===current))link(p.title,p.s,'sub');const filter=!all&&p.rows.some(([,t])=>t.includes(key));for(const [row,t] of p.rows)row.hidden=filter&&!t.includes(key)}
  }
  document.querySelector('#empty').hidden=!!m;document.querySelector('#count').textContent=`${m} 篇 · ${n} 节`;
  nav.scrollTop=jump?scroll:0;
  if(jump&&target)target.scrollIntoView();else if(!jump)window.scrollTo(0,0);
 }
+document.querySelector('main').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;input.value='';if(a.hash===location.hash)show(true)});
 input.oninput=()=>show(false);window.onhashchange=()=>show(true);show(true);
 </script></html>

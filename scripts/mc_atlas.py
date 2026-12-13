@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter, defaultdict
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
@@ -134,7 +135,7 @@ def build(version, source, out):
     CREATE TABLE meta(version,source,digest);
     ''')
     digest = sha256(source)
-    db.execute('INSERT INTO meta VALUES(?,?,?)', (version, str(source.resolve()), digest))
+    db.execute('INSERT INTO meta VALUES(?,?,?)', (version, source.name, digest))
     postings = defaultdict(bytearray)
     packages, edges = {}, []
     with ZipFile(source) as archive:
@@ -218,6 +219,16 @@ def docs(db, out, version, digest, packages, edges):
     (out / 'index.md').write_text('\n\n'.join(index)+'\n', encoding='utf-8')
 
 
+def source_path(version, filename, explicit=None):
+    if explicit is not None:
+        return Path(explicit)
+    name = Path(filename).name
+    if version == '26.4':
+        return Path.home() / '.cache/mc-kb' / version / name
+    gradle = Path(os.environ.get('GRADLE_USER_HOME') or Path.home() / '.gradle')
+    return gradle / 'caches/neoformruntime/intermediate_results' / name
+
+
 def query(args, out):
     from contextlib import closing
     with closing(sqlite3.connect((out / 'atlas.sqlite').as_uri()+'?mode=ro', uri=True)) as db:
@@ -230,7 +241,9 @@ def query_rows(args, db):
         raise ValueError('数据库版本冲突')
     if args.kind == 'line':
         path, _, number = args.term.rpartition(':')
-        source = args.source or Path(source)
+        source = source_path(version, source, args.source)
+        if not source.is_file():
+            raise ValueError('缺少原版源码，请用 --source 指定与索引摘要一致的 ZIP')
         if digest != sha256(source):
             raise ValueError('源码摘要不匹配')
         with ZipFile(source) as archive:

@@ -54,6 +54,19 @@
 |`wondering_trader`|旧版 `animations/entity/wondering_trader.animation.json:4` 仅 walk，缺 idle、attack；默认分支 `geckolib/animations/entity/wondering_trader.animation.json:4,48,91` 依次有 idle、attack、walk。|
 |`dimensional_matrix`|只有 `animation.dimensional_matrix.new`，没有显式 loop 字段，循环由 Java 指定。|
 
+## 手持物消失时先检查职业与骨骼的配对
+
+以运输工为例。[职业注册第 48–49 行](https://github.com/klikli-dev/occultism/blob/ed24ee03c4d812411411e48a6b20fa2ba21b6a5e/src/main/java/com/klikli_dev/occultism/registry/OccultismSpiritJobs.java#L48-L49) 把 `transport_items` 映射到 `transporter`。假设实体是 Foliot，已选中随附的 `foliot_transporter`，且主手有物品。下表列出此时两版实际查找的名字。
+
+|快照|渲染器的选择|几何中的名字|静态结果|
+|---|---|---|---|
+|1.21.1|[第 49–59 行](https://github.com/klikli-dev/occultism/blob/ed24ee03c4d812411411e48a6b20fa2ba21b6a5e/src/main/java/com/klikli_dev/occultism/client/render/entity/FoliotRenderer.java#L49-L59) 对运输职业走 `arm_right`|[第 127 行](https://github.com/klikli-dev/occultism/blob/ed24ee03c4d812411411e48a6b20fa2ba21b6a5e/src/main/resources/assets/occultism/geo/entity/foliot_transporter.geo.json#L127) 为 `RARM`，全套骨骼中未见 `arm_right`|逐骨回调找不到这个名称，无法从这条分支取出主手栈。|
+|默认分支|[第 58–75 行](https://github.com/klikli-dev/occultism/blob/42904fa1c474627000a944907f327b6074f7b784/src/main/java/com/klikli_dev/occultism/client/render/entity/FoliotRenderer.java#L58-L75) 先排除空栈，再把 `arm_right` 与右手显示上下文一起提交|[第 625 行](https://github.com/klikli-dev/occultism/blob/42904fa1c474627000a944907f327b6074f7b784/src/main/resources/assets/occultism/geckolib/models/entity/foliot_transporter.geo.json#L625) 已有 `arm_right`|附着名一致。最终位置仍受父骨 `Torso` 和显示变换影响。|
+
+Djinni 还有另一种情况。默认分支[模型选择第 43–45 行](https://github.com/klikli-dev/occultism/blob/42904fa1c474627000a944907f327b6074f7b784/src/main/java/com/klikli_dev/occultism/client/model/entity/DefaultedJobEntityModel.java#L43-L45) 可以退回 worker。[附着层第 58–72 行](https://github.com/klikli-dev/occultism/blob/42904fa1c474627000a944907f327b6074f7b784/src/main/java/com/klikli_dev/occultism/client/render/entity/DjinniRenderer.java#L58-L72) 仍读实体的职业 ID。机器管理和赌徒分别请求 `arm_right` 与 `arm_left`。如果这时选到 [djinni_worker](https://github.com/klikli-dev/occultism/blob/42904fa1c474627000a944907f327b6074f7b784/src/main/resources/assets/occultism/geckolib/models/entity/djinni_worker.geo.json#L143-L174)，它没有这两根骨骼，常规右手挂点为 `Rhand` 下的 `bone2`。可以记录职业 ID、最终模型路径、挂点名与栈是否为空，检验这一条件是否成立。
+
+对照[逐段动画轨道](tracks.md)可以同时检查同一模型的动作。动画引用的骨骼全部存在时，Java 附着层仍可能单独找不到挂点。两者需要分开核查。
+
 ## 渲染层与观察者变体
 
 - **手持物**：`client/render/entity/FoliotRenderer:43-77 / 48-108`，农夫、伐木、清洁选 `arm_left`，其他选 `arm_right`。`DjinniRenderer:42-80 / 48-105`，机器管理、赌徒、其他依次由 `RARM/LARM/bone2` 改为 `arm_right/arm_left/bone2`。`AfritRenderer` 与 `MaridRenderer` 各 40-53 / 46-83 使用主手栈和左手显示上下文，新版指定 `bone`。旧版逐骨查询，新版准备渲染数据后提交，空栈不提交物品。职业回退后仍要按真实职业检查骨名，模型存在并不证明物品能挂上。

@@ -159,7 +159,7 @@ def directory(version):
     return Path(__file__).resolve().parents[1] / 'references' / ('minecraft-' + version) / 'atlas'
 
 
-def build(version):
+def build(version, archive_path=None):
     from tree_sitter_language_pack import get_parser
     if __package__:
         from .mc_atlas import sha256, routes
@@ -168,7 +168,8 @@ def build(version):
     folder = directory(version)
     with closing(readonly(folder / 'atlas.sqlite')) as atlas:
         actual, source, digest = atlas.execute('SELECT * FROM meta').fetchone()
-        if actual != version or sha256(Path(source)) != digest:
+        source = mc_atlas.source_path(version, source, archive_path)
+        if actual != version or sha256(source) != digest:
             raise ValueError('版本或源码摘要与 Atlas 不一致')
         files = atlas.execute('SELECT path,pkg,topic FROM files ORDER BY id').fetchall()
         expected = atlas.execute("SELECT count(*) FROM symbols WHERE kind='method'").fetchone()[0]
@@ -266,7 +267,7 @@ def vanilla(a):
         print(json.dumps(dict(version=version,mapping=a.mapping,results=data,truncated=more),ensure_ascii=False,separators=(',',':')))
         return
     if a.mode == 'source' or (a.mode == 'compact' and member and any(r['last'] and r['last']-r['line'] < 6 for r in data)):
-        archive = a.source or Path(source)
+        archive = mc_atlas.source_path(version, source, a.source)
         if not archive.is_file():
             if a.mode == 'source' or a.source:
                 raise ValueError('源码不可用，请用 --source 指定同摘要 ZIP')
@@ -374,7 +375,7 @@ if __name__ == '__main__':
         if args.build and args.mapping != 'mojmap':
             parser.error('构建只支持原版行为库')
         if args.build:
-            build(args.version)
+            build(args.version, args.source)
         elif args.mapping != 'mojmap':
             if args.focus or args.mode == 'full':
                 parser.error('请使用 yarn_docs.py --full 或精确成员名')

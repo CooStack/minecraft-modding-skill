@@ -189,11 +189,24 @@ def command_route(args: argparse.Namespace) -> None:
         conn.close()
 
 
-def source_text_for_class(conn: sqlite3.Connection, manifest: dict, name: str) -> tuple[sqlite3.Row, str]:
+def project_file(args: argparse.Namespace, relative: str) -> Path:
+    path = args.project_root.expanduser() / Path(relative).expanduser()
+    if not path.is_file():
+        raise SystemExit(f"Missing {relative}. Check --project-root and the local cache.")
+    return path
+
+
+def source_archive(args: argparse.Namespace) -> Path:
+    archive = args.source_zip or load_manifest()["source"]["zip_path"]
+    if not archive:
+        raise SystemExit("Supply --source-zip for external sources.")
+    return project_file(args, archive)
+
+
+def source_text_for_class(conn: sqlite3.Connection, source_zip: Path, name: str) -> tuple[sqlite3.Row, str]:
     row = class_lookup(conn, name)
     if not row:
         raise SystemExit(f"class not found: {name}")
-    source_zip = Path(manifest["source"]["zip_path"])
     with zipfile.ZipFile(source_zip) as zf:
         with zf.open(row["source_path"]) as handle:
             source = handle.read().decode("utf-8", errors="replace")
@@ -210,10 +223,10 @@ def print_lines(source: str, start: int, end: int) -> None:
 
 
 def command_source(args: argparse.Namespace) -> None:
-    manifest = load_manifest()
+    source_zip = source_archive(args)
     conn = connect()
     try:
-        row, source = source_text_for_class(conn, manifest, args.name)
+        row, source = source_text_for_class(conn, source_zip, args.name)
         print(f"// {row['fqn']}  path={row['source_path']} side={row['side']} system={row['system']}")
         if args.grep:
             flags = 0 if args.case_sensitive else re.IGNORECASE
@@ -236,8 +249,7 @@ def command_source(args: argparse.Namespace) -> None:
 
 
 def command_text(args: argparse.Namespace) -> None:
-    manifest = load_manifest()
-    source_zip = Path(manifest["source"]["zip_path"])
+    source_zip = source_archive(args)
     flags = 0 if args.case_sensitive else re.IGNORECASE
     pattern = re.compile(args.pattern, flags)
     hits = 0
@@ -259,7 +271,7 @@ def command_text(args: argparse.Namespace) -> None:
 def command_map(args: argparse.Namespace) -> None:
     manifest = load_manifest()
     tiny_path = manifest["mappings"].get("loom_tiny")
-    if not tiny_path or not Path(tiny_path).exists():
+    if not tiny_path:
         raise SystemExit("loom_tiny mapping file is not available in manifest")
     target = args.name.replace(".", "/")
     if target.startswith("net/") or target.startswith("com/"):
@@ -268,7 +280,7 @@ def command_map(args: argparse.Namespace) -> None:
         target_named = None
     current: list[str] = []
     found = False
-    with Path(tiny_path).open("r", encoding="utf-8", errors="replace") as handle:
+    with project_file(args, tiny_path).open("r", encoding="utf-8", errors="replace") as handle:
         header = handle.readline().rstrip("\n")
         for raw in handle:
             line = raw.rstrip("\n")
@@ -291,6 +303,8 @@ def command_map(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project-root", type=Path, default=Path.cwd(), help="Base directory for local cache paths")
+    parser.add_argument("--source-zip", help="Override source archive for source and text, relative to --project-root or absolute")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("stats", help="Show KB coverage and provenance").set_defaults(func=command_stats)
