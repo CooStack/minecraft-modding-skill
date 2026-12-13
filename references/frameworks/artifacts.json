@@ -1,0 +1,34 @@
+{
+  "bus-8.0.5.jar": {
+    "sha256": "705e24f37752809499a5cd0c7dd31eaabf3d933c5d3b2060168e94e9ef62593a",
+    "url": "https://maven.neoforged.net/releases/net/neoforged/bus/8.0.5/bus-8.0.5.jar"
+  },
+  "fabric-api-0.116.19+1.21.1.jar": {
+    "sha256": "45eaea339da225d036151f1781566fd57359679f565e4677e040e448617db86d",
+    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.19+1.21.1/fabric-api-0.116.19+1.21.1.jar"
+  },
+  "fabric-api-0.169.3+26.4.jar": {
+    "sha256": "53b9c4db99453483854381d6147f1ae4865aed50c348a38c3108765e04cdf926",
+    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.3+26.4/fabric-api-0.169.3+26.4.jar"
+  },
+  "fabric-loader-0.20.1.jar": {
+    "sha256": "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad",
+    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar"
+  },
+  "loader-13.0.0.jar": {
+    "sha256": "af59c0b760f09a98aa81a2c1f79aa969c5f28975a3b0092de47bebb91c3ccce9",
+    "url": "https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/13.0.0/loader-13.0.0.jar"
+  },
+  "loader-4.0.41.jar": {
+    "sha256": "bf490b3c254738339932ecfb3068607ff7b9d3622086cd3c476f979f4981cda9",
+    "url": "https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/4.0.41/loader-4.0.41.jar"
+  },
+  "neoforge-21.1.200-universal.jar": {
+    "sha256": "bad2e2d951a275f1063600b432223d3fb5c18345f6bfde204517b51cb25720da",
+    "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.200/neoforge-21.1.200-universal.jar"
+  },
+  "neoforge-26.4.0.24-beta-universal.jar": {
+    "sha256": "0cfc2ccd2642fa4fcfc7132bde51626a3e96083368fce4c698d67753d5d4959c",
+    "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/26.4.0.24-beta/neoforge-26.4.0.24-beta-universal.jar"
+  }
+}

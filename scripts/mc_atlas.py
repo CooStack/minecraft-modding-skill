@@ -261,7 +261,12 @@ def query_rows(args, db):
 
 def main():
     from itertools import islice
+    if __package__:
+        from . import mc_output
+    else:
+        import mc_output
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--json', action='store_true', help='原始 JSON Lines')
     p.add_argument('action',choices=['build','query'])
     p.add_argument('--version',required=True,choices=['1.21.1','26.4'])
     p.add_argument('--source',type=Path)
@@ -281,8 +286,19 @@ def main():
             p.error('需要检索词和正数上限')
         if a.owner and a.kind in ('ref','line'):
             p.error('--owner 仅适用于声明')
-        for row in islice(query(a,out),a.limit):
-            print(json.dumps(row,ensure_ascii=False))
+        limit = a.limit
+        if a.kind != 'line':
+            a.limit += 1
+        rows = list(islice(query(a,out),a.limit))
+        if a.json:
+            for row in rows[:limit]:
+                print(json.dumps(row,ensure_ascii=False,separators=(',', ':')))
+        elif rows:
+            mc_output.atlas(rows[:limit])
+            if len(rows) > limit:
+                print('… --limit 或缩小范围')
+        else:
+            print('未命中')
 
 
 if __name__ == '__main__':

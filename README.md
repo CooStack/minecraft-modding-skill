@@ -12,6 +12,16 @@
 
 # 我做了什么？
 
+## 离线开发入口
+
+从 [Fabric / NeoForge 框架索引](references/frameworks/index.md) 按中文需求找入口，或直接看 [四套 Datagen 接线](references/frameworks/datagen.md)。包含 1.21.1 Yarn build.3 注释与双向符号查询，框架按游戏版本和加载器隔离。已包含数据库，查询只需 Python 标准库。
+
+```powershell
+python -X utf8 scripts/mc_framework.py route 数据生成 -v 26.4 -l neoforge
+python -X utf8 scripts/mc_framework.py route 网络 -v 1.21.1 -l fabric --json
+python -X utf8 scripts/yarn_docs.py 'ItemStack#split'
+```
+
 ## 关于代码规范
 - 所有新增物品和方块都必须加入模组对应的 creative tab/item group；方块需要包含其已注册的物品形式。只有用户明确要求不加入时才能排除，不能自行以内部、调试或测试用途为由省略；完成前必须检查分类填充与注册接线。
 - 开始 Mod 实现前，先判断项目是空项目还是已有工程，并确认项目面向什么对象、是否准备上线或仍处于工程设计阶段。空项目只有在确认为 Mod API、API 适配或兼容层、插件/扩展平台、库或其他公共框架项目时，才按实际 API 需求设计结构化、抽象化、工厂化框架；普通功能按目标做最小实现，拒绝没有职责依据的过度设计。已有项目要先读取现有框架和代表性代码，分析调用方式、参数、变量、类设计和书写风格，再决定新增或修改功能需要多少框架。

@@ -1,4 +1,5 @@
 import subprocess
+import json
 import sys
 import unittest
 from unittest.mock import patch
@@ -19,9 +20,37 @@ class ExplainTests(unittest.TestCase):
 
     def test_cli_without_site_packages(self):
         for target in ('ItemStack', 'ItemStack#split'):
-            output = subprocess.check_output([sys.executable, '-B', '-S', explain.__file__, '--version', '26.4', target], encoding='utf-8')
+            output = subprocess.check_output([sys.executable, '-B', '-S', explain.__file__, '--version', '26.4', '--mode', 'full', target], encoding='utf-8')
             self.assertIn('split', output)
             self.assertIn('职责', output)
+
+    def run_cli(self, *args, script=explain.__file__):
+        return subprocess.check_output([sys.executable, '-B', '-S', '-X', 'utf8', script,
+                                        '--version', '1.21.1', *args], encoding='utf-8')
+
+    def test_agent_output(self):
+        for mode in ('compact', 'flow'):
+            result = self.run_cli('EntityType#register', '--mode', mode)
+            self.assertEqual(result.count('Registry.register('), 1)
+            self.assertIn('private static', result)
+        result = self.run_cli('EntityType', '--focus', 'register')
+        self.assertIn('register@837', result)
+        self.assertNotIn('spawn@', result)
+        page = json.loads(self.run_cli('Registry#register', '--json', '--limit', '1'))
+        self.assertTrue(page['truncated'])
+        self.assertIn('签名', page['results'][0]['card'])
+        args = ('query', 'register', '--owner', 'EntityType', '--kind', 'method')
+        self.assertEqual(json.loads(self.run_cli(*args, '--json', script=explain.mc_atlas.__file__))['line'], 837)
+        self.assertNotIn('syntax_error', self.run_cli(*args, script=explain.mc_atlas.__file__))
+
+    def test_mapping(self):
+        args = ('--mapping','yarn')
+        self.assertIn('String id', self.run_cli(*args,'net.minecraft.entity.EntityType#register'))
+        flow = self.run_cli(*args,'--loader','fabric','--mode','flow','实体注册')
+        for name in ('Registry.register(', 'Registries.ENTITY_TYPE', 'EntityRendererRegistry.register', 'FabricDefaultAttributeRegistry.register'):
+            self.assertIn(name, flow)
+        self.assertNotIn('ItemGroupEvents', flow)
+        self.assertNotIn('EntityType.register(', flow)
 
     def test_scope(self):
         from tree_sitter_language_pack import get_parser
