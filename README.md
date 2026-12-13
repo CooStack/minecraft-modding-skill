@@ -1,26 +1,52 @@
-# minecraft-modding-skill
-优化AI的一些代码规范
+# Minecraft Modding Skill
 
-# 安装方式
-- git clone
-- 直接扔到对应的skills文件夹， 目前只测试在codex上的情况
+面向 Minecraft Java 版模组开发的中文资料库和 Codex 技能。你可以直接查阅原版、Fabric、NeoForge 和社区模组的实现，也可以让 Codex 在改代码前核对版本、映射、调用方和资源依赖。
 
-# 如何判断触发
-<img width="362" height="128" alt="image" src="https://github.com/user-attachments/assets/8125c013-ab2d-4404-b9e8-d91d22a5a2fc" />
+[社区模组知识库](references/community/index.md) · [GeckoLib 专题](references/community/geckolib/index.md) · [Iris 专题](references/community/iris/index.md) · [安装与使用](#安装与使用) · [捐助者名单](#捐助者名单)
 
-触发时AI会发这句话
+## 从一个问题开始
 
-# 我做了什么？
+|想解决的问题|推荐阅读|
+|---|---|
+|想给已有模组写附属，从哪个系统开始查？|[社区模组子系统手册](references/community/handbook/index.md)按项目分章，[设计案例](references/community/ideas.md)按玩法给出源码位置。|
+|动画注册了，为什么角色不动？|先查 [GeckoLib 的控制器与时钟](references/community/geckolib/animation.md)，再对照 [Occultism 的职业变体](references/community/geckolib/occultism.md)和 [Neo Origins 的变形替身](references/community/geckolib/neo-origins.md)。|
+|如何让机器运转、停止并显示当前状态？|对照 [Theurgy 的设备动画](references/community/geckolib/theurgy.md)和 [Farmer’s Delight 的加工与分装](references/community/mainline/farmers-delight.md)，分别追踪服务端结算与客户端反馈。|
+|结构没有生成，或生成后奖励不对？|从 [Moog’s 结构集与模板池](references/community/mainline/moogs.md)检查候选位置，再按 [Better Archeology 的奖励反查表](references/community/mainline/better-archeology-loot.md)查模板坐标与处理器。|
+|模型、贴图和音效怎样对应游戏里的动作？|查 [Blockbench 建模规则](references/blockbench-modeling.md)、[资源引用](references/community/resource-map.md)和[音效风格参考](references/community/audio.md)。|
+
+社区研究覆盖 44 个主模组，另设 GeckoLib 和 Iris 专题。阅读时先看每篇标出的提交、游戏版本和加载器。`head` 指采集时锁定的官方默认分支，可能与 1.21.1 或 26.4 的发行版本不同。使用第三方代码、美术或声音前，请分别核对上游许可。
+
+## 捐助者名单
+
+- **世铖LSC**　感谢你的捐助，支持我继续整理模组源码和中文开发资料。
+
+## 安装与使用
+
+只想阅读资料，可以直接打开上面的链接。在 Codex 中使用时，将仓库克隆到个人技能目录。以下命令适用于 PowerShell。
+
+```powershell
+git clone https://github.com/CooStack/minecraft-modding-skill.git "$HOME/.agents/skills/minecraft-modding-skill"
+Set-Location "$HOME/.agents/skills/minecraft-modding-skill"
+```
+
+如果已经通过 Git 安装，请先检查本地修改，再进入原目录运行 `git pull --ff-only`。新开一次 Codex 会话，在模组工程中试试下面的请求。
+
+> 使用 $minecraft-modding-skill，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
+
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (3.24)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。
 
 ## 离线开发入口
 
-从 [Fabric / NeoForge 框架索引](references/frameworks/index.md) 按中文需求找入口，或直接看 [四套 Datagen 接线](references/frameworks/datagen.md)。包含 1.21.1 Yarn build.3 注释与双向符号查询，框架按游戏版本和加载器隔离。已包含数据库，查询只需 Python 标准库。
+在仓库根目录使用 Python 3.11 或更高版本运行下面的示例。框架和 Yarn 查询使用随仓库分发的索引，社区案例查询使用随附的研究卡片。也可以直接阅读 [Fabric / NeoForge 框架索引](references/frameworks/index.md)和[四套 Datagen 接线](references/frameworks/datagen.md)。
 
 ```powershell
 python -X utf8 scripts/mc_framework.py route 数据生成 -v 26.4 -l neoforge
 python -X utf8 scripts/mc_framework.py route 网络 -v 1.21.1 -l fabric --json
 python -X utf8 scripts/yarn_docs.py 'ItemStack#split'
+python -X utf8 scripts/mc_ideas.py -m farmers-delight -v 1.21.1 --focus sources
 ```
+
+社区模组的上游源码包、全文数据库和音频原件保留在研究缓存中，克隆仓库不会下载这些内容。[社区查询指南](references/community/index.md)说明了如何为 `mc_community.py` 指定已有缓存。没有缓存时，可以从专题中的固定提交链接打开对应源码。
 
 ## 关于代码规范
 - 所有新增物品和方块都必须加入模组对应的 creative tab/item group；方块需要包含其已注册的物品形式。只有用户明确要求不加入时才能排除，不能自行以内部、调试或测试用途为由省略；完成前必须检查分类填充与注册接线。

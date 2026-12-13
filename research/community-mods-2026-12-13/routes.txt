@@ -1,0 +1,44 @@
+create 旋转|齿轮|应力|转速|动力传动|移动结构|机械臂|传送带|可视化教学|机械动力 KineticNetwork RotationPropagator Contraption MechanicalArm BeltBlockEntity Ponder
+ae2 自动合成|自动制作|合成任务|样板|数字化存储|存储网络|频道|物品网络 CraftingService CraftingCpu CraftingJob PatternDetails StorageService GridNode
+mekanism 化学品|矿物加工|反应堆|输导矩阵|多倍矿|气体 Chemical ChemicalTank FissionReactor InductionMatrix OreProcessing
+techreborn 电网|发电机|机器加工|工业机器|电力|耗电 Energy Generator MachineBase RecipeCrafter
+anvilcraft 铁砧|砸击|方块序列|序列装配 AnvilRecipe AnvilEvent BlockCrush AnvilProcess
+polyfactory 服务端工厂|原版客户端|传送带|物品运输|旋转动力 Conveyor RotationData RotationalNetwork MovingItem
+enderio 导管|管线|管道|多通道|同格 ConduitBundle ConduitNetwork Conduit
+modern-industrialization 长链加工|多方块|蒸汽|并行产线|工业化 Multiblock SteamMachine MachineRecipe
+integrated-dynamics 变量卡|运算符|逻辑网络|读取世界|自动化规则 Operator Variable Aspect Reader
+pneumaticcraft-repressurized 气压|压力室|装配线|无人机|可编程 Drone PressureChamber Assembly ProgWidget
+immersive-aircraft 飞艇|双翼机|飞行载具|驾驶 Aircraft Airship Biplane
+energized-power 发电|物流|电力|加工机器 Generator Energy Machine
+additional-enchanted-miner 采石场|自动采矿|自动挖掘|抽水泵 Quarry Pump Enchantment
+spectrum 颜色合成|色彩|进度解锁|隐藏配方|发现配方 Color Pigment Pedestal Advancement
+malum 灵魂|仪式|饰品|魔法粒子 Spirit Ritual Particle Trinket
+occultism 仪式|召唤|灵体|自动搬运|自动采矿 Ritual Summon Miner Transport
+vampirism 吸血鬼|猎人|阵营|技能树 Vampire Hunter Faction Skill
+bending 元素操控|组合施法|元素技能|施法条件 Ability ComboSequence Bending
+frostiful 低温|体温|寒冷|冻结|冰雪 Frost Temperature Freezing Freeze
+theurgy 炼金|分解|重组|炼金转换 Alchemical Distiller Liquefaction
+toil-and-trouble 炼药锅|酿造|药箭|投料|酿药 Cauldron Brewing Potion
+twilight-forest 阶段门槛|维度进度|地牢|首领|迷宫 Progression Landmark Maze Boss
+aether 空岛|天空维度|地牢|首领 Dungeon Island AetherPortal Boss
+cobblemon 捕捉|野外生成|对战|物种|骨骼动画|姿态切换 Capture PokemonSpawn Battle Species Poser Animation
+roguelikedungeons 随机地牢|地下城|多层地牢|程序生成|战利品 Dungeon LevelGenerator Room Loot
+eternal-starlight 星光|维度|首领|氛围特效|粒子 Particle Boss Dimension Portal
+enderscape 末地|末地地形|末地生物群系 EndBiome EnderscapeBiome EndIsland Nebulite
+deeperdarker 幽匿|远古城市|深暗维度|维度入口 Otherside Portal Sculk
+mutant-monsters 突变|怪物招式|变异|攻击动画 Mutant Animation AttackGoal
+moogs-voyager-structures 结构数据包|结构模板|遗迹分布|拼图池 structure_set template_pool structures
+better-archeology 考古|化石|文物|挖掘 Fossil Brush Artifact
+yungs-better-dungeons 地牢布局|模块化地牢|地牢结构 BetterDungeons Catacomb Dungeon
+carpet 游戏刻|红石|规则开关|脚本|假玩家|调试工具 TickSpeed CarpetSettings ScriptServer FakePlayer
+immersiveportals 传送门|跨维度渲染|无缝传送|空间连续 PortalRenderer TeleportationManager Portal
+farmers-delight 烹饪锅|案板|砧板|切菜|烹饪|煎锅|菜谱|食物加工 CookingPotRecipe CuttingBoardBlock Skillet CookingPotBlockEntity
+epic-fight 连招|动作时序|姿态|近战动作|命中反馈 AttackAnimation Animator Combo Skill
+flowing-fluids 有限流体|有限水|液体流动|水量守恒|熔岩流动 FlowingFluid FluidUtils FlowingFluids
+neo-origins 种族|起源|种族能力|能力条件 Origin Power Condition
+minecraft-comes-alive-reborn 村民社交|关系|家庭|好感|代际|婚姻 Relationship FamilyTree VillagerEntity Dialogue
+exposure 摄影|相机|胶卷|冲洗|照片 Camera Film Photograph Exposure
+combat-roll 翻滚|闪避|躲避|方向性位移 Roll RollManager Dodge
+enhancedvisuals 受伤特效|屏幕反馈|屏幕特效|受伤滤镜 Visual Effect Overlay
+playerrevive 倒地|救援|施救|复活队友|救人|濒死|扶起 Revive Bleeding Death
+embers-and-icicles 细雪|冻结|积雪重力|落雪|寒带生存 Snow Freeze PowderSnow

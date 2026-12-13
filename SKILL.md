@@ -5,7 +5,7 @@ description: Mandatory primary skill for Minecraft mod development when build de
 
 # Minecraft Modding Skill
 
-Skill version: `3.21`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
+Skill version: `3.24`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
 ## Encoding Safety
 
@@ -26,7 +26,7 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, decode this JSON string and reply with the decoded value exactly once:
 
-`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.21)"`
+`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.24)"`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
@@ -37,6 +37,10 @@ The version in the acknowledgement must exactly match the `Skill version` declar
 All Skill instructions, scripts, templates, generated resources and reviews MUST minimize irrelevant context for agents. Query the narrowest matching version, namespace, owner and member first. Never dump broad indexes, repeated expressions, boilerplate or raw JSON by default. Expand only missing evidence; preserve ambiguity, provenance, side, errors and truncation. Do not infer visibility, generics or execution order from erased descriptors or static excerpts. Use `--json` for machine consumers only (atlas: JSON Lines); use `--full` on framework/Yarn for exact descriptors and docs. Runtime copies must follow the same rules.
 
 From the skill root, use `python -X utf8 scripts/mc_explain.py --version <version> <target>` (default compact; Mojmap `Class#method`, `Class --focus fragment`, `--mode flow` for static facts, `--mode source` for verified ZIP source, `--source <zip>` after relocation, `--mode full` for legacy cards). Page overloads with `--limit` / `--offset`. For Yarn 1.21.1+build.3 use `--mapping yarn` or `--mapping intermediary` for declarations, `$` for nested classes, `--descriptor` for overloads. Never substitute Mojmap source as Yarn. For Fabric entity registration use `python -X utf8 scripts/mc_explain.py --version 1.21.1 --mapping yarn --loader fabric --mode flow 实体注册`. Other tasks: `python -X utf8 scripts/mc_framework.py route <task> -v <version> -l <loader>` then `show` unresolved symbols only.
+
+For feature design, addons, interoperability and asset style research, consult the [community source atlas](references/community/index.md) alongside the vanilla atlas, even when no mod is named. Start with `python -X utf8 scripts/mc_community.py route <behavior> -v <version>` or `card -m <id> -v <version>`. Use `-v head` for the pinned upstream default branch, not as evidence of an exact release. Keep community ports separate. Verify the matching loader, release, callers, and asset rights independently. Never use a conflicting or unverified snapshot as a dependency contract. Check trigger conditions, intermediate state, failure, cancellation and persistence before generalizing a result.
+
+For GeckoLib research, pair the [library guide](references/community/geckolib/index.md) with [actual community uses](references/community/gecko-usage.md). Trace each relevant consumer from its resolved dependency to its code, controller lifecycle and resource binding. A similar JSON shape alone does not establish GeckoLib use. Keep rendering observations separate from authoritative gameplay state.
 
 All linked rule sections are binding parts of this Skill. Load every applicable section before the relevant decision, including for mixed tasks and reviews. Relative links in each section resolve from that document. Do not load unrelated sections.
 

@@ -1,0 +1,45 @@
+id	category	priority	name	github_stars	gitlab_stars	exact_versions	tags	asset_kinds	has_addon_route
+create	technology	featured	Create / 机械动力	4671		1.21.1	kinetics,contraption,tutorial,animation		true
+ae2	technology	featured	Applied Energistics 2 / 应用能源 2	1851		1.21.1、26.1.2†、26.2†、26.3†	storage,network,crafting,automation		true
+mekanism	technology	featured	Mekanism / 通用机械	1723		1.21.1	machine,pipeline,multiblock,network		false
+techreborn	technology	featured	Tech Reborn / 科技复兴	359		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	energy,machine,cross-version	textures	false
+anvilcraft	technology	featured	AnvilCraft / 铁砧工艺	309		1.21.1、26.1.2、26.4†	kinetics,impact,crafting,cross-version		true
+polyfactory	technology	featured	PolyFactory	49		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	kinetics,polymer,server-side,display-entity		false
+enderio	technology	pick	Ender IO / 末影接口	412		1.21.1†、26.1.2†	transfer,network,placement		false
+modern-industrialization	technology	pick	Modern Industrialization / 现代工业化	207		1.21.1	machine,pipeline,multiblock		false
+integrated-dynamics	technology	pick	Integrated Dynamics / 集成动力	160		1.21.1、26.1.1、26.1.2、26.2†、26.3†、26.4†	logic,automation,data-driven,cross-version		true
+pneumaticcraft-repressurized	technology	pick	PneumaticCraft: Repressurized / 气动工艺	137		1.21.1	pressure,automation,ai,multiblock		false
+immersive-aircraft	technology	pick	Immersive Aircraft / 沉浸式飞机	81		1.21.1、26.1.2、26.2	vehicle,animation,network		false
+energized-power	technology	pick	Energized Power	26		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	energy,machine,cross-version		false
+additional-enchanted-miner	technology	pick	Additional Enchanted Miner / QuarryPlus			1.21.1、26.1.2、26.2、26.3、26.4	machine,automation,cross-version		false
+spectrum	magic	featured	Spectrum / 频谱世界	166		1.21.1	progression,recipe,visuals		false
+malum	magic	featured	Malum / 灵灾	147		1.21.1	soul,ritual,particles		false
+occultism	magic	featured	Occultism / 神秘学	103		1.21.1、26.1、26.1.2、26.2、26.3	ritual,automation,ai		true
+vampirism	magic	pick	Vampirism / 吸血鬼生存	215		1.21.1、26.1.2†	progression,faction,transformation		false
+bending	magic	pick	Bending	25		1.21.1、26.2、26.3	spell,particles,input,entity		false
+frostiful	magic	pick	Frostiful	22		1.21.1、26.1、26.1.1、26.1.2	survival,temperature,status,visuals		false
+theurgy	magic	pick	Theurgy	22		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3	alchemy,automation,data-driven		false
+toil-and-trouble	magic	pick	Toil and Trouble			1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	alchemy,recipe,data-driven,cross-version		true
+twilight-forest	adventure	featured	The Twilight Forest / 暮色森林	790		1.21.1	boss,dimension,progression,worldgen		false
+aether	adventure	featured	The Aether / 天境	470		1.21.1	boss,dimension,worldgen,progression		false
+cobblemon	adventure	featured	Cobblemon / 方块宝可梦		223	1.21.1	battle,animation,worldgen,progression		true
+roguelikedungeons	adventure	featured	Roguelike Dungeons	136		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	worldgen,structure,loot,cross-version		false
+eternal-starlight	adventure	featured	Eternal Starlight / 永恒星光	128		1.21.1	boss,dimension,worldgen,particles	models,textures	false
+enderscape	adventure	featured	Enderscape			1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	worldgen,dimension,cross-version		false
+deeperdarker	adventure	pick	Deeper and Darker / 幽匿深域	107		1.21.1	dimension,worldgen,atmosphere		false
+mutant-monsters	adventure	pick	Mutant Monsters / 突变怪物	15		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3	boss,mob,animation		false
+moogs-voyager-structures	adventure	pick	Moog’s Voyager Structures	7		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	worldgen,datapack-style,loot,cross-version		false
+better-archeology	adventure	pick	Better Archeology / 更好的考古	4		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3	worldgen,structure,loot,progression		false
+yungs-better-dungeons	adventure	pick	YUNG’s Better Dungeons	0		1.21.1、26.1.1、26.1.2	worldgen,structure,loot		false
+carpet	mechanics	featured	Fabric Carpet	2090		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	rule,mixin,tick,redstone,cross-version		false
+immersiveportals	mechanics	featured	Immersive Portals / 沉浸式传送门	537		1.21.1	portal,rendering,dimension,network		false
+farmers-delight	mechanics	featured	Farmer’s Delight / 农夫乐事	497		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	cooking,recipe,interaction,port,cross-version	models,textures	true
+epic-fight	mechanics	featured	Epic Fight / 史诗战斗	251		1.21.1	combat,animation,hitbox,state-machine		true
+flowing-fluids	mechanics	featured	Flowing Fluids	63		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4	fluid,simulation,tick,cross-version		false
+neo-origins	mechanics	featured	Neo Origins			1.21.1、26.1、26.1.1、26.1.2、26.2、26.3、26.4†	data-driven,ability,addon,cross-version		true
+minecraft-comes-alive-reborn	mechanics	pick	Minecraft Comes Alive Reborn / 虚拟人生重生	137		1.21.1、26.1.2、26.2、26.3	villager,ai,social,persistence		false
+exposure	mechanics	pick	Exposure / 拾光定影	136		1.21.1	camera,rendering,item,network		false
+combat-roll	mechanics	pick	Combat Roll / 战斗翻滚	23		1.21.1、26.1、26.1.1、26.1.2、26.2、26.3	combat,movement,animation		false
+enhancedvisuals	mechanics	pick	EnhancedVisuals / 增强视觉	22		1.21.1、26.1、26.1.2、26.2、26.3、26.4	overlay,feedback,visuals,cross-version		false
+playerrevive	mechanics	pick	PlayerRevive	15		1.21.1、26.1、26.1.2、26.2、26.3、26.4	multiplayer,state-machine,revive,cross-version		false
+embers-and-icicles	mechanics	pick	Embers and Icicles			1.21.1、26.1.2、26.2、26.3、26.4	survival,snow,simulation,cross-version		false

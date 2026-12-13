@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/research/community-mods-2026-12-13/minecraft-open-mod-catalog.zip

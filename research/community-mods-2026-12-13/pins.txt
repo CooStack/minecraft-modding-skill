@@ -1,0 +1,45 @@
+create mc1.21.1-6.0.10
+ae2 neoforge/v19.2.20
+mekanism v1.21.1-10.7.19.85
+techreborn 5.11.19 6.3.0
+anvilcraft 1.6.0 releases/26.4/1.6
+polyfactory 0.4.2+1.21.1 0.14.1+26.4
+enderio v8.2.14-beta
+modern-industrialization 2.5.14
+integrated-dynamics 1.21.1-1.39.1 master-26.4
+pneumaticcraft-repressurized 8.2.24
+immersive-aircraft 1.7.0+1.21.1
+energized-power 3.0.13+1.21.1-fabric,3.0.13+1.21.1-neoforge 3.0.13+26.4.x-fabric,3.0.16+26.4.x-neoforge
+additional-enchanted-miner v21.1.171 v26.40.177
+spectrum 1.21.1-fabric,1.21.1-neoforge
+malum 1.21.1
+occultism version/1.21.1
+vampirism version/1.21/latest
+bending v3.10.1
+frostiful 2.4.0+1.21.1,2.4.0+1.21.1-neoforge
+theurgy version/1.21.1
+toil-and-trouble 1.21.1,v1.4.3 26.1
+twilight-forest 1.21.1
+aether 1.21.1-develop-fabric,1.21.1-1.5.10-neoforge
+cobblemon 1.8.4
+roguelikedungeons 1.21.1 master
+eternal-starlight v0.9.2-hotfix
+enderscape legacy/1.21.1,legacy/neoforge-1.21.1 v3.0.7+mc26.4
+deeperdarker fabric-1.21,neoforge-1.21
+mutant-monsters 1.21.1
+moogs-voyager-structures 5.2.1-1.21 5.2.1-1.21
+better-archeology 1.21.1
+yungs-better-dungeons 1.21.1
+carpet 1.4.147 v26.4
+immersiveportals v6.0.6-mc1.21.1
+farmers-delight 1.21
+farmers-delight-refabricated fabric/1.21.1-3.0.0 fabric/latest/26.4
+epic-fight 1.21.1
+flowing-fluids v2.0.3 v2.0.3
+neo-origins 1.21.1 26.4
+minecraft-comes-alive-reborn 7.8.2+1.21.1
+exposure 1.21.1
+combat-roll 2.0.6+1.21.1
+enhancedvisuals 1.21 26.x
+playerrevive 1.21 26.x
+embers-and-icicles v1.1.1 v1.1.1

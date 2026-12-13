@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "observed_on": "2026-12-13",
+  "timezone": "Asia/Shanghai",
+  "evidence_cutoff": "2026-12-13T18:28:01+08:00",
+  "minecraft_manifest_url": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+  "minecraft_releases": {
+    "1.21.1": "2024-08-08T12:24:45+00:00",
+    "26.1": "2026-03-24T12:11:04+00:00",
+    "26.1.1": "2026-04-01T09:06:36+00:00",
+    "26.1.2": "2026-04-09T10:12:23+00:00",
+    "26.2": "2026-06-16T12:03:33+00:00",
+    "26.3": "2026-09-15T11:23:02+00:00",
+    "26.4": "2026-12-08T09:55:40+00:00"
+  },
+  "count": 44,
+  "category_counts": {
+    "technology": 13,
+    "magic": 8,
+    "adventure": 11,
+    "mechanics": 12
+  },
+  "counts_by_version": {
+    "1.21.1": 44,
+    "26.1": 19,
+    "26.1.1": 18,
+    "26.1.2": 29,
+    "26.2": 25,
+    "26.3": 24,
+    "26.4": 17
+  },
+  "prerelease_only_counts": {
+    "1.21.1": 1,
+    "26.1": 0,
+    "26.1.1": 0,
+    "26.1.2": 3,
+    "26.2": 2,
+    "26.3": 2,
+    "26.4": 3
+  },
+  "mods_with_cn_video": 15,
+  "mods_with_asset_refs": 3,
+  "mods_with_addon_route": 10,
+  "discovery_url": "https://api.modrinth.com/v2/search?index=follows&limit=40",
+  "excludes": [
+    "closed_or_unresolved_source_license",
+    "no_matching_published_mod_jar",
+    "snapshots_and_release_candidates_as_game_versions",
+    "pure_performance_or_library_only"
+  ]
+}

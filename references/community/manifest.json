@@ -1,0 +1,5427 @@
+[
+  {
+    "id": "create",
+    "project": "create",
+    "mc": "1.21.1",
+    "name": "Create / 机械动力",
+    "repo": "https://github.com/Creators-of-Create/Create",
+    "ref": "tags/mc1.21.1-6.0.10",
+    "sha": "ac0c444d9828da3453ae8cc65338e8de063286fb",
+    "releases": [
+      {
+        "build": "6.0.10+mc1.21.1",
+        "url": "https://modrinth.com/mod/create/version/UjX6dr61",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/Creators-of-Create/Create/blob/mc1.21.1/dev/LICENSE.md",
+      "scope_note": "代码 MIT；assets 目录保留权利。",
+      "listing_label": "LicenseRef-Create-Mod-License"
+    },
+    "tags": [
+      "kinetics",
+      "contraption",
+      "tutorial",
+      "animation"
+    ],
+    "feature": "旋转传动、移动结构和 Ponder 可视化教学。怎样摆放机器本身就是玩法。",
+    "study": "从轴和旋转源追到应力网络，再比较静态方块与移动结构的表现及同步边界。",
+    "addon": {
+      "kind": "project_docs",
+      "entry_url": "https://wiki.createmod.net/",
+      "hint": "先确认需求是配方／标签、Ponder 场景，还是新增旋转机械。后两者先核目标 API 和依赖，避免直接绑定内部实现。",
+      "verified_compatibility": false
+    },
+    "sha256": "c56fecd4fdff7f568068f3ea175dda65c1e082e8a427a3007c7209755ebfb778",
+    "scope": "",
+    "counts": {
+      "animation": 14,
+      "build": 8,
+      "code": 2016,
+      "data": 1681,
+      "license": 1,
+      "mixin": 1,
+      "model": 2762,
+      "other": 223,
+      "recipe": 2933,
+      "state": 643,
+      "tag": 183,
+      "texture": 1296,
+      "class": 2603,
+      "field": 9216,
+      "method": 16071,
+      "decl": 27890,
+      "parse": 1,
+      "assets": 0
+    },
+    "aliases": [
+      "旋转",
+      "齿轮",
+      "应力",
+      "转速",
+      "动力传动",
+      "移动结构",
+      "机械臂",
+      "传送带",
+      "可视化教学",
+      "机械动力"
+    ],
+    "anchors": [
+      "src/main/java/com/simibubi/create/content/kinetics/KineticNetwork.java",
+      "src/main/java/com/simibubi/create/content/kinetics/RotationPropagator.java",
+      "src/main/java/com/simibubi/create/AllContraptionTypes.java",
+      "src/main/java/com/simibubi/create/content/kinetics/belt/BeltBlockEntity.java",
+      "src/main/java/com/simibubi/create/foundation/ponder/CreatePonderPlugin.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      8,
+      "minecraft_version = 1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "ae2",
+    "project": "ae2",
+    "mc": "1.21.1",
+    "name": "Applied Energistics 2 / 应用能源 2",
+    "repo": "https://github.com/AppliedEnergistics/Applied-Energistics-2",
+    "ref": "tags/neoforge/v19.2.20",
+    "sha": "ef54477d756dca07800904777b3b4b1f400f4bcb",
+    "releases": [
+      {
+        "build": "19.2.20",
+        "url": "https://modrinth.com/mod/ae2/version/7Ac6mXbf",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0；API MIT",
+      "evidence_url": "https://github.com/AppliedEnergistics/Applied-Energistics-2#license",
+      "scope_note": "代码与 API 分开授权；模型／贴图含非商业约束，不作为可复用模型贴图。",
+      "listing_label": "LicenseRef-Multiple"
+    },
+    "tags": [
+      "storage",
+      "network",
+      "crafting",
+      "automation"
+    ],
+    "feature": "存储和自动合成由 ME 网络组织，频道与样板影响布网。",
+    "study": "从一次合成请求追到依赖图、任务执行、库存变动和取消回收。",
+    "addon": {
+      "kind": "public_api_hint",
+      "entry_url": "https://guide.appliedenergistics.org/1.19.2/api",
+      "hint": "先区分加工样板与真正的存储／网络扩展。示例文档是旧版，仅定位概念；目标版本查 appeng.api 与对应发行 tag。",
+      "verified_compatibility": false
+    },
+    "sha256": "c2fa21c5aaa9d1bc3d23f5b7cba3c960d06df8941b9efd6e905ad7ef11bb51fa",
+    "scope": "",
+    "counts": {
+      "animation": 41,
+      "build": 8,
+      "code": 1493,
+      "data": 133,
+      "license": 3,
+      "mixin": 1,
+      "model": 685,
+      "other": 383,
+      "recipe": 937,
+      "state": 102,
+      "tag": 79,
+      "texture": 657,
+      "class": 1805,
+      "field": 6246,
+      "method": 10738,
+      "decl": 18789,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "自动合成",
+      "自动制作",
+      "合成任务",
+      "样板",
+      "数字化存储",
+      "存储网络",
+      "频道",
+      "物品网络"
+    ],
+    "anchors": [
+      "src/main/java/appeng/me/service/CraftingService.java",
+      "src/main/java/appeng/menu/me/crafting/CraftingCPUMenu.java",
+      "src/main/java/appeng/server/testworld/TestCraftingJob.java",
+      "src/main/java/appeng/api/crafting/IPatternDetails.java",
+      "src/main/java/appeng/me/service/StorageService.java",
+      "src/main/java/appeng/me/GridNode.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      10,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "mekanism",
+    "project": "mekanism",
+    "mc": "1.21.1",
+    "name": "Mekanism / 通用机械",
+    "repo": "https://github.com/mekanism/Mekanism",
+    "ref": "tags/v1.21.1-10.7.19.85",
+    "sha": "a00109e4856fd38b9c5b3dd7f22ce4a59cd65a80",
+    "releases": [
+      {
+        "build": "10.7.19.85",
+        "url": "https://modrinth.com/mod/mekanism/version/5KzzycBT",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/Ce6I4WUE",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "machine",
+      "pipeline",
+      "multiblock",
+      "network"
+    ],
+    "feature": "矿物多段加工、化学物流、反应堆及输导矩阵。",
+    "study": "沿一台化学处理机追踪配方、侧面配置、持久化和客户端显示；另看多方块拆组后的状态归属。",
+    "addon": null,
+    "sha256": "0f9eca09e733d8d9bd7d6caa985f7eb72a5ddae27a2b65589888200b10199344",
+    "scope": "",
+    "counts": {
+      "animation": 101,
+      "build": 16,
+      "code": 2455,
+      "data": 717,
+      "license": 1,
+      "model": 1488,
+      "other": 503,
+      "recipe": 3455,
+      "state": 501,
+      "tag": 487,
+      "texture": 1283,
+      "class": 3177,
+      "field": 12256,
+      "method": 19130,
+      "decl": 34563,
+      "parse": 1,
+      "assets": 0
+    },
+    "aliases": [
+      "化学品",
+      "矿物加工",
+      "反应堆",
+      "输导矩阵",
+      "多倍矿",
+      "气体"
+    ],
+    "anchors": [
+      "src/api/java/mekanism/api/chemical/Chemical.java",
+      "src/api/java/mekanism/api/chemical/IChemicalTank.java",
+      "src/generators/java/mekanism/generators/client/gui/GuiFissionReactor.java",
+      "src/main/java/mekanism/client/gui/GuiInductionMatrix.java",
+      "src/datagen/main/java/mekanism/common/recipe/impl/OreProcessingRecipeProvider.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      6,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "techreborn",
+    "project": "techreborn",
+    "mc": "1.21.1",
+    "name": "Tech Reborn / 科技复兴",
+    "repo": "https://github.com/TechReborn/TechReborn",
+    "ref": "tags/5.11.19",
+    "sha": "2a5cd9573e0e9f81c93b49e3683e90a68804eb6f",
+    "releases": [
+      {
+        "build": "5.11.19",
+        "url": "https://modrinth.com/mod/techreborn/version/CNwZZ4FD",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/TechReborn/TechReborn/blob/26.4/LICENSE.md",
+      "scope_note": "26.4 分支根 MIT；复用具体资源前检查资产目录内的例外和来源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "从资源加工到电网与高阶机器的技术路线，覆盖多个正式游戏版本。",
+    "study": "选一台机器，比较 1.21.1 与 26.4 的注册、能量接入、菜单和存档变更。",
+    "addon": null,
+    "sha256": "506d4c26dc9c737350a489ca7b5508c41fee6bf739739d740ad486c262ad9771",
+    "scope": "",
+    "counts": {
+      "animation": 133,
+      "build": 14,
+      "code": 523,
+      "data": 10,
+      "license": 1,
+      "mixin": 3,
+      "model": 517,
+      "other": 86,
+      "recipe": 597,
+      "state": 154,
+      "tag": 87,
+      "texture": 951,
+      "class": 597,
+      "field": 2450,
+      "method": 3290,
+      "decl": 6337,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "电网",
+      "发电机",
+      "机器加工",
+      "工业机器",
+      "电力",
+      "耗电"
+    ],
+    "anchors": [
+      "src/main/java/techreborn/items/armor/TREnergyArmourItem.java",
+      "src/main/java/techreborn/world/WorldGenerator.java",
+      "RebornCore/src/main/java/reborncore/common/blocks/BlockMachineBase.java",
+      "src/main/java/techreborn/recipe/RecyclerRecipeCrafter.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      294,
+      "minecraftVersions.add(\"1.21.1\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "techreborn",
+    "project": "techreborn",
+    "mc": "26.4",
+    "name": "Tech Reborn / 科技复兴",
+    "repo": "https://github.com/TechReborn/TechReborn",
+    "ref": "tags/6.3.0",
+    "sha": "6c8932be879323b08aebef45b39c689c968f825d",
+    "releases": [
+      {
+        "build": "6.3.0",
+        "url": "https://modrinth.com/mod/techreborn/version/yzLJiqcQ",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/TechReborn/TechReborn/blob/26.4/LICENSE.md",
+      "scope_note": "26.4 分支根 MIT；复用具体资源前检查资产目录内的例外和来源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "从资源加工到电网与高阶机器的技术路线，覆盖多个正式游戏版本。",
+    "study": "选一台机器，比较 1.21.1 与 26.4 的注册、能量接入、菜单和存档变更。",
+    "addon": null,
+    "sha256": "7dcc3f5ecbccb61562708df6bbe9e0e762f6d66e89d939e3a987062cb4cd879b",
+    "scope": "",
+    "counts": {
+      "animation": 139,
+      "build": 15,
+      "code": 720,
+      "data": 11,
+      "license": 1,
+      "mixin": 3,
+      "model": 7,
+      "other": 88,
+      "recipe": 41,
+      "tag": 5,
+      "texture": 988,
+      "class": 700,
+      "field": 2908,
+      "method": 3925,
+      "decl": 7533,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "电网",
+      "发电机",
+      "机器加工",
+      "工业机器",
+      "电力",
+      "耗电"
+    ],
+    "anchors": [
+      "src/main/java/techreborn/items/armor/TREnergyArmourItem.java",
+      "src/main/java/techreborn/world/WorldGenerator.java",
+      "RebornCore/src/main/java/reborncore/common/blocks/BlockMachineBase.java",
+      "src/main/java/techreborn/recipe/RecyclerRecipeCrafter.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      9,
+      "minecraft_version=26.4"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "anvilcraft",
+    "project": "anvilcraft",
+    "mc": "1.21.1",
+    "name": "AnvilCraft / 铁砧工艺",
+    "repo": "https://github.com/Anvil-Dev/AnvilCraft",
+    "ref": "tags/1.6.0",
+    "sha": "fec2f2000b826b5d53a68440addee3460994ba79",
+    "releases": [
+      {
+        "build": "1.6.0",
+        "url": "https://modrinth.com/mod/anvilcraft/version/lD0A4Phq",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://github.com/Anvil-Dev/AnvilCraft",
+      "scope_note": "代码 LGPL；非代码资产默认保留权利。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "kinetics",
+      "impact",
+      "crafting",
+      "cross-version"
+    ],
+    "feature": "把铁砧下落、砸击和方块序列变成可组合的自动化工序。",
+    "study": "追踪下落命中到配方匹配、相邻方块修改和物理反馈；别把 26.4 预发布当稳定版。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/Anvil-Dev/AnvilCraft",
+      "hint": "新增铁砧砸击工艺优先查配方序列化和数据样例；不要直接复用保留权利的模型和纹理。",
+      "verified_compatibility": false
+    },
+    "sha256": "3fb17333502ec45b1ec49c0ebf7c57de7ed88c15b2cb445a1eb4ac4edde43d21",
+    "scope": "",
+    "counts": {
+      "animation": 60,
+      "build": 17,
+      "code": 2709,
+      "data": 868,
+      "license": 1,
+      "mixin": 1,
+      "model": 1788,
+      "other": 625,
+      "recipe": 3244,
+      "state": 419,
+      "tag": 433,
+      "texture": 1464,
+      "class": 3352,
+      "field": 12731,
+      "method": 20897,
+      "decl": 36980,
+      "parse": 6,
+      "assets": 0
+    },
+    "aliases": [
+      "铁砧",
+      "砸击",
+      "方块序列",
+      "序列装配"
+    ],
+    "anchors": [
+      "src/main/java/dev/dubhe/anvilcraft/recipe/CelestialAnvilRecipe.java",
+      "src/main/java/dev/dubhe/anvilcraft/api/event/AnvilEvent.java",
+      "src/main/java/dev/dubhe/anvilcraft/data/recipe/BlockCrushRecipeLoader.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      20,
+      "minecraft_version_range=[1.21,1.21.1)"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "anvilcraft",
+    "project": "anvilcraft",
+    "mc": "26.4",
+    "name": "AnvilCraft / 铁砧工艺",
+    "repo": "https://github.com/Anvil-Dev/AnvilCraft",
+    "ref": "heads/releases/26.4/1.6",
+    "sha": "32111936ddebf5cf24136c21834f408444af019f",
+    "releases": [
+      {
+        "build": "26.4-1.6.1+build.3214",
+        "url": "https://modrinth.com/mod/anvilcraft/version/R9DYJRRS",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://github.com/Anvil-Dev/AnvilCraft",
+      "scope_note": "代码 LGPL；非代码资产默认保留权利。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "kinetics",
+      "impact",
+      "crafting",
+      "cross-version"
+    ],
+    "feature": "把铁砧下落、砸击和方块序列变成可组合的自动化工序。",
+    "study": "追踪下落命中到配方匹配、相邻方块修改和物理反馈；别把 26.4 预发布当稳定版。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/Anvil-Dev/AnvilCraft",
+      "hint": "新增铁砧砸击工艺优先查配方序列化和数据样例；不要直接复用保留权利的模型和纹理。",
+      "verified_compatibility": false
+    },
+    "sha256": "6b4d9cf4a9a6e641a9429ea0e00839d10b96c76a6ffaeae362b159402d488559",
+    "scope": "",
+    "counts": {
+      "animation": 57,
+      "build": 19,
+      "code": 2956,
+      "data": 896,
+      "license": 1,
+      "mixin": 1,
+      "model": 1425,
+      "other": 1167,
+      "recipe": 3433,
+      "state": 419,
+      "tag": 454,
+      "texture": 1479,
+      "class": 3622,
+      "field": 13694,
+      "method": 21528,
+      "decl": 38844,
+      "parse": 5,
+      "assets": 0
+    },
+    "aliases": [
+      "铁砧",
+      "砸击",
+      "方块序列",
+      "序列装配"
+    ],
+    "anchors": [
+      "src/main/java/dev/dubhe/anvilcraft/recipe/CelestialAnvilRecipe.java",
+      "src/main/java/dev/dubhe/anvilcraft/api/event/AnvilEvent.java",
+      "src/main/java/dev/dubhe/anvilcraft/data/recipe/BlockCrushRecipeLoader.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      20,
+      "minecraft_version_range=[26.4,26.5)"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "polyfactory",
+    "project": "polyfactory",
+    "mc": "1.21.1",
+    "name": "PolyFactory",
+    "repo": "https://github.com/Patbox/PolyFactory",
+    "ref": "tags/0.4.2+1.21.1",
+    "sha": "75db0d9d7636cf4e3aac977877e417ef91026bd6",
+    "releases": [
+      {
+        "build": "0.4.2+1.21.1",
+        "url": "https://modrinth.com/mod/polyfactory/version/nPgi5zG2",
+        "channel": "release",
+        "loaders": [
+          "fabric",
+          "quilt"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/MikpSrAF",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "kinetics",
+      "polymer",
+      "server-side",
+      "display-entity"
+    ],
+    "feature": "服务端工厂，旋转动力驱动设备和运输，可观察原版客户端如何看到机器。",
+    "study": "对比真实服务端方块状态、客户端所见展示实体、递送与重连时的投影生命周期。",
+    "addon": null,
+    "sha256": "980cff3f34dcf094ae402d588aa52a281bbde0a7fd78556d02817675af96e8e3",
+    "scope": "",
+    "counts": {
+      "animation": 3,
+      "build": 5,
+      "code": 420,
+      "license": 3,
+      "mixin": 1,
+      "model": 260,
+      "other": 42,
+      "texture": 280,
+      "class": 539,
+      "field": 1734,
+      "method": 3463,
+      "decl": 5736,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "服务端工厂",
+      "原版客户端",
+      "传送带",
+      "物品运输",
+      "旋转动力"
+    ],
+    "anchors": [
+      "src/main/java/eu/pb4/polyfactory/models/ConveyorModels.java",
+      "src/main/java/eu/pb4/polyfactory/nodes/mechanical/RotationData.java",
+      "src/main/java/eu/pb4/polyfactory/block/mechanical/RotationalNetworkBlock.java",
+      "src/main/java/eu/pb4/polyfactory/util/movingitem/MovingItem.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "polyfactory",
+    "project": "polyfactory",
+    "mc": "26.4",
+    "name": "PolyFactory",
+    "repo": "https://github.com/Patbox/PolyFactory",
+    "ref": "tags/0.14.1+26.4",
+    "sha": "c67c52b1bc634505aa025210df813bbf5f6511db",
+    "releases": [
+      {
+        "build": "0.14.1+26.4",
+        "url": "https://modrinth.com/mod/polyfactory/version/QLOh7M3V",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/MikpSrAF",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "kinetics",
+      "polymer",
+      "server-side",
+      "display-entity"
+    ],
+    "feature": "服务端工厂，旋转动力驱动设备和运输，可观察原版客户端如何看到机器。",
+    "study": "对比真实服务端方块状态、客户端所见展示实体、递送与重连时的投影生命周期。",
+    "addon": null,
+    "sha256": "940eeb0c64de11409272433edc8aef02aed4b22b775c76e75fbcaf5033b325e6",
+    "scope": "",
+    "counts": {
+      "animation": 16,
+      "build": 5,
+      "code": 677,
+      "data": 96,
+      "license": 2,
+      "mixin": 1,
+      "model": 318,
+      "other": 41,
+      "texture": 526,
+      "class": 908,
+      "field": 3376,
+      "method": 6056,
+      "decl": 10340,
+      "parse": 2,
+      "assets": 0
+    },
+    "aliases": [
+      "服务端工厂",
+      "原版客户端",
+      "传送带",
+      "物品运输",
+      "旋转动力"
+    ],
+    "anchors": [
+      "src/main/java/eu/pb4/polyfactory/models/ConveyorModels.java",
+      "src/main/java/eu/pb4/polyfactory/nodes/mechanical/RotationData.java",
+      "src/main/java/eu/pb4/polyfactory/block/mechanical/RotationalNetworkBlock.java",
+      "src/main/java/eu/pb4/polyfactory/util/movingitem/MovingItem.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=26.4"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "enderio",
+    "project": "enderio",
+    "mc": "1.21.1",
+    "name": "Ender IO / 末影接口",
+    "repo": "https://github.com/Team-EnderIO/EnderIO",
+    "ref": "tags/v8.2.14-beta",
+    "sha": "4c482da69e76f2b46bfeeac64ef0ac277c318eaa",
+    "releases": [
+      {
+        "build": "v8.2.14-beta",
+        "url": "https://modrinth.com/mod/enderio/version/dwJgjnxp",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "Unlicense",
+      "evidence_url": "https://api.modrinth.com/v2/project/49ZofO4f",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "Unlicense"
+    },
+    "tags": [
+      "transfer",
+      "network",
+      "placement"
+    ],
+    "feature": "同一位置部署不同导管，机器和管线共享紧凑布局。",
+    "study": "沿导管接入、相邻设备变动、网络拆分及交互选择器追同一条管线。",
+    "addon": null,
+    "sha256": "3e9a33406d76148e0784a31ea4477dfe00d88ae325bdbf8fe07e8ed423061d1e",
+    "scope": "",
+    "counts": {
+      "animation": 44,
+      "build": 19,
+      "code": 1235,
+      "data": 934,
+      "license": 5,
+      "mixin": 1,
+      "model": 1134,
+      "other": 816,
+      "recipe": 2246,
+      "state": 828,
+      "tag": 177,
+      "texture": 645,
+      "class": 1160,
+      "field": 3745,
+      "method": 6290,
+      "decl": 11195,
+      "parse": 2,
+      "assets": 0
+    },
+    "aliases": [
+      "导管",
+      "管线",
+      "管道",
+      "多通道",
+      "同格"
+    ],
+    "anchors": [
+      "enderio/src/main/java/com/enderio/enderio/api/conduits/bundle/ConduitBundle.java",
+      "enderio/src/main/java/com/enderio/enderio/api/conduits/network/ConduitNetwork.java",
+      "enderio/src/main/java/com/enderio/enderio/init/EIOConduits.java"
+    ],
+    "baseline": [
+      "gradle/libs.versions.toml",
+      2,
+      "minecraft = { strictly = \"[1.21.1]\", prefer = \"1.21.1\" }"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "modern-industrialization",
+    "project": "modern-industrialization",
+    "mc": "1.21.1",
+    "name": "Modern Industrialization / 现代工业化",
+    "repo": "https://github.com/AztechMC/Modern-Industrialization",
+    "ref": "tags/2.5.14",
+    "sha": "8f085cc9cef82169047c06f5d67c17af0fb42d76",
+    "releases": [
+      {
+        "build": "2.5.14",
+        "url": "https://modrinth.com/mod/modern-industrialization/version/RlOkEiCK",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/Gov5Dboq",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "machine",
+      "pipeline",
+      "multiblock"
+    ],
+    "feature": "长链工业配方、并行产线、多方块和蒸汽到电力的进度。",
+    "study": "比较机器框架、配方生成、等级推进和多方块吞吐怎样分工。",
+    "addon": null,
+    "sha256": "624edb41f3c30cbdec8e681c0c40145850dd9b52291d60d61a894d1d9036e7f8",
+    "scope": "",
+    "counts": {
+      "animation": 95,
+      "build": 6,
+      "code": 817,
+      "data": 358,
+      "license": 1,
+      "mixin": 2,
+      "model": 1108,
+      "other": 358,
+      "recipe": 3193,
+      "state": 306,
+      "tag": 490,
+      "texture": 1108,
+      "class": 911,
+      "field": 2895,
+      "method": 4670,
+      "decl": 8476,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "长链加工",
+      "多方块",
+      "蒸汽",
+      "并行产线",
+      "工业化"
+    ],
+    "anchors": [
+      "src/main/java/aztech/modern_industrialization/test/MultiblockTests.java",
+      "src/main/java/aztech/modern_industrialization/machines/recipe/MachineRecipe.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      12,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "integrated-dynamics",
+    "project": "integrated-dynamics",
+    "mc": "1.21.1",
+    "name": "Integrated Dynamics / 集成动力",
+    "repo": "https://github.com/CyclopsMC/IntegratedDynamics",
+    "ref": "tags/1.21.1-1.39.1",
+    "sha": "5d40bfa5a14f2e69caa9554503609a733c506bab",
+    "releases": [
+      {
+        "build": "1.21.1-1.39.1",
+        "url": "https://modrinth.com/mod/integrated-dynamics/version/qimtbFIe",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/CyclopsMC/IntegratedDynamics/tree/master-26#license",
+      "scope_note": "仓库说明代码及图像采用 MIT；本表不默认准许提取任何具体文件。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "logic",
+      "automation",
+      "data-driven",
+      "cross-version"
+    ],
+    "feature": "读取世界状态，用变量卡和运算符表达自动化规则。",
+    "study": "追一张变量卡的类型、求值、失效缓存和错误反馈，区分表达式与执行器。",
+    "addon": {
+      "kind": "extension_discovery",
+      "entry_url": "https://github.com/CyclopsMC/IntegratedDynamics",
+      "hint": "先区分新增方面、运算符和目标机器接口，再按版本验证注册及必需依赖。",
+      "verified_compatibility": false
+    },
+    "sha256": "95b7624ce0781cbc4f5e8d4371b928e6dadb4e0f84ec81f8e533f323e6730716",
+    "scope": "",
+    "counts": {
+      "animation": 7,
+      "build": 6,
+      "code": 961,
+      "data": 101,
+      "license": 3,
+      "mixin": 1,
+      "model": 477,
+      "other": 639,
+      "recipe": 300,
+      "state": 66,
+      "tag": 60,
+      "texture": 315,
+      "class": 1282,
+      "field": 3681,
+      "method": 9194,
+      "decl": 14157,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "变量卡",
+      "运算符",
+      "逻辑网络",
+      "读取世界",
+      "自动化规则"
+    ],
+    "anchors": [
+      "src/main/java/org/cyclops/integrateddynamics/core/evaluate/OperatorBuilders.java",
+      "src/main/java/org/cyclops/integrateddynamics/item/ItemVariable.java",
+      "src/main/java/org/cyclops/integrateddynamics/part/aspect/Aspects.java",
+      "src/main/java/org/cyclops/integrateddynamics/part/PartTypeAudioReader.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "integrated-dynamics",
+    "project": "integrated-dynamics",
+    "mc": "26.4",
+    "name": "Integrated Dynamics / 集成动力",
+    "repo": "https://github.com/CyclopsMC/IntegratedDynamics",
+    "ref": "heads/master-26.4",
+    "sha": "25ac1806c336008374aa1d99140969f2e322e078",
+    "releases": [
+      {
+        "build": "26.4-1.33.4-2480",
+        "url": "https://modrinth.com/mod/integrated-dynamics/version/Hkqb5nqb",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/CyclopsMC/IntegratedDynamics/tree/master-26#license",
+      "scope_note": "仓库说明代码及图像采用 MIT；本表不默认准许提取任何具体文件。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "logic",
+      "automation",
+      "data-driven",
+      "cross-version"
+    ],
+    "feature": "读取世界状态，用变量卡和运算符表达自动化规则。",
+    "study": "追一张变量卡的类型、求值、失效缓存和错误反馈，区分表达式与执行器。",
+    "addon": {
+      "kind": "extension_discovery",
+      "entry_url": "https://github.com/CyclopsMC/IntegratedDynamics",
+      "hint": "先区分新增方面、运算符和目标机器接口，再按版本验证注册及必需依赖。",
+      "verified_compatibility": false
+    },
+    "sha256": "2a5241e41f1f0d412794972be29a551496a468cc88dc6d5b44254b18af803a3c",
+    "scope": "",
+    "counts": {
+      "animation": 7,
+      "build": 6,
+      "code": 1043,
+      "data": 127,
+      "license": 3,
+      "mixin": 1,
+      "model": 488,
+      "other": 754,
+      "recipe": 304,
+      "state": 66,
+      "tag": 62,
+      "texture": 315,
+      "class": 1378,
+      "field": 3780,
+      "method": 9607,
+      "decl": 14765,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "变量卡",
+      "运算符",
+      "逻辑网络",
+      "读取世界",
+      "自动化规则"
+    ],
+    "anchors": [
+      "src/main/java/org/cyclops/integrateddynamics/core/evaluate/OperatorBuilders.java",
+      "src/main/java/org/cyclops/integrateddynamics/item/ItemVariable.java",
+      "src/main/java/org/cyclops/integrateddynamics/part/aspect/Aspects.java",
+      "src/main/java/org/cyclops/integrateddynamics/part/PartTypeAudioReader.java"
+    ],
+    "baseline": null,
+    "status": "冲突",
+    "warning": "分支声明 26.3，未证实 26.4 构建"
+  },
+  {
+    "id": "pneumaticcraft-repressurized",
+    "project": "pneumaticcraft-repressurized",
+    "mc": "1.21.1",
+    "name": "PneumaticCraft: Repressurized / 气动工艺",
+    "repo": "https://github.com/TeamPneumatic/pnc-repressurized",
+    "ref": "tags/8.2.24",
+    "sha": "74ae220c0a8bc37de8562567bbf2d5653b89110c",
+    "releases": [
+      {
+        "build": "8.2.24",
+        "url": "https://modrinth.com/mod/pneumaticcraft-repressurized/version/C6xCLJPt",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-2.1-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/ncAcdgk7",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-2.1-only"
+    },
+    "tags": [
+      "pressure",
+      "automation",
+      "ai",
+      "multiblock"
+    ],
+    "feature": "气压动力、压力室、装配线和可编程无人机。",
+    "study": "追气压阈值、输入输出与无人机任务队列，找出失压和中途卸载的恢复点。",
+    "addon": null,
+    "sha256": "45823cfdcbe8f3e4ebb132469d65d5aa0b56368bc92d0e059694c485c3fb2f6d",
+    "scope": "",
+    "counts": {
+      "animation": 14,
+      "build": 6,
+      "code": 1534,
+      "data": 226,
+      "license": 2,
+      "mixin": 1,
+      "model": 529,
+      "other": 763,
+      "recipe": 751,
+      "state": 170,
+      "tag": 123,
+      "texture": 533,
+      "class": 2027,
+      "field": 6787,
+      "method": 12495,
+      "decl": 21309,
+      "parse": 0,
+      "assets": 1
+    },
+    "aliases": [
+      "气压",
+      "压力室",
+      "装配线",
+      "无人机",
+      "可编程"
+    ],
+    "anchors": [
+      "src/api/java/me/desht/pneumaticcraft/api/drone/IDrone.java",
+      "src/main/java/me/desht/pneumaticcraft/client/gui/PressureChamberScreen.java",
+      "src/main/java/me/desht/pneumaticcraft/common/block/AssemblyDrillBlock.java",
+      "src/api/java/me/desht/pneumaticcraft/api/drone/IProgWidget.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      10,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "immersive-aircraft",
+    "project": "immersive-aircraft",
+    "mc": "1.21.1",
+    "name": "Immersive Aircraft / 沉浸式飞机",
+    "repo": "https://github.com/Luke100000/ImmersiveAircraft",
+    "ref": "tags/1.7.0+1.21.1",
+    "sha": "7690eb782e8ca3d652a628c8ef74018722f64b0e",
+    "releases": [
+      {
+        "build": "1.7.0+1.21.1",
+        "url": "https://modrinth.com/mod/immersive-aircraft/version/xOnNs6dK",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.7.0+1.21.1",
+        "url": "https://modrinth.com/mod/immersive-aircraft/version/xO17G766",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "GPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/x3HZvrj6",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "GPL-3.0-only"
+    },
+    "tags": [
+      "vehicle",
+      "animation",
+      "network"
+    ],
+    "feature": "可制作和驾驶的双翼机、飞艇等，科技与探索交叉。",
+    "study": "从载具输入追到伺服端运动、乘客同步、镜头及螺旋桨视觉反馈。",
+    "addon": null,
+    "sha256": "5e88e2becb24aceb3ef977cf01784af5dc18f1703b32da7051a89b59fabfb014",
+    "scope": "",
+    "counts": {
+      "build": 12,
+      "code": 199,
+      "data": 19,
+      "license": 1,
+      "mixin": 2,
+      "model": 38,
+      "other": 155,
+      "recipe": 27,
+      "tag": 5,
+      "texture": 51,
+      "class": 230,
+      "field": 658,
+      "method": 1077,
+      "decl": 1965,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "飞艇",
+      "双翼机",
+      "飞行载具",
+      "驾驶"
+    ],
+    "anchors": [
+      "common/src/main/java/immersive_aircraft/AircraftStats.java",
+      "common/src/main/java/immersive_aircraft/entity/AirshipEntity.java",
+      "common/src/main/java/immersive_aircraft/entity/BiplaneEntity.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      4,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "energized-power",
+    "project": "energized-power",
+    "mc": "1.21.1",
+    "name": "Energized Power",
+    "repo": "https://github.com/JDDev0/EnergizedPower",
+    "ref": "tags/3.0.13+1.21.1-fabric",
+    "sha": "513ab170cff201c22f619cc93a5592bb55d50be0",
+    "releases": [
+      {
+        "build": "3.0.13+1.21.1-fabric",
+        "url": "https://modrinth.com/mod/energized-power/version/7pcFrEGn",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "3.0.13+1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/energized-power/version/qO6VzfWF",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/6pku8gW1",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "发电、加工、物流等完整科技链，适合做新版机器实现对照。",
+    "study": "在相同加工需求下对比 Fabric、NeoForge 或 Forge 已发布构建对应的机器接口与表现层。",
+    "addon": null,
+    "sha256": "dec3e114a0ae57290c311f5033260d76e3ab2a3f48c95393bdf167f2d2ed6d58",
+    "scope": "",
+    "counts": {
+      "animation": 6,
+      "build": 6,
+      "code": 766,
+      "data": 467,
+      "license": 1,
+      "mixin": 1,
+      "model": 587,
+      "other": 194,
+      "recipe": 1009,
+      "state": 152,
+      "tag": 117,
+      "texture": 737,
+      "class": 870,
+      "field": 3616,
+      "method": 5613,
+      "decl": 10099,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "发电",
+      "物流",
+      "电力",
+      "加工机器"
+    ],
+    "anchors": [
+      "src/main/java/me/jddev0/ep/block/HeatGeneratorBlock.java",
+      "src/main/java/me/jddev0/ep/util/EnergyUtils.java",
+      "src/main/java/me/jddev0/ep/block/AssemblingMachineBlock.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      163,
+      "minecraftVersionList(\"1.21.1\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "energized-power",
+    "project": "energized-power",
+    "mc": "1.21.1",
+    "name": "Energized Power",
+    "repo": "https://github.com/JDDev0/EnergizedPower",
+    "ref": "tags/3.0.13+1.21.1-neoforge",
+    "sha": "ed3e7650bb5aeca135113b56c979df7fe8039734",
+    "releases": [
+      {
+        "build": "3.0.13+1.21.1-fabric",
+        "url": "https://modrinth.com/mod/energized-power/version/7pcFrEGn",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "3.0.13+1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/energized-power/version/qO6VzfWF",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/6pku8gW1",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "发电、加工、物流等完整科技链，适合做新版机器实现对照。",
+    "study": "在相同加工需求下对比 Fabric、NeoForge 或 Forge 已发布构建对应的机器接口与表现层。",
+    "addon": null,
+    "sha256": "a406ac1e28b7bb991f63986c5bd6e8eec95161087cab9bcb7028ae403d14c1bb",
+    "scope": "",
+    "counts": {
+      "animation": 6,
+      "build": 5,
+      "code": 748,
+      "data": 468,
+      "license": 1,
+      "mixin": 1,
+      "model": 581,
+      "other": 193,
+      "recipe": 1009,
+      "state": 150,
+      "tag": 107,
+      "texture": 737,
+      "class": 838,
+      "field": 3572,
+      "method": 5480,
+      "decl": 9890,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "发电",
+      "物流",
+      "电力",
+      "加工机器"
+    ],
+    "anchors": [
+      "src/main/java/me/jddev0/ep/block/HeatGeneratorBlock.java",
+      "src/main/java/me/jddev0/ep/util/EnergyUtils.java",
+      "src/main/java/me/jddev0/ep/block/AssemblingMachineBlock.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      230,
+      "minecraftVersionList(\"1.21.1\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "energized-power",
+    "project": "energized-power",
+    "mc": "26.4",
+    "name": "Energized Power",
+    "repo": "https://github.com/JDDev0/EnergizedPower",
+    "ref": "tags/3.0.13+26.4.x-fabric",
+    "sha": "411ebd685d3aa0c731a4cfdb07b7bc529aadd415",
+    "releases": [
+      {
+        "build": "3.0.13+26.4.x-fabric",
+        "url": "https://modrinth.com/mod/energized-power/version/SYmOEI74",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "3.0.16+26.4.x-neoforge",
+        "url": "https://modrinth.com/mod/energized-power/version/lJicOByt",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/6pku8gW1",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "发电、加工、物流等完整科技链，适合做新版机器实现对照。",
+    "study": "在相同加工需求下对比 Fabric、NeoForge 或 Forge 已发布构建对应的机器接口与表现层。",
+    "addon": null,
+    "sha256": "752e0e5707757dd0fcb301ed007ac89f9601fdbaa4d88a10d4de625026587e1d",
+    "scope": "",
+    "counts": {
+      "animation": 6,
+      "build": 6,
+      "code": 808,
+      "data": 498,
+      "license": 1,
+      "mixin": 1,
+      "model": 438,
+      "other": 547,
+      "recipe": 1059,
+      "state": 152,
+      "tag": 123,
+      "texture": 760,
+      "class": 905,
+      "field": 3612,
+      "method": 5757,
+      "decl": 10274,
+      "parse": 1,
+      "assets": 0
+    },
+    "aliases": [
+      "发电",
+      "物流",
+      "电力",
+      "加工机器"
+    ],
+    "anchors": [
+      "src/main/java/me/jddev0/ep/block/HeatGeneratorBlock.java",
+      "src/main/java/me/jddev0/ep/util/EnergyUtils.java",
+      "src/main/java/me/jddev0/ep/block/AssemblingMachineBlock.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      181,
+      "minecraftVersionList(\"26.4\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "energized-power",
+    "project": "energized-power",
+    "mc": "26.4",
+    "name": "Energized Power",
+    "repo": "https://github.com/JDDev0/EnergizedPower",
+    "ref": "tags/3.0.16+26.4.x-neoforge",
+    "sha": "9a22f2c4ba9bee21cfd514ef3c6c1400d8c4aa12",
+    "releases": [
+      {
+        "build": "3.0.13+26.4.x-fabric",
+        "url": "https://modrinth.com/mod/energized-power/version/SYmOEI74",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "3.0.16+26.4.x-neoforge",
+        "url": "https://modrinth.com/mod/energized-power/version/lJicOByt",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/6pku8gW1",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "energy",
+      "machine",
+      "cross-version"
+    ],
+    "feature": "发电、加工、物流等完整科技链，适合做新版机器实现对照。",
+    "study": "在相同加工需求下对比 Fabric、NeoForge 或 Forge 已发布构建对应的机器接口与表现层。",
+    "addon": null,
+    "sha256": "ad9089e704753ff44d7ff9224146ba9efe65668596a804517e6f47bb78adb8cc",
+    "scope": "",
+    "counts": {
+      "animation": 6,
+      "build": 5,
+      "code": 808,
+      "data": 499,
+      "license": 1,
+      "mixin": 1,
+      "model": 438,
+      "other": 543,
+      "recipe": 1059,
+      "state": 152,
+      "tag": 113,
+      "texture": 760,
+      "class": 894,
+      "field": 3729,
+      "method": 5706,
+      "decl": 10329,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "发电",
+      "物流",
+      "电力",
+      "加工机器"
+    ],
+    "anchors": [
+      "src/main/java/me/jddev0/ep/block/HeatGeneratorBlock.java",
+      "src/main/java/me/jddev0/ep/util/EnergyUtils.java",
+      "src/main/java/me/jddev0/ep/block/AssemblingMachineBlock.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      254,
+      "minecraftVersionList(\"26.4\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "additional-enchanted-miner",
+    "project": "additional-enchanted-miner",
+    "mc": "1.21.1",
+    "name": "Additional Enchanted Miner / QuarryPlus",
+    "repo": "https://github.com/Kotori316/QuarryPlus",
+    "ref": "tags/v21.1.171",
+    "sha": "5bd754d770e026e6863a45cbf9acbfa1cd26735f",
+    "releases": [
+      {
+        "build": "21.1.171",
+        "url": "https://modrinth.com/mod/additional-enchanted-miner/version/iEClp0pE",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "21.1.171",
+        "url": "https://modrinth.com/mod/additional-enchanted-miner/version/zRsb7rIH",
+        "channel": "release",
+        "loaders": [
+          "forge"
+        ]
+      },
+      {
+        "build": "21.1.171",
+        "url": "https://modrinth.com/mod/additional-enchanted-miner/version/MbZ6fFih",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/jhxX1zVW",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "machine",
+      "automation",
+      "cross-version"
+    ],
+    "feature": "采石场、泵和可附魔采矿设备，把挖掘做成自动化任务。",
+    "study": "追矿区标定、工作进度、产物路由与存档恢复。",
+    "addon": null,
+    "sha256": "79390836304f3d312a18e9bc992177cfb7fb6ab85e7db8117f88c60a0d6e3f1d",
+    "scope": "",
+    "counts": {
+      "build": 25,
+      "code": 309,
+      "data": 12,
+      "license": 1,
+      "mixin": 3,
+      "model": 65,
+      "other": 50,
+      "recipe": 138,
+      "state": 18,
+      "tag": 5,
+      "texture": 130,
+      "class": 441,
+      "field": 897,
+      "method": 2132,
+      "decl": 3470,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "采石场",
+      "自动采矿",
+      "自动挖掘",
+      "抽水泵"
+    ],
+    "anchors": [
+      "common/src/main/java/com/yogpc/qp/QuarryPlus.java",
+      "common/src/main/java/com/yogpc/qp/machine/advpump/AdvPumpItem.java",
+      "common/src/main/java/com/yogpc/qp/machine/EnchantmentCache.java"
+    ],
+    "baseline": [
+      "gradle/libs.versions.toml",
+      2,
+      "minecraft = \"1.21.1\""
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "additional-enchanted-miner",
+    "project": "additional-enchanted-miner",
+    "mc": "26.4",
+    "name": "Additional Enchanted Miner / QuarryPlus",
+    "repo": "https://github.com/Kotori316/QuarryPlus",
+    "ref": "tags/v26.40.177",
+    "sha": "3e335893c25fbbe7341a93672a9e208cee1460d4",
+    "releases": [
+      {
+        "build": "26.40.177",
+        "url": "https://modrinth.com/mod/additional-enchanted-miner/version/RXTBaGPN",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "26.40.177",
+        "url": "https://modrinth.com/mod/additional-enchanted-miner/version/jCXNVM7i",
+        "channel": "release",
+        "loaders": [
+          "forge"
+        ]
+      },
+      {
+        "build": "26.40.177",
+        "url": "https://modrinth.com/mod/additional-enchanted-miner/version/wDkOHAnw",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/jhxX1zVW",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "machine",
+      "automation",
+      "cross-version"
+    ],
+    "feature": "采石场、泵和可附魔采矿设备，把挖掘做成自动化任务。",
+    "study": "追矿区标定、工作进度、产物路由与存档恢复。",
+    "addon": null,
+    "sha256": "5b79e30f5d115c8620d2091fcbdae6d3befcab8d315007df80ad6b5b230562f8",
+    "scope": "",
+    "counts": {
+      "build": 28,
+      "code": 329,
+      "data": 236,
+      "license": 1,
+      "mixin": 3,
+      "model": 52,
+      "other": 65,
+      "recipe": 138,
+      "state": 18,
+      "tag": 5,
+      "texture": 130,
+      "class": 467,
+      "field": 967,
+      "method": 2243,
+      "decl": 3677,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "采石场",
+      "自动采矿",
+      "自动挖掘",
+      "抽水泵"
+    ],
+    "anchors": [
+      "common/src/main/java/com/yogpc/qp/QuarryPlus.java",
+      "common/src/main/java/com/yogpc/qp/machine/advpump/AdvPumpItem.java",
+      "common/src/main/java/com/yogpc/qp/machine/EnchantmentCache.java"
+    ],
+    "baseline": [
+      "gradle/libs.versions.toml",
+      2,
+      "minecraft = \"26.4\""
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "spectrum",
+    "project": "spectrum",
+    "mc": "1.21.1",
+    "name": "Spectrum / 频谱世界",
+    "repo": "https://github.com/DaFuqs/Spectrum",
+    "ref": "heads/1.21.1-fabric",
+    "sha": "290af943e1b9de520fd58b44e39c9c4af4859062",
+    "releases": [
+      {
+        "build": "1.10.6-1.21.1-fabric",
+        "url": "https://modrinth.com/mod/spectrum/version/7Wrr9tm5",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.13.1-1.21.1-neo",
+        "url": "https://modrinth.com/mod/spectrum/version/SFAcr6AP",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/3rc31Hgo",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "progression",
+      "recipe",
+      "visuals"
+    ],
+    "feature": "用颜色、探索和发现推进制作，部分配方由玩家进度解锁。",
+    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，而非照搬内容。",
+    "addon": null,
+    "sha256": "b621859c1b3a10fd89c4a39c4f91ceec3547ed65d4f57d9b1be00152a69c8de0",
+    "scope": "",
+    "counts": {
+      "animation": 200,
+      "build": 11,
+      "code": 1770,
+      "data": 3278,
+      "license": 1,
+      "mixin": 6,
+      "model": 3617,
+      "other": 661,
+      "recipe": 2857,
+      "state": 1303,
+      "tag": 911,
+      "texture": 2978,
+      "class": 1844,
+      "field": 7783,
+      "method": 9674,
+      "decl": 19301,
+      "parse": 0,
+      "assets": 12
+    },
+    "aliases": [
+      "颜色合成",
+      "色彩",
+      "进度解锁",
+      "隐藏配方",
+      "发现配方"
+    ],
+    "anchors": [
+      "src/main/java/de/dafuqs/spectrum/api/color/ItemColors.java",
+      "src/main/java/de/dafuqs/spectrum/items/PigmentItem.java",
+      "src/main/java/de/dafuqs/spectrum/api/block/PedestalVariant.java",
+      "src/main/java/de/dafuqs/spectrum/registries/SpectrumAdvancements.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      6,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "spectrum",
+    "project": "spectrum",
+    "mc": "1.21.1",
+    "name": "Spectrum / 频谱世界",
+    "repo": "https://github.com/DaFuqs/Spectrum",
+    "ref": "heads/1.21.1-neoforge",
+    "sha": "2122827f27ced60788365e9c43ed9acef39e0f88",
+    "releases": [
+      {
+        "build": "1.10.6-1.21.1-fabric",
+        "url": "https://modrinth.com/mod/spectrum/version/7Wrr9tm5",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.13.1-1.21.1-neo",
+        "url": "https://modrinth.com/mod/spectrum/version/SFAcr6AP",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/3rc31Hgo",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "progression",
+      "recipe",
+      "visuals"
+    ],
+    "feature": "用颜色、探索和发现推进制作，部分配方由玩家进度解锁。",
+    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，而非照搬内容。",
+    "addon": null,
+    "sha256": "2c4806607e787b67b1f43d166b9a7f4ad62ad16b02494c6cc9a23a82b8344cb3",
+    "scope": "",
+    "counts": {
+      "animation": 210,
+      "build": 9,
+      "code": 1757,
+      "data": 3850,
+      "license": 1,
+      "mixin": 6,
+      "model": 4813,
+      "other": 633,
+      "recipe": 2929,
+      "state": 1570,
+      "tag": 971,
+      "texture": 3553,
+      "class": 1856,
+      "field": 8456,
+      "method": 9733,
+      "decl": 20045,
+      "parse": 0,
+      "assets": 16
+    },
+    "aliases": [
+      "颜色合成",
+      "色彩",
+      "进度解锁",
+      "隐藏配方",
+      "发现配方"
+    ],
+    "anchors": [
+      "src/main/java/de/dafuqs/spectrum/api/ink/color/InkColor.java",
+      "src/main/java/de/dafuqs/spectrum/items/PigmentItem.java",
+      "src/main/java/de/dafuqs/spectrum/api/block/PedestalVariant.java",
+      "src/main/java/de/dafuqs/spectrum/progression/AdvancementSyncer.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      9,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "malum",
+    "project": "malum",
+    "mc": "1.21.1",
+    "name": "Malum / 灵灾",
+    "repo": "https://github.com/SammySemicolon/Malum-Mod",
+    "ref": "heads/1.21.1",
+    "sha": "1b42436afa375ef073bcf828d3f740854f53d7bb",
+    "releases": [
+      {
+        "build": "1.8.2",
+        "url": "https://modrinth.com/mod/malum/version/BIbVs1fo",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-or-later",
+      "evidence_url": "https://api.modrinth.com/v2/project/jgzwYsAN",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-or-later"
+    },
+    "tags": [
+      "soul",
+      "ritual",
+      "particles"
+    ],
+    "feature": "灵魂材料、仪式、饰品和粒子表现构成黑暗魔法进度。",
+    "study": "从一次灵魂收集追到客户端显示，区分共享状态、粒子跟随和特效结束条件。",
+    "addon": null,
+    "sha256": "ec8ce229634643dc4207a160459088feefaa999c64a84485fe83cdf2631baa3b",
+    "scope": "",
+    "counts": {
+      "animation": 23,
+      "build": 6,
+      "code": 1210,
+      "data": 1479,
+      "mixin": 1,
+      "model": 1898,
+      "other": 1154,
+      "recipe": 1886,
+      "state": 474,
+      "tag": 334,
+      "texture": 1774,
+      "class": 1321,
+      "field": 3947,
+      "method": 6444,
+      "decl": 11712,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "灵魂",
+      "仪式",
+      "饰品",
+      "魔法粒子"
+    ],
+    "anchors": [
+      "src/main/java/com/sammy/malum/core/systems/spirit/SpiritLike.java",
+      "src/main/java/com/sammy/malum/common/effect/weapon/vindictive_brand/UnsealingRitualEffect.java",
+      "src/main/java/com/sammy/malum/registry/common/MalumParticles.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      8,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "occultism",
+    "project": "occultism",
+    "mc": "1.21.1",
+    "name": "Occultism / 神秘学",
+    "repo": "https://github.com/klikli-dev/occultism",
+    "ref": "heads/version/1.21.1",
+    "sha": "ed24ee03c4d812411411e48a6b20fa2ba21b6a5e",
+    "releases": [
+      {
+        "build": "1.21.1-neoforge-1.228.0",
+        "url": "https://modrinth.com/mod/occultism/version/fIdAPPpW",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/klikli-dev/occultism#licensing",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "ritual",
+      "automation",
+      "ai"
+    ],
+    "feature": "通过仪式召唤灵体，让灵体承担搬运、采矿等自动化工作。",
+    "study": "查仪式匹配、召唤结果、灵体任务和主人权限如何解耦；重点比较卸载与重启。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/klikli-dev/occultism",
+      "hint": "新增仪式先定位配方和标签；需要新灵体行为时再检查扩展点、所有权和同步。",
+      "verified_compatibility": false
+    },
+    "sha256": "477e9aed129e3fe78f16148ccf0fdcf148975614b8ccc5a74ab855fbc54323d8",
+    "scope": "",
+    "counts": {
+      "animation": 46,
+      "build": 5,
+      "code": 761,
+      "data": 682,
+      "license": 1,
+      "model": 855,
+      "other": 48,
+      "recipe": 1861,
+      "state": 164,
+      "tag": 356,
+      "texture": 447,
+      "class": 905,
+      "field": 3689,
+      "method": 5658,
+      "decl": 10252,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "仪式",
+      "召唤",
+      "灵体",
+      "自动搬运",
+      "自动采矿"
+    ],
+    "anchors": [
+      "src/main/java/com/klikli_dev/occultism/common/ritual/Ritual.java",
+      "src/main/java/com/klikli_dev/occultism/common/ritual/SummonRitual.java",
+      "src/main/java/com/klikli_dev/occultism/crafting/recipe/MinerRecipe.java",
+      "src/main/java/com/klikli_dev/occultism/common/entity/job/TransportItemsJob.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      11,
+      "parchment_minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "vampirism",
+    "project": "vampirism",
+    "mc": "1.21.1",
+    "name": "Vampirism / 吸血鬼生存",
+    "repo": "https://github.com/TeamLapen/Vampirism",
+    "ref": "heads/version/1.21/latest",
+    "sha": "8ebbdd62ad8d8e71c917b9c3e8b4a9bdf7445947",
+    "releases": [
+      {
+        "build": "1.21-1.10.13",
+        "url": "https://modrinth.com/mod/vampirism/version/8KCSZKt6",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/jVZ0F1wn",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "progression",
+      "faction",
+      "transformation"
+    ],
+    "feature": "吸血鬼与猎人分支、技能和生存条件改变日常玩法。",
+    "study": "比较玩家阵营数据、升级解锁和多人服状态同步，审视死亡与转换的处理。",
+    "addon": null,
+    "sha256": "e8ab572f8daed9792c864ca77d43ae28a8e3c637de335948035e4b7197612857",
+    "scope": "",
+    "counts": {
+      "animation": 21,
+      "build": 12,
+      "code": 1094,
+      "data": 667,
+      "license": 5,
+      "mixin": 1,
+      "model": 822,
+      "other": 123,
+      "recipe": 576,
+      "state": 188,
+      "tag": 195,
+      "texture": 693,
+      "class": 1412,
+      "field": 5068,
+      "method": 7819,
+      "decl": 14299,
+      "parse": 13,
+      "assets": 2
+    },
+    "aliases": [
+      "吸血鬼",
+      "猎人",
+      "阵营",
+      "技能树"
+    ],
+    "anchors": [
+      "src/main/java/de/teamlapen/vampirism/util/VampireVillage.java",
+      "src/main/java/de/teamlapen/vampirism/util/HunterVillage.java",
+      "src/main/java/de/teamlapen/vampirism/util/FactionCodec.java",
+      "src/main/java/de/teamlapen/vampirism/core/ModSkills.java"
+    ],
+    "baseline": [
+      "gradle/deploy.gradle",
+      101,
+      "minecraftVersionList(\"1.21.1, 1.21\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "bending",
+    "project": "bending",
+    "mc": "1.21.1",
+    "name": "Bending",
+    "repo": "https://github.com/PrimordialMoros/Bending",
+    "ref": "tags/v3.10.1",
+    "sha": "37b3659288861b06871efbdfb023eab0e3f6546a",
+    "releases": [
+      {
+        "build": "3.10.1",
+        "url": "https://modrinth.com/mod/bending/version/RD3NjdZR",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "AGPL-3.0-or-later",
+      "evidence_url": "https://github.com/PrimordialMoros/Bending/blob/master/LICENSE",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "AGPL-3.0-or-later"
+    },
+    "tags": [
+      "spell",
+      "particles",
+      "input",
+      "entity"
+    ],
+    "feature": "元素操控动作和组合，把环境、输入与投射体变成施法条件。",
+    "study": "用一个能力追踪输入、目标校验、执行和粒子表现；确认选中的是模组构建而不是插件。",
+    "addon": null,
+    "sha256": "e2cd7cc507fb4785bfad0170cec6212df84dca6136688d96ca106682cc67d7ba",
+    "scope": "",
+    "counts": {
+      "build": 20,
+      "code": 673,
+      "license": 1,
+      "mixin": 2,
+      "other": 17,
+      "texture": 1,
+      "class": 902,
+      "field": 7161,
+      "method": 4543,
+      "decl": 12606,
+      "parse": 4,
+      "assets": 0
+    },
+    "aliases": [
+      "元素操控",
+      "组合施法",
+      "元素技能",
+      "施法条件"
+    ],
+    "anchors": [
+      "api/src/main/java/me/moros/bending/api/ability/Ability.java",
+      "build-logic/src/main/kotlin/BendingPlatformExtension.kt"
+    ],
+    "baseline": [
+      "gradle/libs.versions.toml",
+      14,
+      "minecraft = \"1.21.1\""
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "frostiful",
+    "project": "frostiful",
+    "mc": "1.21.1",
+    "name": "Frostiful",
+    "repo": "https://github.com/TheDeathlyCow/frostiful",
+    "ref": "tags/2.4.0+1.21.1",
+    "sha": "c1f857d9d95a8c1db69f7ffc8aca6a917eddefaa",
+    "releases": [
+      {
+        "build": "2.4.0+1.21.1",
+        "url": "https://modrinth.com/mod/frostiful/version/vN7Ms0sO",
+        "channel": "release",
+        "loaders": [
+          "fabric",
+          "quilt"
+        ]
+      },
+      {
+        "build": "2.4.0+1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/frostiful/version/10gclCNi",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/Ae6qoBj3",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "survival",
+      "temperature",
+      "status",
+      "visuals"
+    ],
+    "feature": "低温生存、环境温度与冰雪主题装备和生物相互作用。",
+    "study": "从环境温度采样到角色状态，再追踪冻结提示；区分核心规则和客户端冷感表达。",
+    "addon": null,
+    "sha256": "8b4fbfb943b5e081de6aad3545280729540a828da78c4f452a6ce17e96a37efd",
+    "scope": "",
+    "counts": {
+      "build": 6,
+      "code": 233,
+      "data": 197,
+      "license": 1,
+      "mixin": 2,
+      "model": 247,
+      "other": 97,
+      "recipe": 113,
+      "state": 25,
+      "tag": 120,
+      "texture": 138,
+      "class": 246,
+      "field": 652,
+      "method": 1007,
+      "decl": 1905,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "低温",
+      "体温",
+      "寒冷",
+      "冻结",
+      "冰雪"
+    ],
+    "anchors": [
+      "src/main/java/com/github/thedeathlycow/frostiful/Frostiful.java",
+      "src/main/java/com/github/thedeathlycow/frostiful/survival/ActiveTemperatureEffects.java",
+      "src/main/java/com/github/thedeathlycow/frostiful/entity/FreezingWindEntity.java",
+      "src/main/java/com/github/thedeathlycow/frostiful/block/transformer/FreezeTorchTransformer.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      255,
+      "minecraftVersions.addAll(\"1.21.1\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "frostiful",
+    "project": "frostiful",
+    "mc": "1.21.1",
+    "name": "Frostiful",
+    "repo": "https://github.com/TheDeathlyCow/frostiful",
+    "ref": "tags/2.4.0+1.21.1-neoforge",
+    "sha": "bba89c9ef66c2fcdcd1de9948937d24342586547",
+    "releases": [
+      {
+        "build": "2.4.0+1.21.1",
+        "url": "https://modrinth.com/mod/frostiful/version/vN7Ms0sO",
+        "channel": "release",
+        "loaders": [
+          "fabric",
+          "quilt"
+        ]
+      },
+      {
+        "build": "2.4.0+1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/frostiful/version/10gclCNi",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/Ae6qoBj3",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "survival",
+      "temperature",
+      "status",
+      "visuals"
+    ],
+    "feature": "低温生存、环境温度与冰雪主题装备和生物相互作用。",
+    "study": "从环境温度采样到角色状态，再追踪冻结提示；区分核心规则和客户端冷感表达。",
+    "addon": null,
+    "sha256": "8446e3c990f339b6e8fb78b53812daef73004a2ce92561f6de59f693a5104ee1",
+    "scope": "",
+    "counts": {
+      "build": 6,
+      "code": 233,
+      "data": 198,
+      "license": 1,
+      "mixin": 2,
+      "model": 247,
+      "other": 98,
+      "recipe": 113,
+      "state": 25,
+      "tag": 120,
+      "texture": 138,
+      "class": 249,
+      "field": 656,
+      "method": 1014,
+      "decl": 1919,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "低温",
+      "体温",
+      "寒冷",
+      "冻结",
+      "冰雪"
+    ],
+    "anchors": [
+      "src/main/java/com/github/thedeathlycow/frostiful/Frostiful.java",
+      "src/main/java/com/github/thedeathlycow/frostiful/survival/ActiveTemperatureEffects.java",
+      "src/main/java/com/github/thedeathlycow/frostiful/entity/FreezingWindEntity.java",
+      "src/main/java/com/github/thedeathlycow/frostiful/block/transformer/FreezeTorchTransformer.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      262,
+      "minecraftVersions.addAll(\"1.21.1\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "theurgy",
+    "project": "theurgy",
+    "mc": "1.21.1",
+    "name": "Theurgy",
+    "repo": "https://github.com/klikli-dev/theurgy",
+    "ref": "heads/version/1.21.1",
+    "sha": "f41c065934bd2b0340cb7d9d678bfccbcf978535",
+    "releases": [
+      {
+        "build": "1.21.1-neoforge-1.80.1",
+        "url": "https://modrinth.com/mod/theurgy/version/mb96yKO6",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/klikli-dev/theurgy#licensing",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "alchemy",
+      "automation",
+      "data-driven"
+    ],
+    "feature": "炼金转换、分解与重新组合，仪器可以串成自动化工序。",
+    "study": "比较转换配方、物料路由和失败条件如何让炼金系统既可预测又可扩展。",
+    "addon": null,
+    "sha256": "5a861b6ce0e880c0c55dc8f98b33dd906acbdf494006a97f441c12d62b55fbde",
+    "scope": "",
+    "counts": {
+      "animation": 13,
+      "build": 7,
+      "code": 511,
+      "data": 136,
+      "model": 516,
+      "other": 36,
+      "recipe": 1777,
+      "state": 25,
+      "tag": 99,
+      "texture": 205,
+      "class": 606,
+      "field": 2201,
+      "method": 3724,
+      "decl": 6531,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "炼金",
+      "分解",
+      "重组",
+      "炼金转换"
+    ],
+    "anchors": [
+      "src/main/java/com/klikli_dev/theurgy/content/item/salt/AlchemicalSaltItem.java",
+      "src/main/java/com/klikli_dev/theurgy/content/apparatus/distiller/DistillerBlock.java",
+      "src/main/java/com/klikli_dev/theurgy/content/recipe/LiquefactionRecipe.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      11,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "toil-and-trouble",
+    "project": "toil-and-trouble",
+    "mc": "1.21.1",
+    "name": "Toil and Trouble",
+    "repo": "https://github.com/cassiancc/Toil-and-Trouble",
+    "ref": "heads/1.21.1",
+    "sha": "03b3e7ed731b6808f9917af83f249fe835a5a267",
+    "releases": [
+      {
+        "build": "1.6.3+1.21.1-fabric",
+        "url": "https://modrinth.com/mod/toil-and-trouble/version/IXR7CObG",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.4.3+1.21.1",
+        "url": "https://modrinth.com/mod/toil-and-trouble/version/lbOVrNjy",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/cassiancc/Toil-and-Trouble#license",
+      "scope_note": "仓库声明 MIT，沿用其内容须保留署名及许可证。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "alchemy",
+      "recipe",
+      "data-driven",
+      "cross-version"
+    ],
+    "feature": "让炼药锅直接酿药、浸药箭，也可抛入材料实现自动化；规模小，适合读完整流程。",
+    "study": "追炼药锅自定义配方、原版酿造后备规则、交互与状态保存，核对附属是否只需要数据包。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/cassiancc/Toil-and-Trouble#features",
+      "hint": "新增炼药锅工艺优先用数据配方，核对锅的专用配方与原版酿造后备规则。",
+      "verified_compatibility": false
+    },
+    "sha256": "497eac000656033f7ccb12293d18339d50f71fb93567b83f40402c157f0c2ad4",
+    "scope": "",
+    "counts": {
+      "animation": 2,
+      "build": 10,
+      "code": 41,
+      "data": 1,
+      "license": 1,
+      "mixin": 1,
+      "model": 25,
+      "other": 22,
+      "recipe": 61,
+      "state": 1,
+      "tag": 9,
+      "texture": 12,
+      "class": 40,
+      "field": 117,
+      "method": 213,
+      "decl": 370,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "炼药锅",
+      "酿造",
+      "药箭",
+      "投料",
+      "酿药"
+    ],
+    "anchors": [
+      "src/main/java/cc/cassian/cauldrons/CauldronMod.java",
+      "src/main/java/cc/cassian/cauldrons/recipe/BrewingRecipe.java"
+    ],
+    "baseline": [
+      "settings.gradle.kts",
+      25,
+      "match(\"1.21.1\", \"fabric\", \"neoforge\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "toil-and-trouble",
+    "project": "toil-and-trouble",
+    "mc": "1.21.1",
+    "name": "Toil and Trouble",
+    "repo": "https://github.com/cassiancc/Toil-and-Trouble",
+    "ref": "tags/v1.4.3",
+    "sha": "208c9b7fb6fff92ccf79592a3b07fc80c7fbfea0",
+    "releases": [
+      {
+        "build": "1.6.3+1.21.1-fabric",
+        "url": "https://modrinth.com/mod/toil-and-trouble/version/IXR7CObG",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.4.3+1.21.1",
+        "url": "https://modrinth.com/mod/toil-and-trouble/version/lbOVrNjy",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/cassiancc/Toil-and-Trouble#license",
+      "scope_note": "仓库声明 MIT，沿用其内容须保留署名及许可证。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "alchemy",
+      "recipe",
+      "data-driven",
+      "cross-version"
+    ],
+    "feature": "让炼药锅直接酿药、浸药箭，也可抛入材料实现自动化；规模小，适合读完整流程。",
+    "study": "追炼药锅自定义配方、原版酿造后备规则、交互与状态保存，核对附属是否只需要数据包。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/cassiancc/Toil-and-Trouble#features",
+      "hint": "新增炼药锅工艺优先用数据配方，核对锅的专用配方与原版酿造后备规则。",
+      "verified_compatibility": false
+    },
+    "sha256": "54ef13689595b6921dfe2a12d424835e1a4440e5755267f1069b78a7bc0683b9",
+    "scope": "",
+    "counts": {
+      "animation": 1,
+      "build": 14,
+      "code": 43,
+      "data": 1,
+      "license": 1,
+      "mixin": 1,
+      "model": 17,
+      "other": 20,
+      "recipe": 53,
+      "state": 1,
+      "tag": 7,
+      "texture": 10,
+      "class": 42,
+      "field": 102,
+      "method": 223,
+      "decl": 367,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "炼药锅",
+      "酿造",
+      "药箭",
+      "投料",
+      "酿药"
+    ],
+    "anchors": [
+      "src/main/java/cc/cassian/cauldrons/CauldronMod.java",
+      "src/main/java/cc/cassian/cauldrons/recipe/BrewingRecipe.java"
+    ],
+    "baseline": [
+      "settings.gradle.kts",
+      24,
+      "match(\"1.21.1\", \"fabric\", \"neoforge\")"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "toil-and-trouble",
+    "project": "toil-and-trouble",
+    "mc": "26.4",
+    "name": "Toil and Trouble",
+    "repo": "https://github.com/cassiancc/Toil-and-Trouble",
+    "ref": "heads/26.1",
+    "sha": "bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe",
+    "releases": [
+      {
+        "build": "1.6.4+26.4-rc-1-fabric",
+        "url": "https://modrinth.com/mod/toil-and-trouble/version/iF5PX847",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/cassiancc/Toil-and-Trouble#license",
+      "scope_note": "仓库声明 MIT，沿用其内容须保留署名及许可证。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "alchemy",
+      "recipe",
+      "data-driven",
+      "cross-version"
+    ],
+    "feature": "让炼药锅直接酿药、浸药箭，也可抛入材料实现自动化；规模小，适合读完整流程。",
+    "study": "追炼药锅自定义配方、原版酿造后备规则、交互与状态保存，核对附属是否只需要数据包。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/cassiancc/Toil-and-Trouble#features",
+      "hint": "新增炼药锅工艺优先用数据配方，核对锅的专用配方与原版酿造后备规则。",
+      "verified_compatibility": false
+    },
+    "sha256": "d92fedbb39c4f396534de57a31d084cb541cc08e15dab41c51518485d1fcbc1f",
+    "scope": "",
+    "counts": {
+      "animation": 2,
+      "build": 12,
+      "code": 48,
+      "data": 1,
+      "license": 1,
+      "mixin": 1,
+      "model": 25,
+      "other": 22,
+      "recipe": 61,
+      "state": 1,
+      "tag": 9,
+      "texture": 12,
+      "class": 44,
+      "field": 121,
+      "method": 236,
+      "decl": 401,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "炼药锅",
+      "酿造",
+      "药箭",
+      "投料",
+      "酿药"
+    ],
+    "anchors": [
+      "src/main/java/cc/cassian/cauldrons/CauldronMod.java",
+      "src/main/java/cc/cassian/cauldrons/recipe/BrewingRecipe.java"
+    ],
+    "baseline": null,
+    "status": "冲突",
+    "warning": "构建矩阵仅找到至 26.3；26.4 发行记录为 RC 标记"
+  },
+  {
+    "id": "twilight-forest",
+    "project": "twilight-forest",
+    "mc": "1.21.1",
+    "name": "The Twilight Forest / 暮色森林",
+    "repo": "https://github.com/TeamTwilight/twilightforest",
+    "ref": "heads/1.21.1",
+    "sha": "98924520632df2033ba7682b8f0d833bd47283d1",
+    "releases": [
+      {
+        "build": "4.8.3260",
+        "url": "https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest/files/7371728",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-2.1-or-later",
+      "evidence_url": "https://github.com/TeamTwilight/twilightforest#licensing",
+      "scope_note": "仅仓库明列的 Java 目录适用 LGPL；其他内容不视为开源。"
+    },
+    "tags": [
+      "boss",
+      "dimension",
+      "progression",
+      "worldgen"
+    ],
+    "feature": "带阶段门槛的维度探险、地牢和 Boss 链。",
+    "study": "对照成就、区域限制和结构探索，记录失败预警如何给玩家下一步线索。",
+    "addon": null,
+    "sha256": "ef5e86c71521653b85fbee45488f7b9473391cdd8a880f73f35ab32555361082",
+    "scope": "",
+    "counts": {
+      "animation": 45,
+      "build": 7,
+      "code": 1619,
+      "data": 1716,
+      "license": 1,
+      "model": 3107,
+      "other": 519,
+      "recipe": 1053,
+      "state": 523,
+      "tag": 393,
+      "texture": 1153,
+      "class": 1708,
+      "field": 7115,
+      "method": 9875,
+      "decl": 18698,
+      "parse": 1,
+      "assets": 0
+    },
+    "aliases": [
+      "阶段门槛",
+      "维度进度",
+      "地牢",
+      "首领",
+      "迷宫"
+    ],
+    "anchors": [
+      "src/main/java/twilightforest/events/ProgressionEvents.java",
+      "src/main/java/twilightforest/util/landmarks/LandmarkUtil.java",
+      "src/main/java/twilightforest/item/MazeMapItem.java",
+      "src/main/java/twilightforest/enums/BossVariant.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      6,
+      "neoForge.parchment.minecraftVersion=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "aether",
+    "project": "aether",
+    "mc": "1.21.1",
+    "name": "The Aether / 天境",
+    "repo": "https://github.com/The-Aether-Team/The-Aether",
+    "ref": "heads/1.21.1-develop-fabric",
+    "sha": "0febf5a1e95c880372e1101f9fad28f0c185e898",
+    "releases": [
+      {
+        "build": "1.21.1-1.5.11-fabric",
+        "url": "https://modrinth.com/mod/aether/version/NSqdh1i9",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.21.1-1.5.10-neoforge",
+        "url": "https://modrinth.com/mod/aether/version/K5X5qMwG",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0",
+      "evidence_url": "https://github.com/The-Aether-Team/The-Aether#scroll-license-information",
+      "scope_note": "仅纳入开源代码；资源另有许可。",
+      "listing_label": "LicenseRef-Custom"
+    },
+    "tags": [
+      "boss",
+      "dimension",
+      "worldgen",
+      "progression"
+    ],
+    "feature": "空岛维度、专属材料、地牢与 Boss，探索节奏与主世界不同。",
+    "study": "挑一座地牢查结构触发、门槛、战斗和战利品；检查代码与资源许可证范围。",
+    "addon": null,
+    "sha256": "486c70e998f8f266f4d00722fb6514ae5791dc9b446519c74abda96f1e15afa8",
+    "scope": "",
+    "counts": {
+      "animation": 11,
+      "build": 6,
+      "code": 826,
+      "data": 397,
+      "license": 2,
+      "mixin": 1,
+      "model": 819,
+      "other": 273,
+      "recipe": 718,
+      "state": 131,
+      "tag": 341,
+      "texture": 965,
+      "class": 930,
+      "field": 2754,
+      "method": 4177,
+      "decl": 7861,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "空岛",
+      "天空维度",
+      "地牢",
+      "首领"
+    ],
+    "anchors": [
+      "src/main/java/com/aetherteam/aether/item/components/DungeonKind.java",
+      "src/main/java/com/aetherteam/aether/world/feature/CrystalIslandFeature.java",
+      "src/main/java/com/aetherteam/aether/block/portal/AetherPortalBlock.java",
+      "src/main/java/com/aetherteam/aether/entity/AetherBossMob.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      21,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "aether",
+    "project": "aether",
+    "mc": "1.21.1",
+    "name": "The Aether / 天境",
+    "repo": "https://github.com/The-Aether-Team/The-Aether",
+    "ref": "tags/1.21.1-1.5.10-neoforge",
+    "sha": "04875348b64822eb5c5dcd344cbc9dddfb39e06f",
+    "releases": [
+      {
+        "build": "1.21.1-1.5.11-fabric",
+        "url": "https://modrinth.com/mod/aether/version/NSqdh1i9",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.21.1-1.5.10-neoforge",
+        "url": "https://modrinth.com/mod/aether/version/K5X5qMwG",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0",
+      "evidence_url": "https://github.com/The-Aether-Team/The-Aether#scroll-license-information",
+      "scope_note": "仅纳入开源代码；资源另有许可。",
+      "listing_label": "LicenseRef-Custom"
+    },
+    "tags": [
+      "boss",
+      "dimension",
+      "worldgen",
+      "progression"
+    ],
+    "feature": "空岛维度、专属材料、地牢与 Boss，探索节奏与主世界不同。",
+    "study": "挑一座地牢查结构触发、门槛、战斗和战利品；检查代码与资源许可证范围。",
+    "addon": null,
+    "sha256": "f4e044ce0d5a37284d221748cc1ee78a713b849df5662c78617e8a7965b80112",
+    "scope": "",
+    "counts": {
+      "animation": 11,
+      "build": 6,
+      "code": 797,
+      "data": 397,
+      "license": 2,
+      "mixin": 1,
+      "model": 819,
+      "other": 271,
+      "recipe": 686,
+      "state": 131,
+      "tag": 335,
+      "texture": 965,
+      "class": 911,
+      "field": 2719,
+      "method": 4252,
+      "decl": 7882,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "空岛",
+      "天空维度",
+      "地牢",
+      "首领"
+    ],
+    "anchors": [
+      "src/main/java/com/aetherteam/aether/item/components/DungeonKind.java",
+      "src/main/java/com/aetherteam/aether/world/feature/CrystalIslandFeature.java",
+      "src/main/java/com/aetherteam/aether/block/portal/AetherPortalBlock.java",
+      "src/main/java/com/aetherteam/aether/entity/AetherBossMob.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      21,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "cobblemon",
+    "project": "cobblemon",
+    "mc": "1.21.1",
+    "name": "Cobblemon / 方块宝可梦",
+    "repo": "https://gitlab.com/cable-mc/cobblemon",
+    "ref": "tags/1.8.4",
+    "sha": "b79dbcca802e10fb7eda89c568a874f7891a2d28",
+    "releases": [
+      {
+        "build": "1.8.4F",
+        "url": "https://modrinth.com/mod/cobblemon/version/PdOzYHKU",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.8.4NF",
+        "url": "https://modrinth.com/mod/cobblemon/version/xsVHrAsY",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MPL-2.0",
+      "evidence_url": "https://gitlab.com/cable-mc/cobblemon",
+      "scope_note": "仅索引代码和扩展入口；第三方 IP、模型与素材权利不随代码许可转移。",
+      "listing_label": "MPL-2.0"
+    },
+    "tags": [
+      "battle",
+      "animation",
+      "worldgen",
+      "progression"
+    ],
+    "feature": "野外生成、捕捉、对战与模型动画，带来独立成长循环。",
+    "study": "从一次相遇追到战斗状态、退出和表现同步；不复制宝可梦名称、素材或模型。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://wiki.cobblemon.com/",
+      "hint": "先判断需求是独立的物种／生成数据、外观资源，还是对战规则。实现与素材的授权分别审查。",
+      "verified_compatibility": false
+    },
+    "sha256": "6503aa41a3c4d0e4422dce39172d417394185ebd9f2878c900bb7a24fdc1cd0e",
+    "scope": "",
+    "counts": {
+      "animation": 1082,
+      "build": 24,
+      "code": 3030,
+      "data": 8082,
+      "license": 1,
+      "mixin": 4,
+      "model": 4322,
+      "other": 6289,
+      "recipe": 1896,
+      "state": 524,
+      "tag": 625,
+      "texture": 7171,
+      "class": 4545,
+      "field": 14308,
+      "method": 11504,
+      "decl": 30357,
+      "parse": 31,
+      "assets": 0
+    },
+    "aliases": [
+      "捕捉",
+      "野外生成",
+      "对战",
+      "物种",
+      "骨骼动画",
+      "姿态切换"
+    ],
+    "anchors": [
+      "common/src/main/kotlin/com/cobblemon/mod/common/battles/BattleCaptureAction.kt",
+      "common/src/main/kotlin/com/cobblemon/mod/common/api/spawning/detail/PokemonSpawnAction.kt",
+      "common/src/main/kotlin/com/cobblemon/mod/common/battles/BattleSide.kt",
+      "common/src/main/kotlin/com/cobblemon/mod/common/pokemon/Species.kt",
+      "common/src/main/kotlin/com/cobblemon/mod/common/api/riding/RidingAnimation.kt"
+    ],
+    "baseline": [
+      "gradle.properties",
+      11,
+      "mc_version = 1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "roguelikedungeons",
+    "project": "roguelikedungeons",
+    "mc": "1.21.1",
+    "name": "Roguelike Dungeons",
+    "repo": "https://github.com/Greymerk/minecraft-roguelike",
+    "ref": "heads/1.21.1",
+    "sha": "0b4c53ce3a4dbd37004c6261f297cde14d093c65",
+    "releases": [
+      {
+        "build": "2.1.0-1.21.1-fabric",
+        "url": "https://modrinth.com/mod/roguelikedungeons/version/UkTMpSY2",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "GPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/MFpvbNGE",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "GPL-3.0-only"
+    },
+    "tags": [
+      "worldgen",
+      "structure",
+      "loot",
+      "cross-version"
+    ],
+    "feature": "程序化拼装的大型多层地下城，布局及战利品可变。",
+    "study": "追踪房间选择、连通性、深度与战利品权重；确认发行文件来自该项目而非同名重铸版。",
+    "addon": null,
+    "sha256": "15a72666df25427fb3b299c7fde1db35ff9fc785465c106d8560fd4ec9af9942",
+    "scope": "",
+    "counts": {
+      "build": 5,
+      "code": 332,
+      "data": 17,
+      "license": 1,
+      "mixin": 2,
+      "other": 6,
+      "texture": 2,
+      "class": 348,
+      "field": 918,
+      "method": 1656,
+      "decl": 2922,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "随机地牢",
+      "地下城",
+      "多层地牢",
+      "程序生成",
+      "战利品"
+    ],
+    "anchors": [
+      "src/main/java/com/greymerk/roguelike/dungeon/Dungeon.java",
+      "src/main/java/com/greymerk/roguelike/dungeon/room/Room.java",
+      "src/main/java/com/greymerk/roguelike/treasure/loot/Loot.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "roguelikedungeons",
+    "project": "roguelikedungeons",
+    "mc": "26.4",
+    "name": "Roguelike Dungeons",
+    "repo": "https://github.com/Greymerk/minecraft-roguelike",
+    "ref": "heads/master",
+    "sha": "5a972ad2d2be1ac80e9b87b4fb987512b4e11bc4",
+    "releases": [
+      {
+        "build": "fabric-2.1.4+mc26.4",
+        "url": "https://modrinth.com/mod/roguelikedungeons/version/NNg1dur6",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "GPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/MFpvbNGE",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "GPL-3.0-only"
+    },
+    "tags": [
+      "worldgen",
+      "structure",
+      "loot",
+      "cross-version"
+    ],
+    "feature": "程序化拼装的大型多层地下城，布局及战利品可变。",
+    "study": "追踪房间选择、连通性、深度与战利品权重；确认发行文件来自该项目而非同名重铸版。",
+    "addon": null,
+    "sha256": "e724f5b2c4e9cac4c8007d26efa83b1f9541b4d45906cdbc164ea58841e8acba",
+    "scope": "",
+    "counts": {
+      "build": 5,
+      "code": 340,
+      "data": 17,
+      "license": 1,
+      "mixin": 2,
+      "other": 6,
+      "texture": 2,
+      "class": 356,
+      "field": 942,
+      "method": 1679,
+      "decl": 2977,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "随机地牢",
+      "地下城",
+      "多层地牢",
+      "程序生成",
+      "战利品"
+    ],
+    "anchors": [
+      "src/main/java/com/greymerk/roguelike/dungeon/Dungeon.java",
+      "src/main/java/com/greymerk/roguelike/dungeon/room/Room.java",
+      "src/main/java/com/greymerk/roguelike/treasure/loot/Loot.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=26.4"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "eternal-starlight",
+    "project": "eternal-starlight",
+    "mc": "1.21.1",
+    "name": "Eternal Starlight / 永恒星光",
+    "repo": "https://github.com/LeoMinecraftModding/eternal-starlight",
+    "ref": "tags/v0.9.2-hotfix",
+    "sha": "e5e69ccb113b574b7a5200fb3ad6bfdc3ac09d45",
+    "releases": [
+      {
+        "build": "0.9.2-hotfix+1.21.1-fabric",
+        "url": "https://modrinth.com/mod/eternal-starlight/version/IEMbUy5a",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "0.9.2-hotfix+1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/eternal-starlight/version/nKBrKgEI",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/LeoMinecraftModding/eternal-starlight/blob/1.21.1-arch/LICENSE",
+      "scope_note": "分支根 MIT；复用具体资源前检查资产目录内的例外和来源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "boss",
+      "dimension",
+      "worldgen",
+      "particles"
+    ],
+    "feature": "星光维度、新生物与 Boss，战斗和氛围特效兼具。",
+    "study": "挑一场 Boss 战，拆为预警、阶段变更、命中判定和客户端粒子／音效四条线索。",
+    "addon": null,
+    "sha256": "89867e7a7b8762212be17b9b8dc511372e2a619734d5514aed6c8cb8bc0ad7b9",
+    "scope": "",
+    "counts": {
+      "animation": 36,
+      "build": 12,
+      "code": 1193,
+      "data": 1418,
+      "license": 1,
+      "mixin": 3,
+      "model": 2728,
+      "other": 274,
+      "recipe": 2574,
+      "state": 790,
+      "tag": 442,
+      "texture": 1468,
+      "class": 1441,
+      "field": 7148,
+      "method": 7543,
+      "decl": 16132,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "星光",
+      "维度",
+      "首领",
+      "氛围特效",
+      "粒子"
+    ],
+    "anchors": [
+      "common/src/main/java/cn/leolezury/eternalstarlight/common/registry/ESParticles.java",
+      "common/src/main/java/cn/leolezury/eternalstarlight/common/entity/living/boss/ESBoss.java",
+      "common/src/main/java/cn/leolezury/eternalstarlight/common/data/ESDimensions.java",
+      "common/src/main/java/cn/leolezury/eternalstarlight/common/block/ESPortalBlock.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "enderscape",
+    "project": "enderscape",
+    "mc": "1.21.1",
+    "name": "Enderscape",
+    "repo": "https://github.com/Penumbra-MC/Enderscape",
+    "ref": "heads/legacy/1.21.1",
+    "sha": "759383d4c3a4c35feb1073ef9343eb19b2862191",
+    "releases": [
+      {
+        "build": "2.1.0",
+        "url": "https://modrinth.com/mod/enderscape/version/cuWv6VSU",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.0.9",
+        "url": "https://modrinth.com/mod/enderscape/version/K3Vz3uXn",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/Penumbra-MC/Enderscape/wiki/FAQ",
+      "scope_note": "仅代码 MIT；资产保留权利。",
+      "listing_label": "LicenseRef-Enderscape-Mod-License"
+    },
+    "tags": [
+      "worldgen",
+      "dimension",
+      "cross-version"
+    ],
+    "feature": "重做末地生态，加入新地形、生物、结构和探索内容。",
+    "study": "看生物群系与结构的注入、地形过渡，以及旧存档生成边界。资产保留权利，只参考代码。",
+    "addon": null,
+    "sha256": "d9b78d3bf4df502f9357a920202714d7c7f69c705e4dc32bcd0c46639565dfd3",
+    "scope": "",
+    "counts": {
+      "animation": 39,
+      "build": 10,
+      "code": 422,
+      "data": 640,
+      "license": 1,
+      "mixin": 2,
+      "model": 845,
+      "other": 1026,
+      "recipe": 617,
+      "state": 210,
+      "tag": 239,
+      "texture": 375,
+      "class": 466,
+      "field": 1890,
+      "method": 1924,
+      "decl": 4280,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "末地",
+      "末地地形",
+      "末地生物群系"
+    ],
+    "anchors": [
+      "src/main/java/net/bunten/enderscape/registry/EnderscapeBiomes.java",
+      "src/main/java/net/bunten/enderscape/block/NebuliteBlock.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      3,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "enderscape",
+    "project": "enderscape",
+    "mc": "1.21.1",
+    "name": "Enderscape",
+    "repo": "https://github.com/Penumbra-MC/Enderscape",
+    "ref": "heads/legacy/neoforge-1.21.1",
+    "sha": "722d658dfb8867c603c8f2253f7d3fdc2e5e8e54",
+    "releases": [
+      {
+        "build": "2.1.0",
+        "url": "https://modrinth.com/mod/enderscape/version/cuWv6VSU",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.0.9",
+        "url": "https://modrinth.com/mod/enderscape/version/K3Vz3uXn",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/Penumbra-MC/Enderscape/wiki/FAQ",
+      "scope_note": "仅代码 MIT；资产保留权利。",
+      "listing_label": "LicenseRef-Enderscape-Mod-License"
+    },
+    "tags": [
+      "worldgen",
+      "dimension",
+      "cross-version"
+    ],
+    "feature": "重做末地生态，加入新地形、生物、结构和探索内容。",
+    "study": "看生物群系与结构的注入、地形过渡，以及旧存档生成边界。资产保留权利，只参考代码。",
+    "addon": null,
+    "sha256": "fcc3eed07ddfc8a2e0590344226f8e75dc2c7fc7a794425929c2a94f52fb4014",
+    "scope": "",
+    "counts": {
+      "animation": 21,
+      "build": 9,
+      "code": 350,
+      "data": 531,
+      "license": 1,
+      "mixin": 2,
+      "model": 653,
+      "other": 916,
+      "recipe": 537,
+      "state": 195,
+      "tag": 188,
+      "texture": 320,
+      "class": 381,
+      "field": 1427,
+      "method": 1522,
+      "decl": 3330,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "末地",
+      "末地地形",
+      "末地生物群系"
+    ],
+    "anchors": [
+      "src/main/java/net/bunten/enderscape/registry/EnderscapeBiomes.java",
+      "src/main/java/net/bunten/enderscape/item/NebuliteItem.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "parchment_minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "enderscape",
+    "project": "enderscape",
+    "mc": "26.4",
+    "name": "Enderscape",
+    "repo": "https://github.com/Penumbra-MC/Enderscape",
+    "ref": "tags/v3.0.7+mc26.4",
+    "sha": "6d1f0cb7b9dd08145c237858d0bfb51d50554bef",
+    "releases": [
+      {
+        "build": "3.0.7+mc26.4",
+        "url": "https://modrinth.com/mod/enderscape/version/8CCGzttJ",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/Penumbra-MC/Enderscape/wiki/FAQ",
+      "scope_note": "仅代码 MIT；资产保留权利。",
+      "listing_label": "LicenseRef-Enderscape-Mod-License"
+    },
+    "tags": [
+      "worldgen",
+      "dimension",
+      "cross-version"
+    ],
+    "feature": "重做末地生态，加入新地形、生物、结构和探索内容。",
+    "study": "看生物群系与结构的注入、地形过渡，以及旧存档生成边界。资产保留权利，只参考代码。",
+    "addon": null,
+    "sha256": "a5e5bbc3c56683dd63635543a011c2b81da81b5be7b725b87786871901064b23",
+    "scope": "",
+    "counts": {
+      "animation": 52,
+      "build": 11,
+      "code": 582,
+      "data": 759,
+      "license": 1,
+      "mixin": 2,
+      "model": 823,
+      "other": 1348,
+      "recipe": 765,
+      "state": 232,
+      "tag": 322,
+      "texture": 470,
+      "class": 651,
+      "field": 2863,
+      "method": 2823,
+      "decl": 6337,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "末地",
+      "末地地形",
+      "末地生物群系"
+    ],
+    "anchors": [
+      "src/main/java/net/penumbra/enderscape/registry/level/EnderscapeBiomes.java",
+      "src/main/java/net/penumbra/enderscape/block/NebuliteBlock.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      8,
+      "minecraft_version=26.4"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "deeperdarker",
+    "project": "deeperdarker",
+    "mc": "1.21.1",
+    "name": "Deeper and Darker / 幽匿深域",
+    "repo": "https://github.com/KyaniteMods/DeeperAndDarker",
+    "ref": "heads/fabric-1.21",
+    "sha": "0b46b30a162d827455c8f707d30afad4dcfbc35c",
+    "releases": [
+      {
+        "build": "1.3.3-plus-b-fabric+1.21",
+        "url": "https://modrinth.com/mod/deeperdarker/version/3MnQb3Tb",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.4.1-neoforge-1.21.1",
+        "url": "https://modrinth.com/mod/deeperdarker/version/TuD0Zvi3",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      },
+      {
+        "build": "1.3.3-fabric+1.21",
+        "url": "https://modrinth.com/mod/deeperdarker/version/MoitXjJY",
+        "channel": "release",
+        "loaders": [
+          "quilt"
+        ]
+      }
+    ],
+    "license": {
+      "code": "AGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/fnAffV0n",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "AGPL-3.0-only"
+    },
+    "tags": [
+      "dimension",
+      "worldgen",
+      "atmosphere"
+    ],
+    "feature": "以远古城市为入口，扩展幽匿主题维度、生物和探索。",
+    "study": "调查传送入口、维度生成和随场景变化的视听反馈如何连成探索路径。",
+    "addon": null,
+    "sha256": "5492f7f5f97a01718336ed23fba23d6b7b1c86ea848fcd08d7a8b7ecf04e451a",
+    "scope": "",
+    "counts": {
+      "animation": 10,
+      "build": 11,
+      "code": 171,
+      "data": 354,
+      "license": 1,
+      "mixin": 1,
+      "model": 559,
+      "other": 161,
+      "recipe": 598,
+      "state": 144,
+      "tag": 145,
+      "texture": 210,
+      "class": 187,
+      "field": 748,
+      "method": 717,
+      "decl": 1652,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "幽匿",
+      "远古城市",
+      "深暗维度",
+      "维度入口"
+    ],
+    "anchors": [
+      "src/main/java/com/kyanite/deeperdarker/world/otherside/OthersideBiomes.java",
+      "src/main/java/com/kyanite/deeperdarker/content/blocks/OthersidePortalBlock.java",
+      "src/main/java/com/kyanite/deeperdarker/content/entities/SculkLeech.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "deeperdarker",
+    "project": "deeperdarker",
+    "mc": "1.21.1",
+    "name": "Deeper and Darker / 幽匿深域",
+    "repo": "https://github.com/KyaniteMods/DeeperAndDarker",
+    "ref": "heads/neoforge-1.21",
+    "sha": "a9b965615c16b9aa935b1a62fc5b2c6dbecb223c",
+    "releases": [
+      {
+        "build": "1.3.3-plus-b-fabric+1.21",
+        "url": "https://modrinth.com/mod/deeperdarker/version/3MnQb3Tb",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.4.1-neoforge-1.21.1",
+        "url": "https://modrinth.com/mod/deeperdarker/version/TuD0Zvi3",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      },
+      {
+        "build": "1.3.3-fabric+1.21",
+        "url": "https://modrinth.com/mod/deeperdarker/version/MoitXjJY",
+        "channel": "release",
+        "loaders": [
+          "quilt"
+        ]
+      }
+    ],
+    "license": {
+      "code": "AGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/fnAffV0n",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "AGPL-3.0-only"
+    },
+    "tags": [
+      "dimension",
+      "worldgen",
+      "atmosphere"
+    ],
+    "feature": "以远古城市为入口，扩展幽匿主题维度、生物和探索。",
+    "study": "调查传送入口、维度生成和随场景变化的视听反馈如何连成探索路径。",
+    "addon": null,
+    "sha256": "fea0f40153e2b26cb5c88f21363bacc3fa3542c80059e8fa2f47e0be40bcc896",
+    "scope": "",
+    "counts": {
+      "animation": 18,
+      "build": 5,
+      "code": 188,
+      "data": 384,
+      "license": 1,
+      "mixin": 1,
+      "model": 649,
+      "other": 176,
+      "recipe": 642,
+      "state": 149,
+      "tag": 178,
+      "texture": 275,
+      "class": 195,
+      "field": 828,
+      "method": 805,
+      "decl": 1828,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "幽匿",
+      "远古城市",
+      "深暗维度",
+      "维度入口"
+    ],
+    "anchors": [
+      "src/main/java/com/kyanite/deeperdarker/client/OthersidePortalOverlay.java",
+      "src/main/java/com/kyanite/deeperdarker/client/OthersidePortalOverlay.java",
+      "src/main/java/com/kyanite/deeperdarker/content/entities/SculkLeech.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "mutant-monsters",
+    "project": "mutant-monsters",
+    "mc": "1.21.1",
+    "name": "Mutant Monsters / 突变怪物",
+    "repo": "https://github.com/Fuzss/mutant-monsters",
+    "ref": "heads/1.21.1",
+    "sha": "15e00d5b8cacfffeafc484a28743897ba03cec13",
+    "releases": [
+      {
+        "build": "v21.1.1-1.21.1-Fabric",
+        "url": "https://modrinth.com/mod/mutant-monsters/version/2Sdb5JWj",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "v21.1.1-1.21.1-NeoForge",
+        "url": "https://modrinth.com/mod/mutant-monsters/version/dauEcrnZ",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "AGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/derP0ten",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "AGPL-3.0-only"
+    },
+    "tags": [
+      "boss",
+      "mob",
+      "animation"
+    ],
+    "feature": "把熟悉的原版生物换成有独立招式和压迫感的遭遇。",
+    "study": "对照一个怪物的攻击选择、蓄力预警、范围判定、特效和掉落。",
+    "addon": null,
+    "sha256": "997baa55a5237c50451b876d4b3106115a323412d63a08fdc165aee8834f2484",
+    "scope": "",
+    "counts": {
+      "build": 11,
+      "code": 131,
+      "data": 28,
+      "license": 2,
+      "mixin": 3,
+      "model": 31,
+      "other": 78,
+      "recipe": 12,
+      "state": 2,
+      "tag": 26,
+      "texture": 46,
+      "class": 167,
+      "field": 594,
+      "method": 1079,
+      "decl": 1840,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "突变",
+      "怪物招式",
+      "变异",
+      "攻击动画"
+    ],
+    "anchors": [
+      "Common/src/main/java/fuzs/mutantmonsters/MutantMonsters.java",
+      "Common/src/main/java/fuzs/mutantmonsters/network/S2CAnimationMessage.java",
+      "Common/src/main/java/fuzs/mutantmonsters/world/entity/ai/goal/MutantMeleeAttackGoal.java"
+    ],
+    "baseline": null,
+    "status": "待核"
+  },
+  {
+    "id": "moogs-voyager-structures",
+    "project": "moogs-voyager-structures",
+    "mc": "1.21.1",
+    "name": "Moog’s Voyager Structures",
+    "repo": "https://github.com/Moog-s-Mods/MoogsVoyagerStructures",
+    "ref": "tags/5.2.1-1.21",
+    "sha": "ddbbcd88e0c0f855c782c67da5db173e00984822",
+    "releases": [
+      {
+        "build": "5.2.1",
+        "url": "https://modrinth.com/mod/moogs-voyager-structures/version/HR51fyq3",
+        "channel": "release",
+        "loaders": [
+          "fabric",
+          "forge",
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/OQAgZMH1",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "worldgen",
+      "datapack-style",
+      "loot",
+      "cross-version"
+    ],
+    "feature": "大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。",
+    "study": "将它作为数据驱动的结构样本，阅读模板、处理器和战利品表，不把壳当 Java 架构参考。",
+    "addon": null,
+    "sha256": "ba15f21c88b5b506fcae0e8402f2d98049e9bb02b5379f672726959d942678aa",
+    "scope": "",
+    "counts": {
+      "build": 9,
+      "data": 864,
+      "license": 2,
+      "other": 35,
+      "tag": 28,
+      "texture": 1,
+      "decl": 0,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "结构数据包",
+      "结构模板",
+      "遗迹分布",
+      "拼图池"
+    ],
+    "anchors": [
+      "src/main/resources/data/mvs/worldgen/structure_set/barn.json",
+      "src/main/resources/data/mvs/worldgen/template_pool/mobs/bee.json",
+      "src/main/resources/data/mvs/moogs_structures/replace_vanilla.json"
+    ],
+    "baseline": null,
+    "status": "共用数据包"
+  },
+  {
+    "id": "moogs-voyager-structures",
+    "project": "moogs-voyager-structures",
+    "mc": "26.4",
+    "name": "Moog’s Voyager Structures",
+    "repo": "https://github.com/Moog-s-Mods/MoogsVoyagerStructures",
+    "ref": "tags/5.2.1-1.21",
+    "sha": "ddbbcd88e0c0f855c782c67da5db173e00984822",
+    "releases": [
+      {
+        "build": "5.2.1",
+        "url": "https://modrinth.com/mod/moogs-voyager-structures/version/HR51fyq3",
+        "channel": "release",
+        "loaders": [
+          "fabric",
+          "forge",
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/OQAgZMH1",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "worldgen",
+      "datapack-style",
+      "loot",
+      "cross-version"
+    ],
+    "feature": "大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。",
+    "study": "将它作为数据驱动的结构样本，阅读模板、处理器和战利品表，不把壳当 Java 架构参考。",
+    "addon": null,
+    "sha256": "ba15f21c88b5b506fcae0e8402f2d98049e9bb02b5379f672726959d942678aa",
+    "scope": "",
+    "counts": {
+      "build": 9,
+      "data": 864,
+      "license": 2,
+      "other": 35,
+      "tag": 28,
+      "texture": 1,
+      "decl": 0,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "结构数据包",
+      "结构模板",
+      "遗迹分布",
+      "拼图池"
+    ],
+    "anchors": [
+      "src/main/resources/data/mvs/worldgen/structure_set/barn.json",
+      "src/main/resources/data/mvs/worldgen/template_pool/mobs/bee.json",
+      "src/main/resources/data/mvs/moogs_structures/replace_vanilla.json"
+    ],
+    "baseline": null,
+    "status": "共用数据包"
+  },
+  {
+    "id": "better-archeology",
+    "project": "better-archeology",
+    "mc": "1.21.1",
+    "name": "Better Archeology / 更好的考古",
+    "repo": "https://github.com/Pandarix/BetterArcheology-MultiLoaded",
+    "ref": "heads/1.21.1",
+    "sha": "11c6e42d8f72285343bfda2ef86f6f4d5d2a36b1",
+    "releases": [
+      {
+        "build": "1.21.1-1.3.9",
+        "url": "https://modrinth.com/mod/better-archeology/version/pmaDTnkB",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.2.1-1.21.1",
+        "url": "https://modrinth.com/mod/better-archeology/version/J7aQd1oy",
+        "channel": "release",
+        "loaders": [
+          "forge"
+        ]
+      },
+      {
+        "build": "1.21.1-1.3.9",
+        "url": "https://modrinth.com/mod/better-archeology/version/zTMR6t3J",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/zCh7omyG",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "worldgen",
+      "structure",
+      "loot",
+      "progression"
+    ],
+    "feature": "从遗迹、挖掘到化石与文物，放大原版考古循环。",
+    "study": "区分结构布点、挖掘掉落、藏品和回报逻辑，追踪同一遗物的获取路径。",
+    "addon": null,
+    "sha256": "f6fd403cb1d40db93291c04873f90fbae0bebea8c80dbd8994aa1630cbb49d2b",
+    "scope": "",
+    "counts": {
+      "animation": 1,
+      "build": 17,
+      "code": 107,
+      "data": 238,
+      "license": 1,
+      "mixin": 1,
+      "model": 183,
+      "other": 25,
+      "recipe": 55,
+      "state": 48,
+      "tag": 86,
+      "texture": 67,
+      "class": 110,
+      "field": 254,
+      "method": 439,
+      "decl": 803,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "考古",
+      "化石",
+      "文物",
+      "挖掘"
+    ],
+    "anchors": [
+      "common/src/main/java/net/Pandarix/screen/FossilInventoryMenu.java",
+      "common/src/main/java/net/Pandarix/item/BetterBrushItem.java",
+      "common/src/main/java/net/Pandarix/util/ArtifactEnchantmentHelper.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      13,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "yungs-better-dungeons",
+    "project": "yungs-better-dungeons",
+    "mc": "1.21.1",
+    "name": "YUNG’s Better Dungeons",
+    "repo": "https://github.com/YUNG-GANG/YUNGs-Mods",
+    "ref": "heads/1.21.1",
+    "sha": "6333a5fc695ba001a905a376229ae10a01562dba",
+    "releases": [
+      {
+        "build": "1.21.1-Fabric-5.1.4",
+        "url": "https://modrinth.com/mod/yungs-better-dungeons/version/fQ7EjDPE",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.21.1-Forge-5.1.4",
+        "url": "https://modrinth.com/mod/yungs-better-dungeons/version/pzPJomj9",
+        "channel": "release",
+        "loaders": [
+          "forge"
+        ]
+      },
+      {
+        "build": "1.21.1-NeoForge-5.1.4",
+        "url": "https://modrinth.com/mod/yungs-better-dungeons/version/D6aZn0Em",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/o1C1Dkj5",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "worldgen",
+      "structure",
+      "loot"
+    ],
+    "feature": "重做地牢布局和遭遇，模块化结构为原版式探索提供变化。",
+    "study": "定位具体地下城模组对应的源码和版本，不把 YUNG 其他项目的版本并到这里。",
+    "addon": null,
+    "sha256": "91d12a82348b8681438c5faa3780f9bb1275ed00e51ca7fcb7a3fbb831e1192b",
+    "scope": "YUNGs-Better-Dungeons/",
+    "counts": {
+      "build": 11,
+      "code": 79,
+      "data": 299,
+      "license": 1,
+      "mixin": 2,
+      "other": 16,
+      "tag": 8,
+      "texture": 4,
+      "class": 83,
+      "field": 261,
+      "method": 170,
+      "decl": 514,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "地牢布局",
+      "模块化地牢",
+      "地牢结构"
+    ],
+    "anchors": [
+      "YUNGs-Better-Dungeons/Forge/src/main/java/com/yungnickyoung/minecraft/betterdungeons/BetterDungeonsForge.java",
+      "YUNGs-Better-Dungeons/Common/src/main/java/com/yungnickyoung/minecraft/betterdungeons/world/DungeonType.java"
+    ],
+    "baseline": [
+      "gradle/shared.properties",
+      5,
+      "mc_version_range=[1.21.1,)"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "carpet",
+    "project": "carpet",
+    "mc": "1.21.1",
+    "name": "Fabric Carpet",
+    "repo": "https://github.com/gnembon/fabric-carpet",
+    "ref": "tags/1.4.147",
+    "sha": "e8ea8494b1a16715eaef623261e7b5c9158230a6",
+    "releases": [
+      {
+        "build": "1.4.147",
+        "url": "https://modrinth.com/mod/carpet/version/f2mvlGrg",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/TQTTVgYE",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "rule",
+      "mixin",
+      "tick",
+      "redstone",
+      "cross-version"
+    ],
+    "feature": "通过规则和脚本改变机器、红石、游戏刻与自动化玩法，也有调试工具。",
+    "study": "选一个实际改变生存的可开关规则，追踪设置入口、注入点与关闭后的原版行为。",
+    "addon": null,
+    "sha256": "152953858fd075a611ac422b9b55e41dea7986ebe1f7fe36490e18d89c783748",
+    "scope": "",
+    "counts": {
+      "build": 5,
+      "code": 414,
+      "license": 1,
+      "mixin": 1,
+      "other": 58,
+      "texture": 3,
+      "class": 583,
+      "field": 1308,
+      "method": 2887,
+      "decl": 4778,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "游戏刻",
+      "红石",
+      "规则开关",
+      "脚本",
+      "假玩家",
+      "调试工具"
+    ],
+    "anchors": [
+      "src/main/java/carpet/mixins/MinecraftServer_tickspeedMixin.java",
+      "src/main/java/carpet/CarpetSettings.java",
+      "src/main/java/carpet/script/ScriptServer.java",
+      "src/main/java/carpet/mixins/Player_fakePlayersMixin.java"
+    ],
+    "baseline": null,
+    "status": "待核"
+  },
+  {
+    "id": "carpet",
+    "project": "carpet",
+    "mc": "26.4",
+    "name": "Fabric Carpet",
+    "repo": "https://github.com/gnembon/fabric-carpet",
+    "ref": "tags/v26.4",
+    "sha": "8ced7f34563541a1d18463237693dcd8f2a476b2",
+    "releases": [
+      {
+        "build": "26.4",
+        "url": "https://modrinth.com/mod/carpet/version/njLz4gX0",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/TQTTVgYE",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "rule",
+      "mixin",
+      "tick",
+      "redstone",
+      "cross-version"
+    ],
+    "feature": "通过规则和脚本改变机器、红石、游戏刻与自动化玩法，也有调试工具。",
+    "study": "选一个实际改变生存的可开关规则，追踪设置入口、注入点与关闭后的原版行为。",
+    "addon": null,
+    "sha256": "c1768cbd63fc267bc60369ed6ada2d1f1af3a5fe675e01951ea32d06f0dfb397",
+    "scope": "",
+    "counts": {
+      "build": 5,
+      "code": 423,
+      "license": 1,
+      "mixin": 1,
+      "other": 72,
+      "texture": 3,
+      "class": 596,
+      "field": 1338,
+      "method": 3008,
+      "decl": 4942,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "游戏刻",
+      "红石",
+      "规则开关",
+      "脚本",
+      "假玩家",
+      "调试工具"
+    ],
+    "anchors": [
+      "src/main/java/carpet/mixins/MinecraftServer_tickspeedMixin.java",
+      "src/main/java/carpet/CarpetSettings.java",
+      "src/main/java/carpet/script/ScriptServer.java",
+      "src/main/java/carpet/mixins/Player_fakePlayersMixin.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      10,
+      "minecraft_version=26.4"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "immersiveportals",
+    "project": "immersiveportals",
+    "mc": "1.21.1",
+    "name": "Immersive Portals / 沉浸式传送门",
+    "repo": "https://github.com/iPortalTeam/ImmersivePortalsMod",
+    "ref": "tags/v6.0.6-mc1.21.1",
+    "sha": "c655bc80405574c679f9e91cb6290c9a5edcfee9",
+    "releases": [
+      {
+        "build": "v6.0.6-mc1.21.1",
+        "url": "https://modrinth.com/mod/immersiveportals/version/vOmUATGw",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "Apache-2.0",
+      "evidence_url": "https://api.modrinth.com/v2/project/zJpHMkdD",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "Apache-2.0"
+    },
+    "tags": [
+      "portal",
+      "rendering",
+      "dimension",
+      "network"
+    ],
+    "feature": "门内直接看到另一侧，穿越时尽可能保持空间连续。",
+    "study": "拆分门户递归渲染、区块可见性和服务端传送，不据此推断任意渲染模组兼容。",
+    "addon": null,
+    "sha256": "5c2c8df2eeb5765c9938f9d8c758bf386765b2644d5eee4c3dc6af3af2be1c22",
+    "scope": "",
+    "counts": {
+      "build": 5,
+      "code": 492,
+      "data": 2,
+      "license": 1,
+      "mixin": 5,
+      "model": 4,
+      "other": 34,
+      "state": 2,
+      "texture": 12,
+      "class": 628,
+      "field": 1748,
+      "method": 3620,
+      "decl": 5996,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "传送门",
+      "跨维度渲染",
+      "无缝传送",
+      "空间连续"
+    ],
+    "anchors": [
+      "src/main/java/qouteall/imm_ptl/core/render/renderer/PortalRenderer.java",
+      "src/main/java/qouteall/imm_ptl/core/teleportation/ClientTeleportationManager.java",
+      "src/main/java/qouteall/imm_ptl/core/api/PortalAPI.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      28,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "farmers-delight",
+    "project": "farmers-delight",
+    "mc": "1.21.1",
+    "name": "Farmer’s Delight / 农夫乐事",
+    "repo": "https://github.com/vectorwing/FarmersDelight",
+    "ref": "heads/1.21",
+    "sha": "dd8b9b0bfec916a2da88a6d64e3a37f4a02c3259",
+    "releases": [
+      {
+        "build": "1.21.1-1.3.4",
+        "url": "https://modrinth.com/mod/farmers-delight/version/XTVZDOol",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://github.com/vectorwing/FarmersDelight/blob/1.21/LICENSE",
+      "scope_note": "本体作者说明 MIT 涵盖其代码与资产；移植新增素材另核。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "cooking",
+      "recipe",
+      "interaction",
+      "port",
+      "cross-version"
+    ],
+    "feature": "案板、烹饪锅、刀具和食物组成操作可见的加工流程；本体和 Fabric 移植合并。",
+    "study": "从同一锅配方或案板动作比较本体与移植的交互、配方格式、掉落和反馈各自如何实现。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/vectorwing/FarmersDelight/wiki",
+      "hint": "只新增菜谱先检查烹饪锅／案板配方与标签；只有新增交互才查 Java，分别对 NeoForge 本体和 Fabric 移植验证。",
+      "verified_compatibility": false
+    },
+    "sha256": "0aa80ae9e111a0f443ee113b84133c18cf2a4d558a601fe23c5d3bd4fcc3c538",
+    "scope": "",
+    "counts": {
+      "animation": 2,
+      "build": 5,
+      "code": 246,
+      "data": 219,
+      "license": 1,
+      "mixin": 1,
+      "model": 369,
+      "other": 90,
+      "recipe": 531,
+      "state": 132,
+      "tag": 178,
+      "texture": 429,
+      "class": 264,
+      "field": 1137,
+      "method": 1392,
+      "decl": 2793,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "烹饪锅",
+      "案板",
+      "砧板",
+      "切菜",
+      "烹饪",
+      "煎锅",
+      "菜谱",
+      "食物加工"
+    ],
+    "anchors": [
+      "src/main/java/vectorwing/farmersdelight/common/crafting/CookingPotRecipe.java",
+      "src/main/java/vectorwing/farmersdelight/common/block/CuttingBoardBlock.java",
+      "src/main/java/vectorwing/farmersdelight/common/item/SkilletItem.java",
+      "src/main/java/vectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      13,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "farmers-delight-refabricated",
+    "project": "farmers-delight",
+    "mc": "1.21.1",
+    "name": "Farmer’s Delight / 农夫乐事",
+    "repo": "https://github.com/MehVahdJukaar/FarmersDelightRefabricated",
+    "ref": "heads/fabric/1.21.1-3.0.0",
+    "sha": "50c7eefaf2f73150d43ac582fa7b5423ba5a8f15",
+    "releases": [
+      {
+        "build": "1.21.1-3.3.6",
+        "url": "https://modrinth.com/mod/farmers-delight-refabricated/version/wbVXT4Ua",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/farmers-delight-refabricated",
+      "scope_note": "Modrinth 项目许可；本体与移植不共用分支或依赖坐标。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "cooking",
+      "recipe",
+      "interaction",
+      "port",
+      "cross-version"
+    ],
+    "feature": "案板、烹饪锅、刀具和食物组成操作可见的加工流程；本体和 Fabric 移植合并。",
+    "study": "从同一锅配方或案板动作比较本体与移植的交互、配方格式、掉落和反馈各自如何实现。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/vectorwing/FarmersDelight/wiki",
+      "hint": "只新增菜谱先检查烹饪锅／案板配方与标签；只有新增交互才查 Java，分别对 NeoForge 本体和 Fabric 移植验证。",
+      "verified_compatibility": false
+    },
+    "sha256": "3bb4915dd8390eb408f48f7a7c39fdf5b4da8c34fe217f2f2f5edfae2fbcd3d9",
+    "scope": "",
+    "counts": {
+      "animation": 2,
+      "build": 5,
+      "code": 307,
+      "data": 172,
+      "license": 1,
+      "mixin": 1,
+      "model": 369,
+      "other": 74,
+      "recipe": 531,
+      "state": 132,
+      "tag": 196,
+      "texture": 430,
+      "class": 340,
+      "field": 1360,
+      "method": 1772,
+      "decl": 3472,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "烹饪锅",
+      "案板",
+      "砧板",
+      "切菜",
+      "烹饪",
+      "煎锅",
+      "菜谱",
+      "食物加工"
+    ],
+    "anchors": [
+      "src/main/java/vectorwing/farmersdelight/common/crafting/CookingPotRecipe.java",
+      "src/main/java/vectorwing/farmersdelight/common/block/CuttingBoardBlock.java",
+      "src/main/java/vectorwing/farmersdelight/common/item/SkilletItem.java",
+      "src/main/java/vectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      5,
+      "minecraft_version = 1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "farmers-delight-refabricated",
+    "project": "farmers-delight",
+    "mc": "26.4",
+    "name": "Farmer’s Delight / 农夫乐事",
+    "repo": "https://github.com/MehVahdJukaar/FarmersDelightRefabricated",
+    "ref": "heads/fabric/latest/26.4",
+    "sha": "e3e94d5eabc0465455f50c2790eca292fb367fad",
+    "releases": [
+      {
+        "build": "26.4-3.6.31",
+        "url": "https://modrinth.com/mod/farmers-delight-refabricated/version/FFcgfh80",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/farmers-delight-refabricated",
+      "scope_note": "Modrinth 项目许可；本体与移植不共用分支或依赖坐标。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "cooking",
+      "recipe",
+      "interaction",
+      "port",
+      "cross-version"
+    ],
+    "feature": "案板、烹饪锅、刀具和食物组成操作可见的加工流程；本体和 Fabric 移植合并。",
+    "study": "从同一锅配方或案板动作比较本体与移植的交互、配方格式、掉落和反馈各自如何实现。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/vectorwing/FarmersDelight/wiki",
+      "hint": "只新增菜谱先检查烹饪锅／案板配方与标签；只有新增交互才查 Java，分别对 NeoForge 本体和 Fabric 移植验证。",
+      "verified_compatibility": false
+    },
+    "sha256": "578167b9cadf2c140cc6542ba2d91fd05fe39678a20fdaa24797fb5b09f13808",
+    "scope": "",
+    "counts": {
+      "animation": 2,
+      "build": 5,
+      "code": 331,
+      "data": 189,
+      "license": 1,
+      "mixin": 1,
+      "model": 613,
+      "other": 262,
+      "recipe": 566,
+      "state": 135,
+      "tag": 212,
+      "texture": 496,
+      "class": 349,
+      "field": 1562,
+      "method": 1771,
+      "decl": 3682,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "烹饪锅",
+      "案板",
+      "砧板",
+      "切菜",
+      "烹饪",
+      "煎锅",
+      "菜谱",
+      "食物加工"
+    ],
+    "anchors": [
+      "src/main/java/vectorwing/farmersdelight/common/crafting/CookingPotRecipe.java",
+      "src/main/java/vectorwing/farmersdelight/common/block/CuttingBoardBlock.java",
+      "src/main/java/vectorwing/farmersdelight/common/item/SkilletItem.java",
+      "src/main/java/vectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      5,
+      "minecraft_version = 26.4"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "epic-fight",
+    "project": "epic-fight",
+    "mc": "1.21.1",
+    "name": "Epic Fight / 史诗战斗",
+    "repo": "https://github.com/Yesssssman/epicfightmod",
+    "ref": "heads/1.21.1",
+    "sha": "48910370c04c2844249b6da845d2ee8d36c8848f",
+    "releases": [
+      {
+        "build": "21.17.3.1-mc1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/epic-fight/version/8HHhJt6i",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "GPL-3.0-or-later",
+      "evidence_url": "https://api.modrinth.com/v2/project/vu3NZ5Ma",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "GPL-3.0-or-later"
+    },
+    "tags": [
+      "combat",
+      "animation",
+      "hitbox",
+      "state-machine"
+    ],
+    "feature": "重写近战手感，以姿态、连招、动作时序和命中反馈形成操作空间。",
+    "study": "从攻击输入追到动作状态、有效命中帧、碰撞与服务端结算，避免用纯视觉时长推伤害。",
+    "addon": {
+      "kind": "extension_discovery",
+      "entry_url": "https://github.com/Yesssssman/epicfightmod",
+      "hint": "先区分武器兼容数据与技能／动作扩展，再核目标 tag 的公开入口与动作资源契约。",
+      "verified_compatibility": false
+    },
+    "sha256": "47066829549c51193b74e3a61240a016aa0ad42736661b9324227df95b78555e",
+    "scope": "",
+    "counts": {
+      "animation": 537,
+      "build": 11,
+      "code": 939,
+      "data": 162,
+      "license": 2,
+      "mixin": 7,
+      "model": 73,
+      "other": 252,
+      "recipe": 63,
+      "state": 1,
+      "tag": 4,
+      "texture": 229,
+      "class": 1430,
+      "field": 5157,
+      "method": 8154,
+      "decl": 14741,
+      "parse": 1,
+      "assets": 0
+    },
+    "aliases": [
+      "连招",
+      "动作时序",
+      "姿态",
+      "近战动作",
+      "命中反馈"
+    ],
+    "anchors": [
+      "src/main/java/yesman/epicfight/api/animation/types/AttackAnimation.java",
+      "src/main/java/yesman/epicfight/api/animation/Animator.java",
+      "src/main/java/yesman/epicfight/skill/common/ComboAttacks.java",
+      "src/main/java/yesman/epicfight/skill/Skill.java"
+    ],
+    "baseline": [
+      "gradle/libs.versions.toml",
+      6,
+      "minecraft = \"1.21.1\""
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "flowing-fluids",
+    "project": "flowing-fluids",
+    "mc": "1.21.1",
+    "name": "Flowing Fluids",
+    "repo": "https://github.com/Traben-0/flowing_fluids",
+    "ref": "tags/v2.0.3",
+    "sha": "303ca9978de56ad077028fb8f32c8cafca26dd86",
+    "releases": [
+      {
+        "build": "2.0.3-fabric-1.21",
+        "url": "https://modrinth.com/mod/flowing-fluids/version/D3iDlcQu",
+        "channel": "release",
+        "loaders": [
+          "fabric",
+          "quilt"
+        ]
+      },
+      {
+        "build": "2.0.3-forge-1.21",
+        "url": "https://modrinth.com/mod/flowing-fluids/version/RU98ukHG",
+        "channel": "release",
+        "loaders": [
+          "forge"
+        ]
+      },
+      {
+        "build": "2.0.3-neoforge-1.21",
+        "url": "https://modrinth.com/mod/flowing-fluids/version/GX5DAzda",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/s1I3BT95",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "fluid",
+      "simulation",
+      "tick",
+      "cross-version"
+    ],
+    "feature": "把水和熔岩改为有限流体，地形、容器和水量影响流动结果。",
+    "study": "查流体状态编码、更新调度、守恒检查与边界性能；重点对比跨区块和多人场景。",
+    "addon": null,
+    "sha256": "c21a2401adf300f4b6e13f0c0859c558a9c366d508bc3e740974eb3d2b029003",
+    "scope": "",
+    "counts": {
+      "build": 36,
+      "code": 112,
+      "data": 14,
+      "license": 1,
+      "mixin": 1,
+      "other": 50,
+      "texture": 28,
+      "class": 123,
+      "field": 325,
+      "method": 685,
+      "decl": 1133,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "有限流体",
+      "有限水",
+      "液体流动",
+      "水量守恒",
+      "熔岩流动"
+    ],
+    "anchors": [
+      "src/main/java/traben/flowing_fluids/FlowingFluids.java",
+      "src/main/java/traben/flowing_fluids/FFFluidUtils.java",
+      "src/main/java/traben/flowing_fluids/FlowingFluids.java"
+    ],
+    "baseline": null,
+    "status": "待核"
+  },
+  {
+    "id": "flowing-fluids",
+    "project": "flowing-fluids",
+    "mc": "26.4",
+    "name": "Flowing Fluids",
+    "repo": "https://github.com/Traben-0/flowing_fluids",
+    "ref": "tags/v2.0.3",
+    "sha": "303ca9978de56ad077028fb8f32c8cafca26dd86",
+    "releases": [
+      {
+        "build": "2.0.3-fabric-26.4",
+        "url": "https://modrinth.com/mod/flowing-fluids/version/CbUZj8x8",
+        "channel": "release",
+        "loaders": [
+          "fabric",
+          "quilt"
+        ]
+      },
+      {
+        "build": "2.0.3-neoforge-26.4",
+        "url": "https://modrinth.com/mod/flowing-fluids/version/9C6zGXVf",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/s1I3BT95",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "LGPL-3.0-only"
+    },
+    "tags": [
+      "fluid",
+      "simulation",
+      "tick",
+      "cross-version"
+    ],
+    "feature": "把水和熔岩改为有限流体，地形、容器和水量影响流动结果。",
+    "study": "查流体状态编码、更新调度、守恒检查与边界性能；重点对比跨区块和多人场景。",
+    "addon": null,
+    "sha256": "c21a2401adf300f4b6e13f0c0859c558a9c366d508bc3e740974eb3d2b029003",
+    "scope": "",
+    "counts": {
+      "build": 36,
+      "code": 112,
+      "data": 14,
+      "license": 1,
+      "mixin": 1,
+      "other": 50,
+      "texture": 28,
+      "class": 123,
+      "field": 325,
+      "method": 685,
+      "decl": 1133,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "有限流体",
+      "有限水",
+      "液体流动",
+      "水量守恒",
+      "熔岩流动"
+    ],
+    "anchors": [
+      "src/main/java/traben/flowing_fluids/FlowingFluids.java",
+      "src/main/java/traben/flowing_fluids/FFFluidUtils.java",
+      "src/main/java/traben/flowing_fluids/FlowingFluids.java"
+    ],
+    "baseline": [
+      "build.gradle.kts",
+      183,
+      "mcVersion >= 26_04_00 -> \"0.169.2+26.4\""
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "neo-origins",
+    "project": "neo-origins",
+    "mc": "1.21.1",
+    "name": "Neo Origins",
+    "repo": "https://github.com/CyberDay1/NeoOrigins",
+    "ref": "heads/1.21.1",
+    "sha": "4363c0b8a9d2269a76eab10fced1e7e056bba59d",
+    "releases": [
+      {
+        "build": "v2.2.46+1.21.1",
+        "url": "https://modrinth.com/mod/neo-origins/version/o24YXC4E",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/RUtQ9kfe",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "data-driven",
+      "ability",
+      "addon",
+      "cross-version"
+    ],
+    "feature": "用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。",
+    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；不直接假定 Fabric Origins 的扩展全兼容。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/cyberday1/neoorigins",
+      "hint": "优先查种族、能力和条件的数据扩展；同名 Origins 扩展不能自动推断兼容。",
+      "verified_compatibility": false
+    },
+    "sha256": "d2046f344daf46b9433ae11ffe6b7f3d5d208938370f33fd4f33cc2397ae46b8",
+    "scope": "",
+    "counts": {
+      "animation": 6,
+      "build": 18,
+      "code": 1004,
+      "data": 1308,
+      "license": 1,
+      "mixin": 2,
+      "model": 11,
+      "other": 234,
+      "recipe": 3,
+      "state": 2,
+      "tag": 39,
+      "texture": 49,
+      "class": 1423,
+      "field": 4947,
+      "method": 8213,
+      "decl": 14583,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "种族",
+      "起源",
+      "种族能力",
+      "能力条件"
+    ],
+    "anchors": [
+      "src/main/java/com/cyberday1/neoorigins/NeoOrigins.java",
+      "src/main/java/com/cyberday1/neoorigins/api/PowerLayers.java",
+      "src/test/java/com/cyberday1/neoorigins/api/ApiConditionsTest.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      6,
+      "version = \"${mod_version}+1.21.1\""
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "neo-origins",
+    "project": "neo-origins",
+    "mc": "26.4",
+    "name": "Neo Origins",
+    "repo": "https://github.com/CyberDay1/NeoOrigins",
+    "ref": "heads/26.4",
+    "sha": "b70009b4e4e8348df4c127918f5de6cce4b441a6",
+    "releases": [
+      {
+        "build": "v2.2.46+26.4",
+        "url": "https://modrinth.com/mod/neo-origins/version/aHRkYuF8",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/RUtQ9kfe",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "data-driven",
+      "ability",
+      "addon",
+      "cross-version"
+    ],
+    "feature": "用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。",
+    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；不直接假定 Fabric Origins 的扩展全兼容。",
+    "addon": {
+      "kind": "data_pack_hint",
+      "entry_url": "https://github.com/cyberday1/neoorigins",
+      "hint": "优先查种族、能力和条件的数据扩展；同名 Origins 扩展不能自动推断兼容。",
+      "verified_compatibility": false
+    },
+    "sha256": "acbf7a9e4db768e6dcd6805ddb8357a2b777ef1acd071975547a6a6d140ea786",
+    "scope": "",
+    "counts": {
+      "animation": 6,
+      "build": 17,
+      "code": 990,
+      "data": 1286,
+      "license": 1,
+      "mixin": 2,
+      "model": 11,
+      "other": 147,
+      "recipe": 3,
+      "state": 2,
+      "tag": 39,
+      "texture": 40,
+      "class": 1404,
+      "field": 4934,
+      "method": 8216,
+      "decl": 14554,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "种族",
+      "起源",
+      "种族能力",
+      "能力条件"
+    ],
+    "anchors": [
+      "src/main/java/com/cyberday1/neoorigins/NeoOrigins.java",
+      "src/main/java/com/cyberday1/neoorigins/api/PowerLayers.java",
+      "src/test/java/com/cyberday1/neoorigins/api/ApiConditionsTest.java"
+    ],
+    "baseline": [
+      "build.gradle",
+      6,
+      "version = \"${mod_version}+26.4\""
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "minecraft-comes-alive-reborn",
+    "project": "minecraft-comes-alive-reborn",
+    "mc": "1.21.1",
+    "name": "Minecraft Comes Alive Reborn / 虚拟人生重生",
+    "repo": "https://github.com/Luke100000/minecraft-comes-alive",
+    "ref": "tags/7.8.2+1.21.1",
+    "sha": "9df834dcf8320213cd060ef014531d7b1492bcf6",
+    "releases": [
+      {
+        "build": "7.8.2+1.21.1",
+        "url": "https://modrinth.com/mod/minecraft-comes-alive-reborn/version/50WQHkgT",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "7.8.2+1.21.1",
+        "url": "https://modrinth.com/mod/minecraft-comes-alive-reborn/version/42y7aH1C",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "GPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/1W98a849",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "GPL-3.0-only"
+    },
+    "tags": [
+      "villager",
+      "ai",
+      "social",
+      "persistence"
+    ],
+    "feature": "村民社交、关系、家庭和代际系统改变村庄生存体验。",
+    "study": "从一次对话追到关系变更和家谱持久化，再检查村民身份和同步边界。",
+    "addon": null,
+    "sha256": "88dc867c761547336bfe888391ca02ecf5e2627bfe4df684a71864a2026ac62f",
+    "scope": "",
+    "counts": {
+      "animation": 3,
+      "build": 18,
+      "code": 847,
+      "data": 359,
+      "license": 1,
+      "mixin": 4,
+      "model": 280,
+      "other": 291,
+      "recipe": 419,
+      "state": 15,
+      "tag": 22,
+      "texture": 1323,
+      "class": 1350,
+      "field": 4957,
+      "method": 10551,
+      "decl": 16858,
+      "parse": 1,
+      "assets": 0
+    },
+    "aliases": [
+      "村民社交",
+      "关系",
+      "家庭",
+      "好感",
+      "代际",
+      "婚姻"
+    ],
+    "anchors": [
+      "common/src/main/java/net/conczin/mca/item/RelationshipItem.java",
+      "common/src/main/java/net/conczin/mca/item/FamilyTreeItem.java",
+      "common/src/main/java/net/conczin/mca/ducks/IVillagerEntity.java",
+      "common/src/main/java/net/conczin/mca/resources/Dialogues.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      7,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "exposure",
+    "project": "exposure",
+    "mc": "1.21.1",
+    "name": "Exposure / 拾光定影",
+    "repo": "https://github.com/mortuusars/Exposure",
+    "ref": "heads/1.21.1",
+    "sha": "6b757575c097165fd7526185c86c8b4ba71b6391",
+    "releases": [
+      {
+        "build": "1.9.21",
+        "url": "https://modrinth.com/mod/exposure/version/V8jUhCBa",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.9.21",
+        "url": "https://modrinth.com/mod/exposure/version/tjX0GpFW",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/hB899VmG",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "camera",
+      "rendering",
+      "item",
+      "network"
+    ],
+    "feature": "摄影机、胶卷、冲洗及照片形成完整玩法，而非仅截图快捷键。",
+    "study": "跟踪一张照片从采集到元数据、冲洗、显示和多人同步；注意尺寸和网络上限。",
+    "addon": null,
+    "sha256": "a8ae4a28b39694c9c2c67ff6e281ba6d7cfde006dea757c6ac8dc243a9f430a5",
+    "scope": "",
+    "counts": {
+      "animation": 1,
+      "build": 14,
+      "code": 470,
+      "data": 54,
+      "license": 1,
+      "mixin": 3,
+      "model": 54,
+      "other": 129,
+      "recipe": 40,
+      "state": 8,
+      "tag": 25,
+      "texture": 250,
+      "class": 545,
+      "field": 1792,
+      "method": 3009,
+      "decl": 5346,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "摄影",
+      "相机",
+      "胶卷",
+      "冲洗",
+      "照片"
+    ],
+    "anchors": [
+      "common/src/main/java/io/github/mortuusars/exposure/world/camera/Camera.java",
+      "common/src/main/java/io/github/mortuusars/exposure/world/item/FilmItem.java",
+      "common/src/main/java/io/github/mortuusars/exposure/world/item/PhotographItem.java",
+      "common/src/main/java/io/github/mortuusars/exposure/Exposure.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      20,
+      "minecraft_version=1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "combat-roll",
+    "project": "combat-roll",
+    "mc": "1.21.1",
+    "name": "Combat Roll / 战斗翻滚",
+    "repo": "https://github.com/ZsoltMolnarrr/CombatRoll",
+    "ref": "tags/2.0.6+1.21.1",
+    "sha": "42f01cd64cd4fad2324996b6b7909d478b448411",
+    "releases": [
+      {
+        "build": "2.0.6+1.21.1-fabric",
+        "url": "https://modrinth.com/mod/combat-roll/version/UkTSsgGt",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "2.0.6+1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/combat-roll/version/FT7t1n1a",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "GPL-3.0-only",
+      "evidence_url": "https://api.modrinth.com/v2/project/wGKYL7st",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "GPL-3.0-only"
+    },
+    "tags": [
+      "combat",
+      "movement",
+      "animation"
+    ],
+    "feature": "以方向性闪避动作和受限频率改变近战走位。",
+    "study": "追踪触发条件、翻滚状态、安全校验、冷却与动作同步。",
+    "addon": null,
+    "sha256": "c3c1dfd5b1f4eab2228d271b8862c7f5df26deca09e3d2de62126238f191676a",
+    "scope": "",
+    "counts": {
+      "animation": 1,
+      "build": 14,
+      "code": 68,
+      "data": 3,
+      "license": 1,
+      "mixin": 1,
+      "other": 26,
+      "tag": 1,
+      "texture": 8,
+      "class": 99,
+      "field": 158,
+      "method": 167,
+      "decl": 424,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "翻滚",
+      "闪避",
+      "躲避",
+      "方向性位移"
+    ],
+    "anchors": [
+      "common/src/main/java/net/combat_roll/CombatRollMod.java",
+      "common/src/main/java/net/combat_roll/internals/RollManager.java"
+    ],
+    "baseline": [
+      "gradle.properties",
+      12,
+      "minecraft_version = 1.21.1"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "enhancedvisuals",
+    "project": "enhancedvisuals",
+    "mc": "1.21.1",
+    "name": "EnhancedVisuals / 增强视觉",
+    "repo": "https://github.com/CreativeMD/EnhancedVisuals",
+    "ref": "heads/1.21",
+    "sha": "82b2cd72ea2a87b58ec83e9288e485130b59eee8",
+    "releases": [
+      {
+        "build": "1.8.34",
+        "url": "https://modrinth.com/mod/enhancedvisuals/version/WTPVKIiC",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.8.35",
+        "url": "https://modrinth.com/mod/enhancedvisuals/version/gBfHa5Px",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL；版本待核",
+      "evidence_url": "https://api.modrinth.com/v2/project/enhancedvisuals",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "listing_label": "LGPL-2.1-only"
+    },
+    "tags": [
+      "overlay",
+      "feedback",
+      "visuals",
+      "cross-version"
+    ],
+    "feature": "以受伤等游戏事件驱动屏幕反馈；本项偏表现层，作特效对照而非新玩法。",
+    "study": "分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。",
+    "addon": null,
+    "sha256": "5c4b948fe2967e998835f700afa4989cd7304e93f9bc43d4ef4031dfcd8baed3",
+    "scope": "",
+    "counts": {
+      "build": 6,
+      "code": 85,
+      "license": 1,
+      "mixin": 2,
+      "other": 31,
+      "texture": 111,
+      "class": 91,
+      "field": 306,
+      "method": 343,
+      "decl": 740,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "受伤特效",
+      "屏幕反馈",
+      "屏幕特效",
+      "受伤滤镜"
+    ],
+    "anchors": [
+      "src/main/java/team/creative/enhancedvisuals/api/Visual.java",
+      "src/main/java/team/creative/enhancedvisuals/api/type/VisualTypeOverlay.java"
+    ],
+    "baseline": null,
+    "status": "待核"
+  },
+  {
+    "id": "enhancedvisuals",
+    "project": "enhancedvisuals",
+    "mc": "26.4",
+    "name": "EnhancedVisuals / 增强视觉",
+    "repo": "https://github.com/CreativeMD/EnhancedVisuals",
+    "ref": "heads/26.x",
+    "sha": "93b5787ff1aaaa1525bbae77385d1a30e74e72af",
+    "releases": [
+      {
+        "build": "1.8.36",
+        "url": "https://modrinth.com/mod/enhancedvisuals/version/n4ETDwMb",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.8.36",
+        "url": "https://modrinth.com/mod/enhancedvisuals/version/c0wmqrg0",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL；版本待核",
+      "evidence_url": "https://api.modrinth.com/v2/project/enhancedvisuals",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "listing_label": "LGPL-2.1-only"
+    },
+    "tags": [
+      "overlay",
+      "feedback",
+      "visuals",
+      "cross-version"
+    ],
+    "feature": "以受伤等游戏事件驱动屏幕反馈；本项偏表现层，作特效对照而非新玩法。",
+    "study": "分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。",
+    "addon": null,
+    "sha256": "99189b9d3d519bae27754428094eaa1af34e5f903341f208ee30d3b4e9e7bfd0",
+    "scope": "",
+    "counts": {
+      "build": 6,
+      "code": 86,
+      "license": 1,
+      "mixin": 1,
+      "other": 27,
+      "texture": 111,
+      "class": 92,
+      "field": 287,
+      "method": 350,
+      "decl": 729,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "受伤特效",
+      "屏幕反馈",
+      "屏幕特效",
+      "受伤滤镜"
+    ],
+    "anchors": [
+      "src/main/java/team/creative/enhancedvisuals/api/Visual.java",
+      "src/main/java/team/creative/enhancedvisuals/api/type/VisualTypeOverlay.java"
+    ],
+    "baseline": [
+      "src/main/resources/fabric.mod.json",
+      33,
+      "\"minecraft\": \">=26.4\","
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "playerrevive",
+    "project": "playerrevive",
+    "mc": "1.21.1",
+    "name": "PlayerRevive",
+    "repo": "https://github.com/CreativeMD/PlayerRevive",
+    "ref": "heads/1.21",
+    "sha": "94c790133e9193389a9f14bc901995dc7de789f2",
+    "releases": [
+      {
+        "build": "2.1.3",
+        "url": "https://modrinth.com/mod/playerrevive/version/WkALsK2l",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL；版本待核",
+      "evidence_url": "https://api.modrinth.com/v2/project/playerrevive",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "listing_label": "LGPL-2.1-only"
+    },
+    "tags": [
+      "multiplayer",
+      "state-machine",
+      "revive",
+      "cross-version"
+    ],
+    "feature": "把立即死亡替换为倒地状态，提供队友施救及超时失败。",
+    "study": "追踪从致死到倒地、被救和死亡三个分支以及断线回归处理。",
+    "addon": null,
+    "sha256": "43c5b7872031a5e4b4f659cb35894c1224229cecfe433c1cad534d0443268125",
+    "scope": "",
+    "counts": {
+      "build": 4,
+      "code": 25,
+      "data": 1,
+      "license": 1,
+      "mixin": 1,
+      "other": 26,
+      "texture": 1,
+      "class": 30,
+      "field": 110,
+      "method": 124,
+      "decl": 264,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "倒地",
+      "救援",
+      "施救",
+      "复活队友",
+      "救人",
+      "濒死",
+      "扶起"
+    ],
+    "anchors": [
+      "src/main/java/team/creative/playerrevive/PlayerRevive.java",
+      "src/main/java/team/creative/playerrevive/cap/Bleeding.java"
+    ],
+    "baseline": null,
+    "status": "待核"
+  },
+  {
+    "id": "playerrevive",
+    "project": "playerrevive",
+    "mc": "26.4",
+    "name": "PlayerRevive",
+    "repo": "https://github.com/CreativeMD/PlayerRevive",
+    "ref": "heads/26.x",
+    "sha": "190538e0b32e01955544d8a93616c57142d9f16e",
+    "releases": [
+      {
+        "build": "2.1.4",
+        "url": "https://modrinth.com/mod/playerrevive/version/J92QqxVe",
+        "channel": "release",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "LGPL；版本待核",
+      "evidence_url": "https://api.modrinth.com/v2/project/playerrevive",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "listing_label": "LGPL-2.1-only"
+    },
+    "tags": [
+      "multiplayer",
+      "state-machine",
+      "revive",
+      "cross-version"
+    ],
+    "feature": "把立即死亡替换为倒地状态，提供队友施救及超时失败。",
+    "study": "追踪从致死到倒地、被救和死亡三个分支以及断线回归处理。",
+    "addon": null,
+    "sha256": "f2e6cf7d4c42e958f7512613e3363b4a6d59ec3ac223eaeeabb02e810699f5e1",
+    "scope": "",
+    "counts": {
+      "build": 4,
+      "code": 26,
+      "data": 1,
+      "license": 1,
+      "mixin": 1,
+      "other": 22,
+      "texture": 1,
+      "class": 31,
+      "field": 109,
+      "method": 126,
+      "decl": 266,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "倒地",
+      "救援",
+      "施救",
+      "复活队友",
+      "救人",
+      "濒死",
+      "扶起"
+    ],
+    "anchors": [
+      "src/main/java/team/creative/playerrevive/PlayerRevive.java",
+      "src/main/java/team/creative/playerrevive/cap/Bleeding.java"
+    ],
+    "baseline": null,
+    "status": "待核"
+  },
+  {
+    "id": "embers-and-icicles",
+    "project": "embers-and-icicles",
+    "mc": "1.21.1",
+    "name": "Embers and Icicles",
+    "repo": "https://github.com/cassiancc/Embers-And-Icicles",
+    "ref": "tags/v1.1.1",
+    "sha": "f95ec7c66f06c98609b3b6643a912a3b33842923",
+    "releases": [
+      {
+        "build": "1.1.1+1.21.1-fabric",
+        "url": "https://modrinth.com/mod/embers-and-icicles/version/2nimhzju",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      },
+      {
+        "build": "1.1.1+1.21.1-neoforge",
+        "url": "https://modrinth.com/mod/embers-and-icicles/version/gJJUmmM7",
+        "channel": "beta",
+        "loaders": [
+          "neoforge"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/ItRx1oj3",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "survival",
+      "snow",
+      "simulation",
+      "cross-version"
+    ],
+    "feature": "细雪冻结、积雪重力等规则改变寒带生存。",
+    "study": "从一个积雪规则追触发条件、邻接更新与服务端同步。",
+    "addon": null,
+    "sha256": "5008b3065f99829ec7deb255a517cee066eb1c47784302326abb53ee12cbf29d",
+    "scope": "",
+    "counts": {
+      "build": 19,
+      "code": 97,
+      "data": 208,
+      "license": 1,
+      "mixin": 3,
+      "model": 138,
+      "other": 323,
+      "recipe": 459,
+      "state": 34,
+      "tag": 105,
+      "texture": 49,
+      "class": 102,
+      "field": 361,
+      "method": 342,
+      "decl": 805,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "细雪",
+      "冻结",
+      "积雪重力",
+      "落雪",
+      "寒带生存"
+    ],
+    "anchors": [
+      "src/main/java/cc/cassian/effects/util/SnowGravity.java"
+    ],
+    "baseline": [
+      "build.gradle.kts",
+      221,
+      "if (mcVersion == \"1.21.1\") {"
+    ],
+    "status": "声明线索"
+  },
+  {
+    "id": "embers-and-icicles",
+    "project": "embers-and-icicles",
+    "mc": "26.4",
+    "name": "Embers and Icicles",
+    "repo": "https://github.com/cassiancc/Embers-And-Icicles",
+    "ref": "tags/v1.1.1",
+    "sha": "f95ec7c66f06c98609b3b6643a912a3b33842923",
+    "releases": [
+      {
+        "build": "1.1.1+26.4-rc-2-fabric",
+        "url": "https://modrinth.com/mod/embers-and-icicles/version/3OAHJDwe",
+        "channel": "release",
+        "loaders": [
+          "fabric"
+        ]
+      }
+    ],
+    "license": {
+      "code": "MIT",
+      "evidence_url": "https://api.modrinth.com/v2/project/ItRx1oj3",
+      "scope_note": "发行项目标注开放许可；未单独审查模型、贴图及第三方资源。",
+      "listing_label": "MIT"
+    },
+    "tags": [
+      "survival",
+      "snow",
+      "simulation",
+      "cross-version"
+    ],
+    "feature": "细雪冻结、积雪重力等规则改变寒带生存。",
+    "study": "从一个积雪规则追触发条件、邻接更新与服务端同步。",
+    "addon": null,
+    "sha256": "5008b3065f99829ec7deb255a517cee066eb1c47784302326abb53ee12cbf29d",
+    "scope": "",
+    "counts": {
+      "build": 19,
+      "code": 97,
+      "data": 208,
+      "license": 1,
+      "mixin": 3,
+      "model": 138,
+      "other": 323,
+      "recipe": 459,
+      "state": 34,
+      "tag": 105,
+      "texture": 49,
+      "class": 102,
+      "field": 361,
+      "method": 342,
+      "decl": 805,
+      "parse": 0,
+      "assets": 0
+    },
+    "aliases": [
+      "细雪",
+      "冻结",
+      "积雪重力",
+      "落雪",
+      "寒带生存"
+    ],
+    "anchors": [
+      "src/main/java/cc/cassian/effects/util/SnowGravity.java"
+    ],
+    "baseline": [
+      "build.gradle.kts",
+      46,
+      "stonecutter.eval(mcVersion, \">=26.4\") -> listOf(\"26.4\")"
+    ],
+    "status": "声明线索"
+  }
+]

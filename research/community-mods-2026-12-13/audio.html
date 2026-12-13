@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>Minecraft · 声音参考工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1500px;padding:0 3vw 36px;background:#f3f5f1;color:#1e322d;font:14px/1.55 system-ui,'Microsoft YaHei',sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}header,.line,.tools,button,.row,.band,.controls{display:flex;align-items:center;gap:10px}header,.line{justify-content:space-between}header{padding:20px 0}h1,h2,h3,p{margin:0}h1{font-size:20px}h2{font-size:22px;line-height:1.3;margin:6px 0}h3{font-size:15px}small,output,.muted{font-size:13px;color:#566c63}svg{vertical-align:middle;margin-right:9px}button,input,select{font:inherit;color:inherit;min-width:0;accent-color:#16785e}button,select,input[type=search]{background:white;border:1px solid #cdd8d1;border-radius:8px;padding:8px 12px}button,select,input[type=range],summary{cursor:pointer}button{justify-content:center;line-height:1.4;transition:background .12s}button:hover,button[aria-pressed=true]{background:#d9f2e5;color:#14553f;border-color:#76af9c}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #df9837;outline-offset:2px}.tools{margin-bottom:16px;display:grid;grid-template-columns:2fr 1fr 1fr auto}.tools>*{height:44px;width:100%}main{display:grid;grid-template-columns:minmax(350px,39%) minmax(0,1fr);gap:18px;align-items:start}aside,article{min-width:0;border-radius:14px;background:white;border:1px solid #dce3dd;box-shadow:0 3px 9px #20352804}aside{position:sticky;top:12px;display:flex;flex-direction:column;height:calc(100dvh - 165px);min-height:410px}aside>.line{padding:12px 16px}nav{overflow:auto;overscroll-behavior:contain;flex:1;border-block:1px solid #e4e9e5}.row{width:100%;text-align:left;padding:13px 16px;border-radius:0;border:0;border-bottom:1px solid #edf0ec;justify-content:flex-start}.row:focus-visible{outline-offset:-3px}.row[aria-current=true]{background:#e3f4ea;box-shadow:inset 4px 0 #1a805f}.row span{flex:1;min-width:0}.row b,.row small,.ellipsis{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row small{margin-top:4px;font-size:12px}.row em{font-style:normal;font-size:12px;color:#326455;background:#edf5f0;padding:4px 7px;border-radius:5px;max-width:26%}.row time{font-size:13px;color:#5b6c64}article>section{padding:18px 22px;border-bottom:1px solid #e3e9e4}article>section:last-child{border:0}#deck{color:#f5fffb;background:#123e35;border-radius:13px 13px 0 0;padding-top:21px}#deck small,#deck output{color:#c4dfd4}#deck button{background:#ffffff0a;color:inherit;border-color:#ffffff45}#deck button:hover,#deck button[aria-pressed=true],#deck #play{background:#abf1c7;color:#093d2e;border-color:transparent}#deck #play{font-weight:700;min-width:82px}#wave{position:relative;margin:14px 0 5px;background:repeating-linear-gradient(90deg,#ffffff10 0 1px,transparent 1px 12.5%),linear-gradient(#ffffff12 1px,transparent 1px) center / 100% 50%;height:96px}canvas,#seek{position:absolute;inset:0;width:100%;height:100%;margin:0}#seek{opacity:0}#wave:focus-within{outline:2px solid #f6ce80}#missing{position:absolute;inset:35% 0;text-align:center}.controls{margin-top:12px;flex-wrap:wrap}.controls label{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px}#volume{width:90px;accent-color:#abf1c7}#notice{color:#ffdeb0}.pair,.metrics,#similar{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.pair{margin-top:10px}.pair button{display:block;text-align:left;font-size:13px}.metrics{grid-template-columns:repeat(4,1fr);margin:10px 0 14px}.metrics strong{display:block;font-size:17px;font-weight:600}.band{gap:3px;height:8px;margin-bottom:6px}.band i{height:100%;background:#237f66;border-radius:2px}.band i+i{background:#82c7ad}.band i:last-child{background:#e6ac50}#brief{white-space:pre-wrap;line-height:1.85;margin:10px 0;color:#304a41}#copy{color:#155944;font-weight:600}summary{color:#1c6852;font-weight:600}pre{font:13px/1.7 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}#similar{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}#similar button{display:block;text-align:left}#similar small{margin-top:4px}.empty{padding:24px;color:#566c63}#back{display:none}[hidden]{display:none!important}
+@media(max-width:900px){body{padding:0 14px 24px}main{grid-template-columns:1fr;gap:12px}aside{position:static;height:340px;min-height:0}#back{display:block}article{scroll-margin-top:8px}.tools{grid-template-columns:1fr 1fr auto;gap:8px}.tools input{grid-column:1/-1}header{flex-wrap:wrap;gap:4px;padding:14px 0}h1{font-size:17px}article>section{padding:15px}.row{padding:11px 12px}.metrics{grid-template-columns:repeat(2,1fr)}#similar{grid-template-columns:1fr}#volume{width:66px}.controls{gap:6px}.controls label{font-size:12px}#deck #play{min-width:70px}button,select{padding:9px}#wave{height:84px}h2{font-size:19px}.pair button{padding:10px 7px}input[type=search]{font-size:16px}}
+</style></head><body>
+<header><h1><svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#175745"/><path stroke="#abf1c7" stroke-width="2.6" d="M7 12v6m4-10v14m4-17v20m4-15v10m4-8v6"/></svg>Minecraft · 声音参考工作台</h1><output id="total"></output></header>
+<div class="tools" id="filters"><input type="search" id="find" aria-label="搜索声音" placeholder="搜索模组、用途、事件、特征或文件名"><select id="mod" aria-label="模组"><option value="">全部模组</option></select><select id="category" aria-label="用途"><option value="">全部用途</option></select><button id="reset">重置</button></div>
+<main><aside><div class="line"><h3>声音库</h3><output id="count"></output></div><nav id="list" aria-label="声音列表"></nav><div class="line"><button id="prev">上一页</button><output id="page"></output><button id="next">下一页</button></div></aside>
+<article id="panel" hidden>
+<section id="deck"><div class="line"><small id="origin"></small><button id="back">返回列表</button></div><h2 id="name"></h2><small id="style"></small>
+<div id="wave"><canvas aria-hidden="true"></canvas><small id="missing" hidden>无波形数据</small><input type="range" id="seek" min="0" max="1000" value="0" aria-label="试听进度"></div>
+<div class="line"><output id="clock"></output><small id="format"></small></div>
+<div class="controls"><button id="play">▶ 试听</button><button id="loop" aria-pressed="false">循环</button><label>音量<input type="range" min="0" max="100" value="65" id="volume"></label></div><p id="notice" role="status"></p></section>
+<section><div class="line"><h3>A/B 对比</h3><small>固定 A，再选一条作为 B</small></div><div class="pair"><button class="ellipsis" id="a">＋ 固定当前为 A</button><button class="ellipsis" id="b" disabled>B · 等待选择</button></div><button id="clear" hidden style="margin-top:10px">清除对比</button></section>
+<section><div class="line"><h3>声学特征</h3><small id="level"></small></div><div class="metrics" id="metrics"></div><div class="band" aria-hidden="true"><i></i><i></i><i></i></div><div class="line" id="energy"></div></section>
+<section><div class="line"><h3>原创音效生成参考</h3><button id="copy">复制参考</button></div><p id="brief"></p><small id="feedback" role="status"></small><details><summary id="summary"></summary><pre id="source"></pre></details></section>
+<section><h3>相似声音</h3><small>按时长、起音、频谱重心与三频能量匹配全库</small><div id="similar"></div></section>
+</article></main>
+<script>
+'use strict';
+const clips=__AUDIO_DATA__;
+const $=id=>document.getElementById(id), finite=Number.isFinite;
+const number=(n,d=0,unit='')=>finite(n)?n.toFixed(d)+unit:'—';
+const seconds=n=>number(n,2,' s');
+const file=c=>c.sources[0]?.path?.split(/[\\/]/).pop()||'未命名音频';
+const modName=s=>s.name||s.id;
+const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
+const mods=new Map(), categories=new Set();
+const index=clips.map(c=>{
+  if(c.category) categories.add(c.category);
+  const terms=[c.category,c.style];
+  for(const s of c.sources){mods.set(s.id,modName(s));terms.push(s.id,s.name,s.path,...s.events)}
+  return terms.join(' ').toLowerCase();
+});
+const sortZh=(a,b)=>a.localeCompare(b,'zh-CN');
+for(const [id,name] of [...mods].sort((a,b)=>sortZh(a[1],b[1]))) $('mod').add(new Option(name===id?id:`${name} · ${id}`,id));
+for(const name of [...categories].sort(sortZh)) $('category').add(new Option(name,name));
+$('total').textContent=`离线库　${mods.size} 个模组 · ${clips.length.toLocaleString()} 条声音`;
+const size=30, audio=new Audio(), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+let results=[],page=0,current,A,B,frame,timer;
+function filter(){
+  const words=$('find').value.trim().toLowerCase().split(/\s+/), mod=$('mod').value, category=$('category').value;
+  results=clips.filter((c,i)=>(!category||c.category===category)&&(!mod||c.sources.some(s=>s.id===mod))&&words.every(w=>index[i].includes(w)));
+  page=0;renderList();
+}
+function renderList(){
+  const list=$('list'),pages=Math.ceil(results.length/size);
+  $('count').textContent=`匹配 ${results.length.toLocaleString()} 条`;
+  $('page').textContent=pages?`${page+1} / ${pages}`:'无结果';
+  $('prev').disabled=!page;$('next').disabled=page+1>=pages;
+  list.replaceChildren();list.scrollTop=0;
+  if(!pages){const empty=node('p','没有匹配的声音。试试更短的关键词或重置筛选。');empty.className='empty';list.append(empty)}
+  for(const c of results.slice(page*size,(page+1)*size)){
+    const row=node('button',''),label=node('span','');row.className='row';row.setAttribute('aria-current',c===current);
+    label.append(node('b',file(c)),node('small',[...new Set(c.sources.map(modName))].join(' · ')+'　'+(c.style||'')));
+    row.append(label,node('em',c.category||'未分类'),node('time',seconds(c.duration)));
+    row.title=index[clips.indexOf(c)];row.onclick=()=>choose(c);list.append(row);
+  }
+}
+$('find').oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,100)};
+$('category').onchange=$('mod').onchange=filter;
+$('reset').onclick=()=>{$('find').value=$('mod').value=$('category').value='';filter()};
+$('prev').onclick=()=>{page--;renderList()};$('next').onclick=()=>{page++;renderList()};
+$('back').onclick=()=>$('filters').scrollIntoView();
+function draw(){
+  if(!current)return;
+  const t=audio.currentTime||0,d=finite(audio.duration)?audio.duration:current.duration,f=d>0?Math.min(1,t/d):0;
+  $('clock').textContent=seconds(t)+' / '+seconds(d);$('seek').value=f*1000;
+  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+  if($('missing').hidden){
+    const step=w/current.wave.length;
+    current.wave.forEach((v,i)=>{const height=Math.max(2,h*Math.min(1,Math.max(0,v))*.94);ctx.fillStyle=i*step<w*f?'#ffcc75':'#96e5ba';ctx.fillRect(i*step+step*.13,(h-height)/2,step*.74,height)});
+  }
+  ctx.fillStyle='#fff';ctx.fillRect(w*f,0,2*devicePixelRatio,h);
+}
+new ResizeObserver(()=>{canvas.width=canvas.clientWidth*devicePixelRatio;canvas.height=canvas.clientHeight*devicePixelRatio;draw()}).observe(canvas);
+function progress(){draw();if(!audio.paused)frame=requestAnimationFrame(progress)}
+audio.onplay=()=>{$('play').textContent='Ⅱ 暂停';cancelAnimationFrame(frame);progress()};
+audio.onpause=()=>{$('play').textContent='▶ 试听';cancelAnimationFrame(frame);draw()};
+audio.onloadedmetadata=()=>{$('seek').disabled=!(audio.duration>0);draw()};
+audio.onerror=()=>{if(audio.hasAttribute('src'))$('notice').textContent='无法读取音频，请检查本地文件或浏览器的 OGG 支持。'};
+function play(){audio.play().catch(e=>{if(e.name!=='AbortError')$('notice').textContent='试听失败，请检查本地音频和浏览器播放权限。'})}
+$('play').onclick=()=>audio.paused?play():audio.pause();
+$('seek').oninput=()=>{if(finite(audio.duration)){audio.currentTime=audio.duration*$('seek').value/1000;draw()}};
+$('loop').onclick=()=>{$('loop').setAttribute('aria-pressed',audio.loop=!audio.loop)};
+$('volume').oninput=()=>audio.volume=$('volume').value/100;$('volume').oninput();
+function pair(){
+  $('a').textContent=A?'▶ A · '+file(A):'＋ 固定当前为 A';$('b').textContent=B?'▶ B · '+file(B):'B · 等待选择';
+  $('a').setAttribute('aria-pressed',!!A&&current===A);$('b').setAttribute('aria-pressed',!!B&&current===B);
+  $('b').disabled=!B;$('clear').hidden=!A;
+}
+$('a').onclick=()=>{if(A)choose(A,true);else{A=current;pair()}};
+$('b').onclick=()=>choose(B,true);$('clear').onclick=()=>{A=B=null;pair()};
+const dimensions=['duration','attack_ms','centroid_hz','low','mid','high'];
+function similar(c){
+  const best=[];
+  for(const other of clips){
+    if(c===other||other.error)continue;
+    let sum=0,count=0;
+    for(const key of dimensions){const a=c[key],b=other[key];if(finite(a)&&finite(b)){sum+=Math.abs(a-b)/Math.max(1,a,b);count++}}
+    if(count<3)continue;
+    const score=(sum+dimensions.length-count)/dimensions.length;
+    if(best.length===3&&score>=best[2].score)continue;
+    best.push({other,score});best.sort((a,b)=>a.score-b.score);best.length=Math.min(best.length,3);
+  }
+  $('similar').replaceChildren();
+  if(!best.length)$('similar').textContent='暂无可比较的测量数据。';
+  for(const {other} of best){const btn=node('button',''),name=node('b',file(other));name.className='ellipsis';btn.append(name,node('small',`${other.category||'未分类'} · ${seconds(other.duration)}`));btn.onclick=()=>choose(other);$('similar').append(btn)}
+}
+function choose(c,autoplay=false,initial=false){
+  current=c;if(A&&A!==c)B=c;pair();$('panel').hidden=false;
+  audio.pause();audio.removeAttribute('src');$('seek').disabled=true;
+  const valid=typeof c.hash==='string'&&/^[a-f0-9]{8,128}$/i.test(c.hash);
+  if(valid)audio.src='clips/'+c.hash+'.ogg';audio.load();$('play').disabled=!valid;
+  $('notice').textContent=valid?(c.error?'测量失败：'+c.error:''):'音频标识无效，已禁用试听。';
+  $('name').textContent=file(c);$('origin').textContent=[c.category,...new Set(c.sources.map(modName))].filter(Boolean).join('  /  ');
+  $('style').textContent=c.style||'暂无特征说明';$('format').textContent=number(c.rate,0,' Hz')+' · '+number(c.channels,0,' 声道');
+  $('missing').hidden=Array.isArray(c.wave)&&c.wave.length>0&&c.wave.every(finite);draw();
+  $('level').textContent='峰值 '+number(c.peak_db,1,' dB');$('metrics').replaceChildren();
+  for(const [key,value] of [['时长',seconds(c.duration)],['起音',number(c.attack_ms,1,' ms')],['频谱重心',number(c.centroid_hz,0,' Hz')],['均方根',number(c.rms_db,1,' dB')]]){
+    const cell=node('div','');cell.append(node('small',key),node('strong',value));$('metrics').append(cell)
+  }
+  $('energy').replaceChildren();document.querySelectorAll('.band i').forEach((bar,i)=>{
+    const v=[c.low,c.mid,c.high][i];bar.style.width=finite(v)?Math.min(1,Math.max(0,v))*100+'%':'0';
+    $('energy').append(node('small',['低频','中频','高频'][i]+' '+(finite(v)?number(v*100,1,'%'):'—')))
+  });
+  $('brief').textContent=c.brief||'暂无生成建议。';$('copy').disabled=!c.brief;$('feedback').textContent='';
+  $('summary').textContent=`查看来源与事件（${c.sources.length}）`;
+  $('source').textContent=c.sources.map(s=>`${modName(s)} · ${s.id}\n版本哈希　${s.sha||'—'}\n资源路径　${s.path}\n声音事件　${s.events.join('、')||'未关联'}`).join('\n\n')+'\n\n音频哈希　'+c.hash;
+  similar(c);document.querySelectorAll('.row').forEach((row,i)=>row.setAttribute('aria-current',results[page*size+i]===c));if(autoplay&&valid)play();
+  if(!initial&&matchMedia('(max-width:900px)').matches)$('panel').scrollIntoView();
+}
+$('copy').onclick=async()=>{
+  const target=current;
+  try{await navigator.clipboard.writeText(target.brief);if(target===current)$('feedback').textContent='参考文案已复制。'}
+  catch{if(target!==current)return;getSelection().selectAllChildren($('brief'));$('feedback').textContent='已选中文案，请手动复制。'}
+};
+filter();if(clips.length)choose(clips.find(c=>!c.error)||clips[0],false,true);
+</script></body></html>
