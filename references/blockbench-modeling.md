@@ -40,6 +40,8 @@ Unless the user explicitly specifies a different presentation, the preset select
 
 ## Completion Checks
 
+- Check spatial overlap separately from UVs. For final GeckoLib cube exports run the [model and motion audit](model-audit.md) on the packaged geometry, animation and texture. Where supported and authorized, inspect the [blind sequence and same-camera comparison](animation-sheet.md) before accepting the asset. Include rest, maximum reach, actual hit, recovery, phase change, fall and loop seam where applicable. Check the usual low player angle in addition to front, side and rear. Report skipped tracks, uncovered frames and remaining visual or in-game checks explicitly.
+
 - Confirm that the affected textured faces have valid, non-degenerate UV regions within their assigned texture bounds, with intended orientation and no accidental overlap or stretching. Check the actual model format and saved data rather than assuming one universal UV representation.
 - Compare the UV layout/template with the resulting texture: each affected part must map to its intended painted surface region, and the work must not reduce to mapping arbitrary faces onto a prepainted palette. Retain available authoring evidence of the UV-before-paint order; final pixels or a visually acceptable preview alone do not establish how the asset was authored.
 - Check texture dimensions, assignments, file references, and consistency between the editable model and required exports. After UV or geometry edits, confirm that no affected face still uses stale artwork or coordinates.

@@ -24,3 +24,4 @@ For rendering-heavy tasks:
 
 Use the bundled templates and references in this skill directory when the target project needs shader capture, baseline comparison, or smoke-test scaffolding.
 
+For brightness, emissive layers, combat cues or visual comparisons, follow [同条件画面与预警核对](visual-evidence.md). Isolate builds, match the camera and check the fallback against authoritative gameplay. Without [client testing permission](../SKILL.md#verification-scope), use existing evidence and offline fixtures only; record missing observations.

@@ -1,0 +1,326 @@
+import hashlib
+import json
+import math
+import subprocess
+import sys
+
+import pytest
+
+from scripts.mc1211_build_kb import write_json
+
+pytest.importorskip('numpy')
+pytest.importorskip('shapely.geometry')
+from scripts import model_audit
+
+
+def cube(origin, size, **options):
+    return dict(origin=origin, size=size, uv=[0, 0]) | options
+
+
+def geometry(*bones):
+    description = dict(identifier='geometry.sample', texture_width=32, texture_height=32)
+    return dict(description=description, bones=list(bones))
+
+
+def faces(*cubes, atlas=None, near=0.01):
+    rig = model_audit.Rig(geometry(dict(name='body', cubes=cubes)), atlas)
+    return list(rig.faces(near))
+
+
+@pytest.fixture
+def panels():
+    return [cube([0, 0, 0], [2, 2, 2]), cube([1, 1, 0], [2, 2, 1])]
+
+
+def test_coplanar_reports_actual_shared_polygon(panels):
+    face, = faces(*panels)
+    assert face['kind'] == 'coplanar' and face['pair'] == ['body#1', 'body#2']
+    assert face['faces'] == ['-Z', '-Z'] and face['normal'] == [0, 0, -1]
+    assert face['gap'] == 0 and face['area'] == 1
+    assert {tuple(p) for p in face['polygon']} == {(1, 1, 0), (1, 2, 0), (2, 1, 0), (2, 2, 0)}
+
+
+def test_rotated_faces_clip_to_octagon():
+    a = cube([-1, -1, 0], [2, 2, 2])
+    b = cube([-1, -1, 0], [2, 2, 1], rotation=[0, 0, 45])
+    face, = faces(a, b)
+    assert len(face['polygon']) == 8
+    assert face['area'] == pytest.approx(8 * (math.sqrt(2) - 1))
+
+
+@pytest.mark.parametrize('origin', [[2, 2, 0], [2, 2, 2]])
+def test_edge_and_point_have_no_area(panels, origin):
+    assert faces(panels[0], cube(origin, [1, 1, 1])) == []
+
+
+def test_opposing_contact_is_not_a_same_direction_overlap(panels):
+    face, = faces(panels[0], cube([1, 1, 2], [2, 2, 1]))
+    assert face['kind'] == 'opposed' and face['faces'] == ['+Z', '-Z']
+    assert face['area'] == 1 and face['gap'] == 0
+
+
+def test_near_threshold_is_inclusive(panels):
+    panels[1]['origin'][2] = 0.005
+    face, = faces(*panels, near=0.005)
+    assert face['kind'] == 'near' and face['gap'] == 0.005
+    assert faces(*panels, near=0.004) == []
+
+
+@pytest.fixture
+def atlas():
+    return pytest.importorskip('PIL.Image').new('L', (32, 32), 255)
+
+
+@pytest.mark.parametrize('options, alpha, kind', [
+    ({}, 'transparent', 'transparent'),
+    (dict(uv={'north': dict(uv=[4, 4], uv_size=[-2, -2])}), 'transparent', 'transparent'),
+    (dict(uv={'north': dict(uv=[3, 3], uv_size=[2, 2])}), 'mixed', 'coplanar'),
+    (dict(uv={'south': dict(uv=[2, 2], uv_size=[2, 2])}), 'absent', 'transparent'),
+    (dict(mirror=True), 'unknown', 'coplanar'),
+    (dict(uv=[32, 32]), 'unknown', 'coplanar'),
+])
+def test_alpha_follows_box_or_face_uv(panels, atlas, options, alpha, kind):
+    panels[0].update(options)
+    panels[1]['uv'] = [10, 0]
+    atlas.paste(0, (2, 2, 4, 4))
+    face, = faces(*panels, atlas=atlas)
+    assert face['alpha'] == [alpha, 'opaque'] and face['kind'] == kind
+
+
+def test_mirror_inheritance_and_explicit_override(panels, atlas):
+    panels[1]['mirror'] = False
+    rig = model_audit.Rig(geometry(dict(name='body', mirror=True, cubes=panels)), atlas)
+    face, = rig.faces(0)
+    assert face['alpha'] == ['unknown', 'opaque'] and face['kind'] == 'coplanar'
+
+
+def test_only_fully_opaque_enclosure_downgrades_risk(panels, atlas):
+    shell = cube([-1, -1, -1], [5, 5, 5], uv=[0, 10])
+    face, = faces(*panels, shell, atlas=atlas)
+    assert face['kind'] == 'enclosed' and face['cover'] == ['body#3']
+    atlas.putpixel((5, 15), 0)
+    face, = faces(*panels, shell, atlas=atlas)
+    assert face['kind'] == 'coplanar' and not face['cover']
+
+
+@pytest.mark.parametrize('origin, size, gap', [
+    ([0, 0, -1], [1.75, 3, 2], 0),
+    ([-1, -1, -2.001], [5, 5, 2], 0.005),
+])
+def test_partial_or_detached_cover_does_not_hide_pair(panels, atlas, origin, size, gap):
+    panels[1]['origin'][2] = gap
+    shell = cube(origin, size, uv=[0, 10])
+    face, = [f for f in faces(*panels, shell, atlas=atlas) if f['pair'] == ['body#1', 'body#2']]
+    assert face['kind'] == ('near' if gap else 'coplanar') and not face['cover']
+
+
+@pytest.mark.parametrize('rotation, center', [
+    ([90, 0, 0], [3, 2, 1]), ([0, 90, 0], [5, 1, 2]), ([0, 0, 90], [4, -2, 6]),
+])
+def test_export_axes_and_animation_rotation(rotation, center):
+    body = dict(name='body', pivot=[2, -1, 3], cubes=[cube([2, 0, 5], [2, 2, 2])])
+    rig = model_audit.Rig(geometry(body))
+    clip = dict(animation_length=1, bones=dict(body=dict(rotation=rotation)))
+    tracks, *_ = model_audit.schedule(rig, clip, 1, [])
+    assert rig.pose(tracks)[0][0] == pytest.approx(center)
+
+
+def test_child_translation_is_in_parent_space():
+    arm = dict(name='arm', rotation=[0, 0, 90])
+    tip = dict(name='tip', parent='arm', rotation=[90, 0, 0], cubes=[cube([-1, -1, -1], [2, 2, 2])])
+    rig = model_audit.Rig(geometry(arm, tip))
+    clip = dict(animation_length=1, bones=dict(arm=dict(position=[5, 0, 0]), tip=dict(position=[1, 2, 3])))
+    tracks, *_ = model_audit.schedule(rig, clip, 1, [])
+    assert rig.pose(tracks)[0][0] == pytest.approx([7, -1, 3])
+
+
+@pytest.mark.parametrize('bone_inflate, override', [(0.25, {}), (1, dict(inflate=0.25))])
+def test_cube_then_parent_rotation_and_inflate(bone_inflate, override):
+    # 方盒先绕自身枢轴转到 (2,-2,0)，父骨再把它转到 (0,-2,0)，长边沿 Z。
+    part = cube([2.5, -0.5, -0.5], [1, 3, 1], pivot=[1, 0, 0], rotation=[0, 0, 90], **override)
+    child = dict(name='part', parent='arm', inflate=bone_inflate, cubes=[part])
+    arm = dict(name='arm', pivot=[1, 0, 1], rotation=[0, 90, 0])
+    target = dict(name='target', cubes=[cube([-0.75, -2.75, -1.75], [1.5, 1.5, 3.5])])
+    rig = model_audit.Rig(geometry(child, arm, target))
+    matches = list(rig.faces(0))
+    assert [f['kind'] for f in matches] == ['coplanar'] * 6
+    assert sorted(f['area'] for f in matches) == pytest.approx([2.25] * 2 + [5.25] * 4)
+
+
+def test_same_bone_overlap_and_touching_neighbor_are_not_penetrations(panels):
+    neighbor = dict(name='tip', cubes=[cube([1, 1, 2], [2, 2, 1])])
+    rig = model_audit.Rig(geometry(dict(name='body', cubes=panels), neighbor))
+    assert not rig.intersections(rig.rest)
+
+
+def test_cross_product_axis_separates_skew_boxes():
+    # 六个面法线的投影都有重叠，只有长边的叉积方向能分开这两个盒子。
+    a = cube([-3, -0.25, -0.25], [6, 0.5, 0.5])
+    b = cube([-3, 0.75, 0.75], [6, 0.5, 0.5], pivot=[0, 1, 1], rotation=[0, 45, -45])
+    rig = model_audit.Rig(geometry(dict(name='base', cubes=[a]), dict(name='tip', cubes=[b])))
+    assert not rig.intersections(rig.rest)
+
+
+def test_obb_detects_mid_interval_crossing_without_center_entry():
+    base = dict(name='base', cubes=[cube([-3, -0.5, -0.5], [6, 1, 1])])
+    tip = dict(name='tip', cubes=[cube([1.5, -1, -3.5], [1, 6, 1])])
+    rig = model_audit.Rig(geometry(base, tip))
+    motion = dict(position={'0': [0, 0, 0], '1': [0, 0, 6]})
+    clip = dict(animation_length=1, bones=dict(tip=motion))
+    result = model_audit.scan_clip(rig, clip, 1, [], rig.intersections(rig.rest))
+    assert result['frames'] == [0, 1] and 0.5 in result['samples']
+    risk, = result['risks']
+    assert risk['kind'] == 'obb' and risk['pair'] == ['base#1', 'tip#1']
+    assert risk['rest'] == 0 and risk['depth'] == 1 and not risk['joint']
+    assert 0 < risk['start'] <= risk['peak'] == 0.5 <= risk['end'] < 1
+
+
+def test_fast_rotation_separates_two_crossings():
+    base = dict(name='base', cubes=[cube([-0.5, -4.5, -0.5], [1, 1, 1])])
+    arm = dict(name='arm', cubes=[cube([3.5, -0.5, -0.5], [1, 1, 1])])
+    rig = model_audit.Rig(geometry(base, arm))
+    rotation = {'0': [0, 0, 0], '0.5': [0, 0, 180], '1': [0, 0, 0]}
+    clip = dict(animation_length=1, bones=dict(arm=dict(rotation=rotation)))
+    result = model_audit.scan_clip(rig, clip, 2, [], rig.intersections(rig.rest))
+    first, second = [e for e in result['risks'] if e['kind'] == 'obb']
+    assert 0 < first['start'] < first['peak'] == 0.25 < first['end'] < 0.5
+    assert 0.5 < second['start'] < second['peak'] == 0.75 < second['end'] < 1
+
+
+def test_nested_joint_only_reports_deeper_entry():
+    base = dict(name='base', cubes=[cube([-2, -2, -2], [4, 4, 4])])
+    inner = dict(name='inner', parent='base', cubes=[cube([0.5, -0.5, -0.5], [1, 1, 1])])
+    rig = model_audit.Rig(geometry(base, inner))
+    rest = rig.intersections(rig.rest)
+    motion = dict(position={'0': [0, 0, 0], '1': [0.5, 0, 0]})
+    clip = dict(animation_length=1, bones=dict(inner=motion))
+    assert model_audit.scan_clip(rig, clip, 2, [], rest)['risks'] == []
+    motion['position']['1'] = [-1, 0, 0]
+    risks = model_audit.scan_clip(rig, clip, 2, [], rest)['risks']
+    event, = [e for e in risks if e['kind'] == 'center' and e['pair'] == ['inner#1', 'base#1']]
+    assert event['joint'] and event['rest'] == 1 and event['depth'] == 2 and event['peak'] == 1
+
+
+@pytest.mark.parametrize('bones', [
+    [dict(name='arm', parent='missing')],
+    [dict(name='arm', parent='tip'), dict(name='tip', parent='arm')],
+    [dict(name='body')],
+    [dict(name='')],
+])
+def test_bad_bone_hierarchy_is_rejected(panels, bones):
+    with pytest.raises(ValueError):
+        model_audit.Rig(geometry(dict(name='body', cubes=panels), *bones))
+
+
+@pytest.mark.parametrize('bad', [
+    dict(origin=[True, 0, 0]), dict(rotation=[0, math.inf, 0]), dict(pivot=[1, 2]),
+    dict(size=[1, -1, 1]), dict(inflate=-2), dict(inflate=math.nan),
+])
+def test_bad_cube_is_rejected(panels, bad):
+    with pytest.raises(ValueError):
+        faces(panels[0], panels[1] | bad)
+
+
+def invoke(geo, out, *args, code=0):
+    command = [sys.executable, '-B', '-X', 'utf8', model_audit.__file__, geo.name, '--out', out.name]
+    result = subprocess.run([*command, *map(str, args)], cwd=geo.parent, capture_output=True, encoding='utf8')
+    assert result.returncode == code, (result.stdout, result.stderr)
+    assert 'Traceback' not in result.stderr
+    return result.stderr if code == 2 else result.stdout
+
+
+@pytest.fixture
+def resources(tmp_path, panels):
+    geo, animations, out = (tmp_path / name for name in ('模型 A.geo.json', '动作.json', '结果.json'))
+    body = geometry(dict(name='body', cubes=panels))
+    write_json(geo, {'format_version': '1.12.0', 'minecraft:geometry': [body]})
+    track = {'0.3': dict(vector=[0, 15, 0], easing='linear'), '0': [0, 0, 0]}
+    turn = dict(animation_length=1, loop=True, bones=dict(body=dict(rotation=track)))
+    write_json(animations, dict(animations=dict(turn=turn, idle=dict(animation_length=1, bones={}))))
+    return geo, animations, out
+
+
+def test_cli_selects_clip_hashes_inputs_and_keeps_hit_times(resources, atlas):
+    geo, animations, out = resources
+    texture = geo.with_name('贴图.png')
+    atlas.convert('RGBA').save(texture)
+    inputs = dict(geo=geo, animations=animations, texture=texture)
+    digests = {key: hashlib.sha256(path.read_bytes()).hexdigest() for key, path in inputs.items()}
+    text = invoke(geo, out, '--texture', texture.name, '--animations', animations.name, '--clip', 'turn',
+                  '--fps', 2, '--near', 0.02, '--hit', 0.4, '--hit', 0.5)
+    report = json.loads(out.read_text(encoding='utf8'))
+    assert report['model'] == 'geometry.sample' and report['sha256'] == digests
+    assert report['near'] == 0.02 and report['fps'] == 2 and report['manual']
+    assert 'coplanar' in text and report['faces'][0]['alpha'] == ['opaque', 'opaque']
+    assert report['parts']['body#1']['center'] == [1, 1, 1]
+    assert list(report['clips']) == ['turn'] and not report['skipped']
+    turn = report['clips']['turn']
+    assert turn['loop'] and turn['keys'] == [0, 0.3] and turn['hits'] == [0.4, 0.5]
+    assert turn['curves']['body']['rotation'] == [[0, [0, 0, 0]], [0.3, [0, 15, 0]]]
+    assert turn['frames'] == [0, 0.3, 0.4, 0.5, 1]
+    assert set(turn['frames']) < set(turn['samples']) and not turn['risks']
+
+
+def test_cli_skips_unsupported_clips_without_losing_valid_result(resources):
+    geo, animations, out = resources
+    clips = json.loads(animations.read_bytes())['animations']
+    bad = dict(
+        easing={'0': [0, 0, 0], '1': dict(vector=[0, 1, 0], easing='customEase')},
+        spline={'0': dict(vector=[0, 1, 0], lerp_mode='catmullrom')},
+        expression=['query.anim_time', 0, 0],
+        duplicate={'0': [0, 0, 0], '0.0': [0, 1, 0]},
+        late={'0': [0, 0, 0], '1.1': [0, 1, 0]},
+        missing_start={'0.1': [0, 0, 0]},
+    )
+    for name, track in bad.items():
+        clips[name] = dict(animation_length=1, bones=dict(body=dict(rotation=track)))
+    clips['orphan'] = dict(animation_length=1, bones=dict(unknown=dict(position=[0, 0, 0])))
+    clips['scale'] = dict(animation_length=1, bones=dict(body=dict(scale=[1, 1, 1])))
+    write_json(animations, dict(animations=clips))
+    text = invoke(geo, out, '--animations', animations.name, code=1)
+    report = json.loads(out.read_bytes())
+    assert set(report['clips']) == {'turn', 'idle'}
+    assert set(report['skipped']) == set(bad) | {'orphan', 'scale'}
+    assert 'customEase' in report['skipped']['easing'] and 'catmullrom' in report['skipped']['spline']
+    assert '未覆盖' in text
+
+
+def test_cli_marks_unscanned_flat_cube_and_preserves_existing_report(resources):
+    geo, _, out = resources
+    data = json.loads(geo.read_bytes())
+    data['minecraft:geometry'][0]['bones'][0]['cubes'].insert(0, cube([0, 0, 0], [0, 1, 1]))
+    write_json(geo, data)
+    invoke(geo, out, code=1)
+    before = out.read_bytes()
+    report = json.loads(before)
+    assert any('body#1' in note for note in report['notes'])
+    assert report['faces'][0]['pair'] == ['body#2', 'body#3']
+    invoke(geo, out, '--near', 1, code=2)
+    assert out.read_bytes() == before
+
+
+@pytest.mark.parametrize('args', [('--hit', 0.2), ('--clip', 'turn'), ('--fps', 0), ('--near', 'nan')])
+def test_cli_rejects_invalid_options(resources, args):
+    geo, _, out = resources
+    invoke(geo, out, *args, code=2)
+    assert not out.exists()
+
+
+@pytest.mark.parametrize('bad', ['broken_geo', 'multiple', 'clip', 'texture'])
+def test_cli_rejects_invalid_resources(resources, bad):
+    geo, animations, out = resources
+    args = []
+    if bad == 'broken_geo':
+        geo.write_bytes(b'{')
+    elif bad == 'multiple':
+        data = json.loads(geo.read_bytes())
+        data['minecraft:geometry'] *= 2
+        write_json(geo, data)
+    elif bad == 'clip':
+        args = ['--animations', animations.name, '--clip', 'missing']
+    else:
+        texture = geo.with_name('size.png')
+        pytest.importorskip('PIL.Image').new('RGBA', (16, 16)).save(texture)
+        args = ['--texture', texture.name]
+    invoke(geo, out, *args, code=2)
+    assert not out.exists()

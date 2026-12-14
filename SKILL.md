@@ -5,7 +5,7 @@ description: Mandatory primary skill for Minecraft mod development when build de
 
 # Minecraft Modding Skill
 
-Skill version: `3.29`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
+Skill version: `3.30`. If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
 ## Encoding Safety
 
@@ -28,7 +28,7 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, decode this JSON string and reply with the decoded value exactly once:
 
-`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.29)"`
+`"\u6211\u5df2\u77e5\u9053\u8fd9\u662f\u4e00\u4e2aMC\u9879\u76ee (3.30)"`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
@@ -142,6 +142,8 @@ The sub-agent output must separate functional findings from convention findings.
 
 ## Working Process
 
+Use compact results first, then expand the relevant source and callers. Reuse a verified symbol only for the same query, mappings, side, version and unchanged source/dependency digests. For a benchmark or cost investigation, start [per-call records](references/mod-cost.md) before research. Do not skip mandatory checks to reduce context.
+
 Use this sequence for Minecraft mod development tasks:
 
 For Blockbench resource-only tasks, follow [references/blockbench-modeling.md](references/blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset in addition to the applicable steps below.
@@ -163,6 +165,8 @@ For Blockbench resource-only tasks, follow [references/blockbench-modeling.md](r
 15. For version or Mixin changes, report the tested version combination, target-match/configuration evidence, relevant runtime-log results, and pending checks under section 3. Do not infer runtime compatibility from a successful build.
 
 ## Verification Scope
+
+- For exported GeckoLib cubes or motion, [scan the final assets](references/model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](references/encounter-review.md). Report unavailable evidence, not a pass.
 
 Choose verification from the complete change, not from one convenient file in a mixed change. These rules take precedence over broader testing suggestions elsewhere in this skill:
 

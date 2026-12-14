@@ -26,6 +26,10 @@ Preferred evidence order:
 
 If necessary, inspect the target Minecraft jar or build a lightweight knowledge base for the Minecraft game jar to avoid incorrect symbol guesses.
 
+#### Fabric 运行端边界
+
+新增渲染器、模型、键位、着色器或修改公共入口、注册与客户端依赖时，按[运行端检查](build-evidence.md#运行端检查)选择与工程匹配的客户端包或源集，追踪公共初始化和宿主延迟回调。分别报告目录组织、无客户端类路径检查与专用服务端加载证据；不能用目录名、导入或打包成功判定运行端安全。
+
 #### Upgrade and downgrade compatibility
 
 Before any version upgrade, downgrade, backport, mapping migration, or multi-version compatibility work, read [references/version-compatibility.md](version-compatibility.md). Record the source baseline, user-authorized target, affected modules, and dependency/toolchain compatibility evidence before edits. A requested Minecraft version change authorizes that target, not arbitrary loader, API, mapping, Gradle, or other dependency changes; explain required companion changes and obtain confirmation before applying them. Keep unrelated versions fixed.
@@ -39,4 +43,3 @@ Before adding or modifying a Mixin, and when a version/mapping/dependency change
 Prefer an existing compatible event/API or project extension point. If a Mixin is necessary, choose the stable, smallest-impact injection supported by the verified target and existing dependencies; preserve vanilla behavior and minimize conflicts with other mods. Do not unnecessarily overwrite vanilla methods or replace their behavior wholesale.
 
 Never hide Mixin injection failures with unsupported exception handling, `runCatching`, silent fallbacks, or weakened match requirements. Optional-mod gates must reflect a verified optional dependency, not conceal a broken required injection. After editing, inspect Mixin configuration, target matches, packaging/remapping where applicable, and relevant runtime logs. Compilation is not proof of injection success; runtime evidence must come from explicitly delegated testing or user-provided logs under Verification Scope, and missing evidence must be reported as unverified.
-

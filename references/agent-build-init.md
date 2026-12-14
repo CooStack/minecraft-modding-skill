@@ -27,3 +27,6 @@ Requirements:
 - If system `gradle` is missing, not on `PATH`, or not configured for the project, report that validation is blocked instead of invoking the wrapper.
 - When reporting the command choice to the user, state which path was used only if it materially affects troubleshooting or reproducibility.
 
+#### 可移植构建
+
+初始化或调整依赖时用仓库坐标和项目已有的版本管理机制，不要拼接 Gradle 内部缓存路径或按文件存在与否静默切换来源。交付可构建源码、变更解析路径或发现本机回退时，按[冷热构建对照](build-evidence.md#冷热构建对照)核对来源、实际版本和发布包；缺少网络或环境时标明未验证的路径，不清空用户缓存。

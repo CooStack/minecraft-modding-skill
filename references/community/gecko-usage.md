@@ -8,6 +8,7 @@
 
 ## 从用途选项目
 
+- 核对实战动作时，从服务端切招、同步刻追到控制器、附着层和实际姿势。按[逐招时序表](../encounter-review.md#逐招时序表)检查迟加入、反制中断和死亡切换。片段够长只能证明覆盖了该时刻。
 - [Occultism](geckolib/occultism.md)：查 Afrit、StorageController 和发光层；比较默认分支的渲染状态与历史提交的骨骼处理。
 - [Theurgy](geckolib/theurgy.md)：查 CalcinationOven 和 Distiller，从运转条件、动画控制器追到两套渲染入口。
 - [Epic Fight](geckolib/epic-fight.md)：查 `compileOnly`、兼容模块与几何转换；不要据此判断整个动作系统的底层实现。
