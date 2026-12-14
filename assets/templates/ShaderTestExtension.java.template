@@ -61,13 +61,3 @@ public final class ShaderTestExtension implements BeforeAllCallback, AfterAllCal
         throw new UnsupportedOperationException("Read GL_VENDOR and GL_RENDERER from the active context");
     }
 }
-
-record ShaderTestRuntime(
-    Path projectRoot,
-    Path artifactRoot,
-    Path baselineRoot,
-    Path sceneRoot,
-    long contextHandle,
-    String glVersion,
-    String driverString
-) {}

@@ -1,0 +1,4 @@
+- insert:
+    - id: minecraft-modding-context
+      name: '@local/minecraft-modding-context'
+      config: {}

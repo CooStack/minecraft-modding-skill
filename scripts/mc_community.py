@@ -465,6 +465,18 @@ def run(a):
                     yield {**info,**hit,'url':permalink(r,hit)}
 
 
+def research_cache():
+    if os.getenv('MC_COMMUNITY_CACHE'):
+        return Path(os.environ['MC_COMMUNITY_CACHE'])
+    local = Path(__file__).resolve().parents[1]/'research/community-cache'
+    pointer = Path.home()/'.config/minecraft-modding-skill/community-cache.txt'
+    if not local.is_dir() and pointer.is_file():
+        target = Path(pointer.read_text(encoding='utf8').strip()).expanduser()
+        if target.is_absolute() and target.is_dir():
+            return target
+    return local
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('mode',choices=['route','card','symbol','members','refs','calls','callers','flow','explain','imports','links','file','art','evidence','source'])
@@ -484,9 +496,7 @@ def main():
     ap.add_argument('--offset',type=int,default=0)
     ap.add_argument('--limit',type=int,default=5)
     ap.add_argument('--json',action='store_true')
-    local = Path(__file__).resolve().parents[1]/'research/community-cache'
-    ap.add_argument('--cache',type=Path,default=os.getenv('MC_COMMUNITY_CACHE') or local,
-                    help='外部索引目录。默认取技能根下 research/community-cache，可用 MC_COMMUNITY_CACHE 覆盖')
+    ap.add_argument('--cache',type=Path,help='优先于 MC_COMMUNITY_CACHE、技能内研究缓存和用户缓存指针')
     a=ap.parse_args()
     art_options = sum(map(bool,(a.clip or a.bone,a.edges,a.list_art)))
     if art_options and a.mode!='art' or art_options>1:
@@ -505,6 +515,8 @@ def main():
         ap.error('分页参数越界')
     found=False
     try:
+        if a.cache is None:
+            a.cache = research_cache()
         for i,hit in enumerate(run(a)):
             if i<a.offset:
                 continue

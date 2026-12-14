@@ -1,0 +1,20 @@
+package {{package_name}}.graphics
+
+/**
+ * 保存一次着色器基准比较的确定性指标。
+ *
+ * @property sceneId 场景稳定标识
+ * @property matchesBaseline 所有阈值是否均满足基准要求
+ * @property rmse 所有像素通道的均方根误差
+ * @property maxDiff 单个颜色通道的最大绝对差值
+ * @property failingPixelsRatio 超出容差的像素比例
+ * @property brightRegionShiftPx 明亮区域相对基准的位移，单位为像素
+ */
+data class ShaderCompareResult(
+    val sceneId: String,
+    val matchesBaseline: Boolean,
+    val rmse: Double,
+    val maxDiff: Int,
+    val failingPixelsRatio: Double,
+    val brightRegionShiftPx: Double,
+)

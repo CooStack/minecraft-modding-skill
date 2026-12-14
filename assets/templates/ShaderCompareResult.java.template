@@ -1,0 +1,10 @@
+package {{package_name}}.graphics;
+
+record ShaderCompareResult(
+    String sceneId,
+    boolean matchesBaseline,
+    double rmse,
+    int maxDiff,
+    double failingPixelsRatio,
+    double brightRegionShiftPx
+) {}

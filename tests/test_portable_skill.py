@@ -50,6 +50,18 @@ def test_shareable_text():
         assert not local.search(path.read_text(encoding='utf8')), path.relative_to(root)
 
 
+def test_skill_metadata():
+    skill = (root / 'SKILL.md').read_text(encoding='utf8')
+    activation = (root / 'agents/openai.yaml').read_text(encoding='utf8')
+    match = re.search(r'^Skill version: `([^`]+)`\.', skill, re.M)
+    assert match, '缺少 Skill 版本'
+    version = match.group(1)
+    assert skill.count(f'我已知道这是一个MC项目 ({version})') == 1
+    assert activation.count(f'我已知道这是一个MC项目 ({version})') == 1
+    for path in (root / 'SKILL.md', root / 'agents/openai.yaml'):
+        assert not path.read_bytes().startswith(b'\xef\xbb\xbf'), path.relative_to(root)
+
+
 def test_template(tmp_path):
     project = tmp_path / '新 工程'
     args = [sys.executable, '-B', '-X', 'utf8', str(root/'scripts/new_mod.py'), 'tea_house', '--name', '山间茶馆', '--out', project.name]

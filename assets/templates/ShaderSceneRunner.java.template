@@ -11,23 +11,3 @@ public final class ShaderSceneRunner {
         throw new UnsupportedOperationException("Serialize result metadata to JSON");
     }
 }
-
-record ShaderRenderResult(
-    String sceneId,
-    String pipelineVariant,
-    String glVersion,
-    String driver,
-    int viewportWidth,
-    int viewportHeight,
-    String actualImagePath
-) {}
-
-record ShaderSceneManifest(
-    String sceneId,
-    String pipelineVariant,
-    String baseline
-) {
-    static ShaderSceneManifest load(Path path) {
-        throw new UnsupportedOperationException("Load and validate the scene manifest JSON");
-    }
-}

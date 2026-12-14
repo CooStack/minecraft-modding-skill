@@ -1,0 +1,11 @@
+package {{package_name}}.graphics;
+
+record ShaderRenderResult(
+    String sceneId,
+    String pipelineVariant,
+    String glVersion,
+    String driver,
+    int viewportWidth,
+    int viewportHeight,
+    String actualImagePath
+) {}

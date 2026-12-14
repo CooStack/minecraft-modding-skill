@@ -1,0 +1,22 @@
+package {{package_name}}.graphics
+
+/**
+ * 保存一次离屏着色器渲染的环境信息和最终图像路径。
+ *
+ * @property sceneId 场景稳定标识
+ * @property pipelineVariant 本次使用的渲染管线变体
+ * @property glVersion 实际 OpenGL 上下文版本
+ * @property driver 驱动厂商和渲染器信息
+ * @property viewportWidth 视口宽度，单位为像素
+ * @property viewportHeight 视口高度，单位为像素
+ * @property actualImagePath 最终渲染图像的相对路径
+ */
+data class ShaderRenderResult(
+    val sceneId: String,
+    val pipelineVariant: String,
+    val glVersion: String,
+    val driver: String,
+    val viewportWidth: Int,
+    val viewportHeight: Int,
+    val actualImagePath: String,
+)

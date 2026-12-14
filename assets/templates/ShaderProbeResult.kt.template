@@ -1,0 +1,16 @@
+package {{package_name}}.graphics
+
+/**
+ * 保存一次状态探针的输出位置和关键状态快照。
+ *
+ * @property sceneId 场景稳定标识
+ * @property probeJsonPath 探针 JSON 的相对路径
+ * @property uniformSnapshot 键为 uniform 名称，值为可序列化的实际状态值
+ * @property glErrors 捕获期间记录的 OpenGL 错误文本
+ */
+data class ShaderProbeResult(
+    val sceneId: String,
+    val probeJsonPath: String,
+    val uniformSnapshot: Map<String, Any?>,
+    val glErrors: List<String>,
+)

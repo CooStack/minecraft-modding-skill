@@ -1,0 +1,141 @@
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from xml.etree import ElementTree
+
+from scripts import mc_dsh
+
+
+class DshTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory(prefix='dsh 适配 ')
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.skill_root = Path(mc_dsh.__file__).resolve().parents[1]
+        scripts = self.root / 'scripts'
+        scripts.mkdir()
+        bundle = shutil.copytree(mc_dsh.BUNDLE, scripts / 'dsh')
+        self.enterContext(patch.object(mc_dsh, 'BUNDLE', bundle))
+        self.enterContext(patch.dict(os.environ, MC_DSH_PYTHON=sys.executable))
+        self.hook = scripts / 'mc_hook.py'
+
+    def test_profile_only_and_recovery_without_hook(self):
+        for action in ('install', 'update', 'uninstall', 'doctor'):
+            with self.assertRaisesRegex(ValueError, '项目级'):
+                mc_dsh.manage(action, self.root, False)
+        with self.assertRaisesRegex(FileNotFoundError, 'mc_hook'):
+            mc_dsh.manage('doctor', None, False)
+        self.assertIn('remove_bundle', mc_dsh.manage('uninstall', None, False))
+
+    def test_bundle_and_manual_steps(self):
+        self.hook.touch()
+        bundle = mc_dsh.BUNDLE
+        self.assertIn(mc_dsh.NAME, (bundle / 'cordis.patch.yml').read_text(encoding='utf8'))
+        ElementTree.parse(bundle / 'icon.svg')
+        package = json.loads((bundle / 'package.json').read_text(encoding='utf8'))
+        self.assertIn('docs', package['files'])
+        ElementTree.parse(bundle / 'docs' / 'preview.svg')
+        for lang in ('zh', 'en'):
+            locale = json.loads((bundle / 'locale' / f'{lang}.json').read_text(encoding='utf8'))
+            meta = locale['meta']
+            detail = (bundle / meta['detail']).read_text(encoding='utf8').strip()
+            self.assertRegex(detail, r'^!\[.+\]\(preview\.svg\)$')
+            self.assertRegex(meta['description'], r'(?i)(profile|配置档)')
+            self.assertRegex(meta['description'], 'Python')
+            self.assertTrue(meta['title'] and meta['description'])
+        for action, tool in [('install', 'install_bundle'), ('update', 'set_plugin'), ('doctor', '未验证')]:
+            result = mc_dsh.manage(action, None, False)
+            self.assertIn(tool, result)
+            self.assertIn(str(bundle), result)
+            self.assertIn('dry-run', mc_dsh.manage(action, None, True))
+
+    @unittest.skipUnless(shutil.which('node'), '需要 Node.js 测试 Host 插件')
+    def test_pre_step_contract(self):
+        shutil.copy2(self.skill_root / 'scripts' / 'mc_hook.py', self.hook)
+        scripts = self.hook.parent
+        shutil.copy2(self.skill_root / 'scripts' / 'mc_environment.py', scripts / 'mc_environment.py')
+        shutil.copytree(self.skill_root / 'assets', self.root / 'assets')
+        shutil.copytree(self.skill_root / 'references', self.root / 'references')
+        project = self.root / 'Minecraft 项目'
+        project.mkdir()
+        script = self.root / 'dsh-event-test.mjs'
+        script.write_text(f"""
+const assert = (await import('node:assert/strict')).default
+const {{ apply }} = await import('./scripts/dsh/index.js')
+let listener, remote = false, dispose
+const session = {{ id: 'session', header: {{}} }}
+const agent = {{ id: 'session', session }}
+const directory = {json.dumps(str(project))}
+const ctx = {{
+  on(name, fn, options) {{
+    if (name === 'agent/pre-step') {{ assert.equal(options.prepend, true); listener = fn }}
+    else if (name === 'dispose') dispose = fn
+    else assert.fail(`unexpected event: ${{name}}`)
+  }},
+  workingDirectory: {{
+    get(value) {{ assert.equal(value, session); return directory }},
+    host(value) {{ assert.equal(value, session); return remote ? {{ id: 'ssh', cwd: directory }} : undefined }},
+  }},
+}}
+apply(ctx)
+const msg = text => ({{ id: `u-${{text}}`, source: {{ kind: 'user' }}, role: 'user', content: [{{ type: 'text', text }}] }})
+const run = async (message, decision = {{ kind: 'enter', messages: [message], startsRequestSeries: true }}, signal = new AbortController().signal) =>
+  listener({{ agent, messages: [message], signal }}, async () => decision)
+const first = msg('Minecraft NeoForge 1.21.1 机器存储物品，右键打开界面')
+const source = kind => ({{ source: {{ kind }} }})
+const skill = source('skill-catalog'), time = source('time-context')
+const firstDecision = {{ kind: 'enter', messages: Object.freeze([first, skill, time]), startsRequestSeries: true }}
+const out = await run(first, firstDecision)
+assert.equal(out.startsRequestSeries, true)
+assert.deepEqual(out.messages.map(m => m.source.kind), ['user','skill-catalog','minecraft-modding-knowledge','time-context'])
+assert.equal(out.messages[0], first)
+assert.equal(out.messages[2].source.form, 'recall')
+assert.equal(out.messages[2].role, 'user')
+assert.equal(await run(first, out), out)
+assert.equal(first.content.length, 1)
+assert.match(out.messages[2].content[0].text, /Minecraft Modding Knowledge/)
+assert.match(out.messages[2].content[0].text, /references\\//)
+const nextPrompt = msg('Minecraft GeckoLib 给实体添加一个动画')
+const next = await run(nextPrompt)
+assert.equal(next.messages[0], nextPrompt)
+assert.match(next.messages[1].content[0].text, /Minecraft Modding Knowledge/)
+const unrelated = msg('Python csv')
+assert.deepEqual((await run(unrelated)).messages, [unrelated])
+assert.equal((await run(first, {{kind:'enter', messages:[skill,time]}})).messages.length, 2)
+session.header.origin = 'subagent'
+assert.equal(await run(first, firstDecision), firstDecision)
+delete session.header.origin
+const rejected = {{ kind: 'reject' }}
+assert.equal(await run(first, rejected), rejected)
+remote = true
+assert.equal(await run(first, firstDecision), firstDecision)
+remote = false
+const cancelled = new AbortController()
+cancelled.abort()
+const cancelledMessage = msg('Minecraft GeckoLib 动画取消')
+assert.deepEqual((await run(cancelledMessage, undefined, cancelled.signal)).messages, [cancelledMessage])
+dispose()
+assert.equal(await run(first, firstDecision), firstDecision)
+""", encoding='utf8')
+        env = os.environ.copy()
+        env['MC_HOOK_CACHE'] = 'off'
+        env['MC_DSH_PYTHON'] = sys.executable
+        request = json.dumps({'prompt': 'Minecraft NeoForge 1.21.1 机器存储物品，右键打开界面',
+                              'cwd': str(project), 'session_id': 'probe', 'host': 'dsh'}, ensure_ascii=False)
+        probe = subprocess.run([sys.executable, '-X', 'utf8', str(self.hook)], cwd=self.root,
+                               input=request, env=env, capture_output=True, text=True,
+                               encoding='utf8', timeout=10)
+        self.assertIn('Minecraft Modding Knowledge', probe.stdout, probe.stderr)
+        result = subprocess.run([shutil.which('node'), str(script)], cwd=self.root, env=env,
+                                capture_output=True, text=True, encoding='utf8', timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

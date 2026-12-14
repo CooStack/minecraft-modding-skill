@@ -1,0 +1,95 @@
+package {{package_name}}.graphics
+
+import java.nio.file.Path
+
+/**
+ * 将此抽象替换为项目实际的客户端自动化或调试工具。
+ *
+ * 如果目标模组已有运行时测试工具，应直接适配它，不要创建第二套并行的
+ * 冒烟测试系统。在 CooParticlesAPI 风格的项目中，这里可以对应
+ * TestManager 以及项目本地的 TestGroup 或 TestOption 编排。
+ */
+interface SmokeClientHarness {
+    /**
+     * 加载冒烟测试所需的固定世界。
+     *
+     * 示例：`client.loadTestWorld("shader-smoke-flat")`。
+     *
+     * @param worldId 测试世界的稳定标识
+     */
+    fun loadTestWorld(worldId: String)
+
+    /**
+     * 启用指定的测试着色器。
+     *
+     * 示例：`client.enableShader("glow-sphere")`。
+     *
+     * @param shaderId 着色器或效果的稳定标识
+     */
+    fun enableShader(shaderId: String)
+
+    /**
+     * 触发客户端资源重载并等待项目测试工具完成该操作。
+     *
+     * 示例：`client.reloadResources()`。
+     */
+    fun reloadResources()
+
+    /**
+     * 将测试窗口调整到指定像素尺寸。
+     *
+     * 示例：`client.resizeWindow(width = 1280, height = 720)`。
+     *
+     * @param width 窗口宽度，单位为像素
+     * @param height 窗口高度，单位为像素
+     */
+    fun resizeWindow(width: Int, height: Int)
+
+    /**
+     * 等待指定渲染阶段的帧边界，避免在未完成的帧中捕获图像。
+     *
+     * 示例：`client.waitForFrameBoundary("world-pass")`。
+     *
+     * @param name 项目测试工具识别的渲染阶段名称
+     */
+    fun waitForFrameBoundary(name: String)
+
+    /**
+     * 将当前客户端帧写入目标路径。
+     *
+     * 示例：`client.captureFrame(outputDir.resolve("frame.png"))`。
+     *
+     * @param path 输出图像路径
+     */
+    fun captureFrame(path: Path)
+
+    /**
+     * 检查当前测试流程是否产生 OpenGL 错误，存在错误时应使测试失败。
+     *
+     * 示例：`client.assertNoOpenGlErrors()`。
+     */
+    fun assertNoOpenGlErrors()
+
+    /**
+     * 将日志、版本和渲染状态等诊断信息写入制品目录。
+     *
+     * 示例：`client.collectDiagnostics(outputDir)`。
+     *
+     * @param outputDir 诊断制品目录
+     */
+    fun collectDiagnostics(outputDir: Path)
+
+    /** 提供项目测试工具与模板之间的绑定入口。 */
+    companion object {
+        /**
+         * 连接现有客户端测试工具，或按项目约定创建测试客户端。
+         *
+         * 示例：`val client = SmokeClientHarness.attachOrLaunch()`。
+         *
+         * @return 可执行冒烟测试操作的项目适配器
+         */
+        fun attachOrLaunch(): SmokeClientHarness {
+            TODO("请接入 Fabric、Forge、NeoForge 或项目现有的运行时冒烟测试工具")
+        }
+    }
+}

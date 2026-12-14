@@ -1,14 +1,9 @@
-### 5. One class per class file
+### 5. Java and Kotlin file boundaries
 
-When writing or refactoring Java source for Minecraft projects, a class source file must define exactly one class.
-
-Requirements:
-
-- Do not place multiple `class` declarations in the same source file.
-- Do not place `enum` declarations in a class source file.
-- Do not mix a primary class with helper classes or enums in the same file, even for small internal helpers.
-- Move helper classes and enums into their own files with clear names when they are needed.
-- If existing code in the touched area violates this rule, split the extra classes or enums into separate files as part of the change unless the user explicitly asks to preserve the old structure.
+- **Java**: keep one top-level type per source file. Private nested records, enums and implementation classes are allowed only when they serve the enclosing type alone. Put shared helpers and other independently used types in their own files. Enum documentation still applies.
+- **Kotlin**: at most one public top-level class per `.kt` file. Count implicit `public` too, including `data class`, `enum class`, `sealed class`, `value class` and `annotation class`. Public nested and `inner` classes are allowed; neither counts toward the top-level limit. This limit does not count private or internal classes, top-level functions or extensions. Never reduce visibility to evade it.
+- `class A { class Xxx }` is valid: `A.Xxx` is public and nested. `class A` followed by `data class B(val id: Int)` at file scope is invalid even without explicit `public`. Move `B` to its own file, not inside `A` merely to satisfy the rule.
+- Apply these rules to handwritten code, templates, generated output and reviews. When splitting touched files, preserve package, visibility, type identity and callers. Check Kotlin file annotations, private file scope and JVM names first. If compliance would change a public contract, follow section 10 before editing.
 
 ### 6. Import declarations instead of using package-qualified names at use sites
 
@@ -44,11 +39,11 @@ val wave = kotlin.math.sin(kotlin.math.PI)
 
 In Kotlin, name conflicts must use import aliases, including conflicts between types or top-level declarations. Do not keep a package-qualified name at the use site as a shortcut. Java may use a fully qualified type only when the same file genuinely needs two distinct types with the same simple name; this is the sole Java exception. Remove stale imports after changing references.
 
-### 7. Do not namespace interface methods with a mod ID
+### 7. Interface names and Mixin collisions
 
-Use ordinary capability-oriented names for every Java or Kotlin interface method. Never use names such as `modid$method`, including methods created for Mixin duck interfaces, access interfaces, or other Mixin integration points.
+Use capability-oriented names such as `setParticleColor` for ordinary Java and Kotlin interfaces. Mod-ID prefixes or suffixes are forbidden there, even if a Mixin happens to call the interface.
 
-Prefer `setParticleColor(int color)` and avoid `cooparticlesapi$setParticleColor(int color)`. If an interface method could collide with an existing target method, choose a more specific capability name or a narrower interface; do not solve the collision by adding a mod-ID-and-dollar prefix.
+Only when a Mixin adds a new method to an external target (vanilla or another mod) may the injected method and its matching interface declaration use a unique namespace such as `modid$setParticleColor` or `modid_setParticleColor` to avoid collisions. Prefer namespacing where independent mods could add the same signature. Check the actual JVM name, descriptor and callers. This does not authorize renaming existing overrides, shadows, target selectors or published contracts. Apply section 3 and the section 10 compatibility gate.
 
 ### 8. Use Javadoc or KDoc for declarations and `//` for local reasoning
 
@@ -191,4 +186,3 @@ if (level.isClientSide()) {
 // 先投影到切平面再归一化，避免法线分量让轨迹宽度随视角变化。
 double tangentLengthSquared = tangentX * tangentX + tangentY * tangentY;
 ```
-

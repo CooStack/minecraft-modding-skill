@@ -1,0 +1,1 @@
+{"meta":{"title":"Minecraft modding context","description":"Adds relevant offline modding knowledge to the Context injection list for local sessions, without changing user messages. Install from Plugins → Add plugin. Requires Python 3.10+ and the full local Skill directory; applies to the current profile.","detail":"docs/DETAIL.md"}}

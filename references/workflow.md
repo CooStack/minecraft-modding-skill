@@ -29,7 +29,7 @@ Default rule:
 
 Do not force Kotlin into a Java-first module just because the skill examples started in Kotlin.
 
-Copy these files into the target repo instead of making the project depend on the skill directory:
+Use the matching language only (`.kt.template` below or its `.java.template` counterpart). Copy the relevant entry points and their dependencies into the project rather than depending on the skill directory:
 
 - `assets/templates/ShaderTestExtension.kt.template`
 - `assets/templates/OffscreenShaderGoldenTest.kt.template`
@@ -42,7 +42,7 @@ Copy these files into the target repo instead of making the project depend on th
 - `assets/templates/ShaderCaptureCli.kt.template`
 - `assets/templates/shader-scene.sample.json`
 
-Rename them into project-local paths that fit the module's conventions.
+Include the separate same-package templates referenced by the selected tests: `ShaderTestRuntime`, `ShaderSceneManifest`, `ShaderRenderResult`, `ShaderPassCaptureResult`, `ShaderProbeResult`, `ShaderCompareResult` for the offscreen suite and `SmokeClientHarness` for client smoke tests. Keep each in its own source file under the project package. Do not instantiate a client harness without explicit client-test delegation.
 
 ## 3. Create the deterministic scene manifests
 

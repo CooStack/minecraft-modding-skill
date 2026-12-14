@@ -1,8 +1,28 @@
 # 社区热门模组源码图谱
 
+要判断不同模组的方案为什么不同、什么时候能迁移，先查[开发经验](../experience/index.md)。`mc_ideas.py -v experience` 跨项目按条件查决策；`-v topics` 查专题原文；按具体版本查项目研究卡。三者均不证明运行行为。
+
 ## 官方主线与 GeckoLib
 
 [按 45 个项目查版本与待核问题](mainline/index.md) · [逐提交核验与玩法入口](portable-coverage.md) · [离线阅读与搜索主线专题](mainline/read.html) · [分模组手册全文](handbook/read.html)
+
+## Asset trace
+
+从技能根按问题选一条链。以下示例使用 1.21.1，先确认命中的项目、提交和资源用途。`route` 匹配关键词，不做图像识别。
+
+```text
+python -X utf8 scripts/mc_community.py route "食物图标" -v 1.21.1 --limit 1
+python -X utf8 scripts/mc_community.py route "机械臂建模" -v 1.21.1 --limit 1
+python -X utf8 scripts/mc_community.py route "蒸馏器贴图" -v 1.21.1 --limit 2
+python -X utf8 scripts/mc_community.py file distiller --kind texture -m theurgy -v 1.21.1 --limit 2
+python -X utf8 scripts/mc_community.py art distiller -m theurgy -v 1.21.1 --bone top --limit 2
+```
+
+- 平面物品：由物品实际选用的模型追到图层和 PNG。反向从 PNG 查起时也要回到模型，排除同名 GUI 素材和未使用草稿。
+- Java 方块：由状态或渲染器找到实际部件，解析父模型、纹理槽和面朝向，再按[局部 UV 尺度](../blockbench-modeling.md#minecraft-art-direction)比较。Create 上臂的槽 `5` 指向 `create:block/mechanical_arm`，不是按部件名猜图名。
+- 动态部件：Theurgy 的 `f41c065934bd` 同时有方块图 `textures/block/distiller.png` 与手册图 `textures/gui/book/distiller_working.png`。`top` 出现在几何和启动片段的位置轨道中；再从模型提供器核实绑定，从[控制器](../one-sentence.md#示例面包房只出炉一次)核实触发。不要将另一分支的目录或动画键拼进来。
+
+索引中的颜色计数、尺寸和路径不能展示笔触、遮挡或光照。需要视觉判断时查看有权访问的实际素材与对应画面；没有原图时只报告能核实的属性。选择一条适合目标的设计原则，按自己的轮廓和 UV 绘制，不搬运原作。
 
 ## 按需求找已有实现
 

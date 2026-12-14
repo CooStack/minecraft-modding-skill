@@ -1,0 +1,9 @@
+package {{package_name}}.graphics;
+
+import java.util.List;
+
+record ShaderPassCaptureResult(
+    String sceneId,
+    List<String> passImagePaths,
+    List<String> attachmentImagePaths
+) {}

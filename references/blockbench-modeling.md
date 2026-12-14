@@ -2,11 +2,85 @@
 
 Use this reference when creating or modifying Minecraft models, UVs, textures, or display transforms in Blockbench. These requirements are hard constraints, including for generated examples and assets. They supplement the resource-isolation and entity-texture rules in `SKILL.md` rather than relaxing them.
 
+## Zero flickering faces
+
+Every model must pass the [surface audit](model-audit.md) before delivery. Check the saved project and final exports, including assembled variants and motion. Use offline `--fix` on a new copy first for authorized repairs, even without MCP. Only handle unresolved cases manually. Re-export and rescan. Never sign off on flicker, unresolved risks or missing coverage.
+
 ## Prioritize The Available Blockbench MCP
 
 - Inspect the Blockbench MCP tools actually exposed in the current session, their descriptions, and input schemas before invoking them. Confirm the target project/model and supported model format from available evidence. Do not infer a callable tool from configuration alone or invent operation names, parameters, or capabilities.
 - Use Blockbench MCP first for supported modeling, UV, texture, display-preset, inspection, and export operations. Do not bypass a working, applicable MCP operation merely to generate model JSON with a script or automate the GUI instead.
 - If MCP is unavailable or lacks a required operation, report the specific limitation and use only an available, authorized alternative. Never silently claim MCP was used, install a bridge as an unstated prerequisite, or waive UV unwrapping because the preferred tool cannot perform it. If no available path can meet the UV requirement, report the blocker rather than substitute palette-based mapping.
+
+## Minecraft Art Direction
+
+涉及取舍时，从[视听经验](experience/media.md)按观察距离、运动关系或触发条件选证据。若现有参考的约束不同，保留目标作品的设计意图，改用符合当前条件的方案；不要拼接案例里的装饰清单。
+
+先按[跨来源取证](agent-lookup-guide.md)提取可迁移的关系，再选表现方式。对每个参与运动的对象，先确定谁驱动谁、谁受约束、谁跟随，以及哪个事件改变这种关系。区分必须同时发生、必须先后发生、可以重叠和绝不能重叠的动作。每次交接写清前置条件、空间锚点、接管时刻、结束状态和中断去向；下一动作从实际结束姿态、速度和持有状态开始。视觉与音效跟随真实事件而不是固定帧号。静态特征按功能、材质与观察距离选择，不能把案例的图案、颜色、字形或部件清单提升为全局默认。
+
+用变化验证动作关系：改变目标位置、速度、负载或进入相位之一，检查接触前后是否滑动、跳变、穿插、重复触发或漏停声音；再在交接前中断，检查尚未发生的结果是否被错误播放。刚性连接要保持相对变换，柔性跟随要能解释滞后，脱离后不应继续被原锚点牵引。先修关系和时序，再调曲线；没有该关系的题材不要硬套接触、停顿或回弹。下面的案例均不替代此检查。
+
+### 先选表现方式
+
+先看[同类资源如何被加载](community/index.md#asset-trace)。[Blockbench 的 Minecraft 风格指南](https://blockbench.net/wiki/guides/minecraft-style-guide/)提供原版尺度与简化轮廓的参考。下面的造型、配色和运动举例是选择依据，不是每个项目都要套用的风格。用户指定的风格、交付格式和工程实际能力决定取舍；UV 先行、显示预设、资源隔离和验收要求仍按专节执行。
+
+| 玩家看到什么 | 先试什么 | 何时改方案 |
+|---|---|---|
+| 背包里的食材 | 在目标像素网格画独立图标；先看单色剪影，再用明度区分果肉与叶片 | 缩小时认不出，先改外轮廓和留白。仅做平面图标不用虚构立体工程或展开步骤。 |
+| 连续铺设的砖、木板 | 把同一面横竖平铺并检查转角，比较相邻块的缝宽、颜色和纹理方向 | 远处出现棋盘或重复亮斑，先修边缘与高对比簇。只有需要真实凹进、侧影或遮挡时才增加几何。 |
+| 花叶、网格等薄片 | 目标渲染层支持裁切时，比较带透明缺口的面和实体方盒 | 从侧后方看穿帮、背面消失或缩小后断裂，核实剔除、透明模式与采样，再决定是否补厚。避免共面叠片。 |
+| 会动的设备或生物 | 围绕运动轴或关节拆件，先检查静止、极限姿态与负空间 | 若只是亮灭或换花纹，先比较状态变体或动画纹理；若改变轮廓、抓取位置或遮挡，再核实骨骼或独立部件变换。 |
+
+### 先做能推翻方案的小样
+
+把目标拆成玩家一眼要认出的功能、参考作品中可测的特征、可自由探索的造型和必须验证的风险。以指定参考优先，不把上一个项目的配色、复杂度或曲线当成风格定义。轮廓或运动路线有争议时，用差异明显的小样检验选择理由；方向已确定就直接验证风险最大的部位，不为凑方案数重复制作。局部修订只比较受影响部分，不重做无关设计。
+
+先完成一个能验证关键判断的组合，例如转轴、臂杆与抓取端：灰模看轮廓和负空间 → 走一遍抓放看枢轴与末端轨迹 → 展开实际 UV 并画代表面 → 按玩家距离和近景复看 → 试导出并回读。轮廓不清改比例，动作漂移改枢轴或时序，字形破碎改笔画与 UV，不用增加纹理分辨率掩盖几何或运动问题。小样通过后再批量铺开。只在授权范围内预览；没有证据不得编造观察。
+
+### Controlled comparison
+
+对比技能或创作方法前，先固定同一目标尺寸、占格、姿态、参考、必要字样、逻辑 UV 宽高、位图宽高、两轴纹素密度与例外区域，给两组完全相同的输入。固定投影、相机、画面占比、光照、纹理过滤、背景、导出后端和取样时刻；动作另锁定负载、路径端点、接触时刻、周期和播放速度，不锁死中间姿态或插值。只改变待测变量。若专测分辨率，单独开组，不冒充技能对照。
+
+导出后从技能根运行 `python -X utf8 scripts/model_density.py A.json B.json --texture-a A.png --texture-b B.png`。输入实际对应的静态单图方盒，需 Pillow、NumPy、Shapely。0 表示逻辑画布、位图和启用面等权 U/V 联合密度分布一致；1 表示条件不同；2 表示不可测。非零时修正共同条件再测。即使同分布也可能交换了重点部位的密度，仍须核对对应焦点、遮挡和显示比例。多材质按已核实的材质分开比，不可拆分则明确缺证。不要把工具对等同于审美对等。
+
+隐藏组名后先看完整循环和玩家距离，再看原像素裁片与接触帧。按预先约定的权重分别评轮廓与结构、材质与像素组织、功能与动势；明确哪些来自文件、画面、用户反馈或推断。偏好、参考接近度和交付门槛分列。缺少同条件证据允许给主观排序，不做因果结论；闪烁等阻断项不能用高分抵消。
+
+### 动手前：先确定成品在哪里看
+
+- Minecraft 方块按目标游戏资源设计，不能把通用体素摆件当成默认成品。先查项目同类资产、加载方式、占格与动画要求。以 16 模型单位为一格，分别标出静态占地、高度和运动包络；“两格高”只确定高度基准为 32，不自动确定底面积、碰撞或渲染器。
+- 区分静态方块、带骨骼动画的方块和纯展示稿。遇到开关机、持续旋转等独立运动，先核实目标导出链能保留哪些几何、枢轴、轨道、透明与发光效果。未指定库不等于已选 GeckoLib。独立建模且未定后端时，用可分骨的立方体和普通贴图做可读主体，单独保留表现层，说明适配未验证；若要求直接接入且缺少决定格式的信息，按 §11 澄清。不得把 `free` 工程、预览发光或分组名称当成运行时支持的证据。
+- 除用户指定其他风格外，以原版为基线，衔接项目已有画风。按主技能的图集流程各找一个材质或功能相近的原版和社区实例。看实际可用的贴图与模型，提取一条可应用的规律，例如炉口如何由暗槽包住亮面、铜板接缝如何跨面收口。只有路径或槽位时明确缺图，不臆测像素；只借规律，不复制素材。
+- 先在常用玩家视角决定远看轮廓、中看功能焦点、近看材质细节。重复件先定一个母件的宽度、间隔和转轴，再镜像或旋转排布。若核心是视觉重点，检查环带运动中是否持续遮挡它；有意遮蔽后再揭示的设计则检查揭示时刻。
+
+### 展开时定尺度，展开后画材质
+
+- 每轴密度 = 该轴 UV 跨度 × 位图该轴像素数 ÷ 逻辑画布该轴长度 ÷ 对应的模型边长，90°/270° 面旋转交换对应边。例：[Create 动力臂上臂](https://github.com/Creators-of-Create/Create/blob/ac0c444d9828da3453ae8cc65338e8de063286fb/src/main/resources/assets/create/models/block/mechanical_arm/upper_body.json#L9-L16) 的东面为 6×6，Java UV 跨 3×3，32×32 位图、16×16 逻辑画布，实际为 1×1 纹素/单位。用这种局部测量选基准，不能用全图尺寸判定精细度。
+- 铭牌先在目标像素格上定义统一字高、基线、笔宽、字距与留白，重复字形复用同一掩码。在最终 UV 朝向逐字核对原文和镜像；例如 `1` 保留可辨的短起笔、直干与底脚，不挤成折钩或与 `I` 混淆。位置不够先调整铭牌或构图，不擅改指定文字。旋转关节的定位线应有意指向刻度或停在内圈，逐件检查断头、孤点、邻岛串色和跨缝相位。分别检查原图、最近邻近景与缩小画面，区分原图杂点、采样闪动和几何重面；不能一律归因于分辨率。
+
+- 原版常规方块默认一格宽对应 16 个可见像素。按实际面宽和 UV 在位图上的跨度核算两轴，不按整张图集尺寸判断。两格连续立面基准为 16×32；若 16 单位宽的面横跨 64 个独立纹素，密度就是基准的四倍。仅因打包需要扩大图集时保持面密度；项目或指定风格另有尺度时沿用并说明。小于一个像素的结构先合并、加粗或转成相邻面上的图案，不压扁 UV。
+- 先铺有留白的主色块，再沿凹槽、搭接、受力边组织连续的明暗像素簇，最后放少量有含义的单点。机械件以中心线配对孔位、条纹和灯位，检查奇偶宽度、镜像方向与跨面相位；只让偏磨、热流等有原因的区域打破对称。自然表面按生长、流动或断裂方向聚簇，不强制镜像。禁止逐像素随机撒点、全图平铺抖动或给每个小面重复同一套亮框、四角钉和斜高光。
+- 用不同的明暗形状区分材质，而非只换色。例：铸铁保留大块中间调，在压接处落暗；铜箍只在转折处断续提亮；陶瓷面收窄色差；发热体让亮核连成片、暖色边缘有缺口。不要把六面都画成自带高光的圆滑倒角。先完成一个代表面及其邻面，按实际显示尺度确认材质与接缝，再铺开同类部件。
+
+### 贴图哪里出了问题
+
+把原图、模型对应面和最终显示尺度放在一起看。先定位哪一步开始不对，修改后用同样的镜位复查。
+
+- 原图就读不清：临时去色看明度分组。例如红果与绿叶同亮时，先改变叶片轮廓或交界处的明暗，不靠更饱和的红绿硬分。用深浅两种背景检查透明边缘；检查不是改写原图。
+- 原图正确，贴到模型上才歪：在预览副本上标出岛的方向和一对相邻边，检查旋转、镜像、UV 缩放及实际材质槽。先纠正映射再补跨缝笔画，不把镜像文字反画进共享区域。
+- 近看正确，远看才有脏边：分别对比透明区边缘颜色、相邻岛和缩小采样；核实实际图集拼接、过滤与 mipmap。仅在确认串色且有空隙时扩边，不覆盖邻岛，不以关闭全局过滤代替修图。
+- 静止正常，运动时闪烁：先区分轮廓细节跳动、透明排序与几何重面。用[模型审计](model-audit.md)查同屏几何，同时对照启停帧的可见性和材质；几何通过不能证明采样正确。
+
+### 精细度来自可读的变化
+
+运动先定末端在什么时刻到哪里，再反推关节和速度。区分匀速传动、蓄力、加速、制动、接触保持、释放与回程；只选择机制需要的阶段。比较动作前后速度、转向连续性、持物稳定、相邻关节相位及中途打断。独立关节不能无依据地全程同步直线插值；有刚性传动或恒速依据时保留线性。可用多段关键姿态、非线性缓动、约束或程序驱动，不按关键帧数、曲线数打分，不给全部轨道套同一种缓动。
+
+例：[Create 6.0.10 运动实现](https://github.com/Creators-of-Create/Create/blob/ac0c444d9828da3453ae8cc65338e8de063286fb/src/main/java/com/simibubi/create/content/kinetics/mechanicalArm/ArmBlockEntity.java#L195-L220) 让底座全程转向，臂段前半回到休息姿态、后半伸向目标，段内仍用线性插值。可借鉴的是动作分工，不是固定分半。核对完整动作及接触前后，不能只看首尾。扫描器不认识的曲线要保留原轨道，用目标后端核实并扩展验证或提供等效证据，不能为过检删曲线、改匀速或跳过片段；未覆盖仍阻断。
+
+为有动态表现的主体设计一个能从轮廓或明暗读出的标志动作，再决定是否需要从属运动。刚性联动可以同步；独立机构则按动力来源和负载决定相位。效果必须服从目标格式，不能以“原版风格”为由直接删掉表现层。
+
+例如微缩太阳：用阶梯状亮核定体积，断续外缘暗示光晕，偏轴弧带形成日冕，局部向外伸出再回落的弧钩表现耀斑。让机械环从前后错开穿过视线。若不能导出加色或透明层，用有间隙的实色亮弧和明度分层保留轮廓，不叠整球透明壳。这里示范的是层次，不是所有机器都要套用的零件表。
+
+若要求四态，关机待机要能看出停机；开机让动力从底座传到主体；运行保留稳定主节奏与局部变化；关机体现能量消退和机构归位。逐对比对停机→开机→运行→关机→停机的边界姿态、可见性与两段循环首尾。若运行可从任意相位停下，还要检查非零相位切出，不能只对齐第零帧。
 
 ## Mandatory Authoring Order
 
@@ -39,6 +113,8 @@ Unless the user explicitly specifies a different presentation, the preset select
 - Read back the saved display settings and required exports. Verify that they retain the selected preset or its verified equivalent through the target format's supported inheritance, and that every custom deviation is backed by an explicit user requirement. Include GUI and applicable first-person contexts in this check; check other contexts that were changed as well.
 
 ## Completion Checks
+
+- 分开验收画风与表现力。先在原尺寸 UV 面上检查像素簇、成对结构和跨面接缝，再按同镜位、同尺度对比玩家视角下的静止与运动。遮掉特效仍须认得主体与材质；恢复特效后应能指出焦点、前后层次和状态差别。缩小后若只剩碎点，先合并色簇；像塑料则先打断统一亮边；主体被遮则先调间隙与相位。修后同条件复查，不用其中一项的优点抵消另一项的缺陷。缺少画面时分别标明未验证项。几何数量、活动骨骼和透明重叠仅是成本线索，不能据此宣称实测性能。
 
 - Check spatial overlap separately from UVs. For final GeckoLib cube exports run the [model and motion audit](model-audit.md) on the packaged geometry, animation and texture. Where supported and authorized, inspect the [blind sequence and same-camera comparison](animation-sheet.md) before accepting the asset. Include rest, maximum reach, actual hit, recovery, phase change, fall and loop seam where applicable. Check the usual low player angle in addition to front, side and rear. Report skipped tracks, uncovered frames and remaining visual or in-game checks explicitly.
 

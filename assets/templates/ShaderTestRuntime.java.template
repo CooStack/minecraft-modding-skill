@@ -1,0 +1,13 @@
+package {{package_name}}.graphics;
+
+import java.nio.file.Path;
+
+record ShaderTestRuntime(
+    Path projectRoot,
+    Path artifactRoot,
+    Path baselineRoot,
+    Path sceneRoot,
+    long contextHandle,
+    String glVersion,
+    String driverString
+) {}

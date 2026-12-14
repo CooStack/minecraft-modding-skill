@@ -47,6 +47,12 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
         throw Error('扫描关键帧不匹配，重新导出并核对绑定')
     }
     const channels = []
+    const eased = (u, easing='linear') => {
+        if (easing==='linear') return u
+        const base = x => easing.endsWith('sine') ? 1-Math.cos(x*Math.PI/2) : easing.endsWith('quad') ? x*x : x*x*x
+        if (easing.startsWith('easeinout')) return u<0.5 ? base(2*u)/2 : 1-base(2*(1-u))/2
+        return easing.startsWith('easeout') ? 1-base(1-u) : base(u)
+    }
     if (motion) {
         let count = 0
         for (const [bone,tracks] of Object.entries(motion.curves)) {
@@ -57,6 +63,8 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
                 const signs = channel==='rotation' ? [-1,-1,1] : [-1,1,1]
                 if (!['rotation','position'].includes(channel) || curve.length!==frames.length || !frames.length ||
                     frames.some((k,i)=>k.interpolation!=='linear' || k.data_points.length!==1 || round(k.time)!==round(curve[i][0]) ||
+                        !/^(linear|ease(in|out|inout)(sine|quad|cubic))$/.test(curve[i][2] ?? 'linear') ||
+                        (k.easing || 'linear').toLowerCase()!==(curve[i][2] ?? 'linear') || k.easingArgs?.length ||
                         ['x','y','z'].some((axis,j)=>!(Math.abs(Number(k.data_points[0][axis])*signs[j]-curve[i][1][j])<1e-6)))) {
                     throw Error(`导出与工程轨道不同 ${bone} ${channel}`)
                 }
@@ -70,7 +78,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
     const base = hash([Blockbench.version, Project.model_identifier,raw.elements,raw.groups,raw.outliner,raw.resolution,
         Texture.all[0].canvas.toDataURL(),settings.shading.value,settings.brightness.value,Canvas.scene.children.find(c=>c.name==='lights')?.children.map(l=>[l.color?.getHex(),l.intensity,l.position.toArray()])],
         (key, value) => key === 'isOpen' ? undefined : value)
-    const playback = motion ? 'export-linear' : 'editor'
+    const playback = !motion ? 'editor' : channels.some(({curve})=>curve.some(k=>k[2])) ? 'export-eased' : 'export-linear'
     const revision = hash([base,clip,anim.loop,anim.length,motion?.curves ?? raw.animations.find(a=>a.name===clip).animators])
     const original = Animation.selected, start = Timeline.time, playing = Timeline.playing
     const enabled = Animation.all.map(a=>a.playing)
@@ -89,8 +97,8 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
             for (const {actor,channel,curve,signs} of channels) {
                 const upper = curve.findIndex(([t])=>t>time)
                 const [start,a] = curve[upper<0 ? curve.length-1 : Math.max(0,upper-1)]
-                const [end,b] = upper>0 ? curve[upper] : [start,a]
-                const u = end>start ? (time-start)/(end-start) : 0
+                const [end,b,easing] = upper>0 ? curve[upper] : [start,a]
+                const u = end>start ? eased((time-start)/(end-start),easing) : 0
                 const value = signs.map((s,i)=>s*(a[i]+u*(b[i]-a[i])))
                 if (channel==='rotation') actor.displayRotation(value)
                 else actor.displayPosition(value)

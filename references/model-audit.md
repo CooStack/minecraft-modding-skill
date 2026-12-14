@@ -1,19 +1,39 @@
-# 从导出方盒定位到动作画格
+# 所有模型强制零闪烁面验收
+
+每个新增或修改的模型必须检查，含方块、物品、实体、装备、示例及生成模板。逐一检查保存工程、最终导出和实际同时渲染的组合。先展开继承、变体和分层，按各自变换合并同屏几何，互斥状态分开扫描。发现风险必须定位、修正、重导、全量复扫，记录输入摘要、结果和修复前后证据。禁止以降低容差、少扫片段、隐藏预览、同色材质或整体膨胀绕过。任何实际闪烁、未解决风险或覆盖缺口均不得验收。无法直接解析的格式须提供等效最终几何与对应渲染证据，否则明确阻断。
 
 **先查交付包，再看编辑器。** 在隔离目录中解出实际加载的单模型几何、动画、纹理，核对资源引用、名称、图层和版本。记录输入摘要、工具版本和服务端判定出处。不要把旧工程、预览图或缓存资源当作交付版本。输出均用新路径，试修只在副本进行。
+
+## 默认离线自动修复
+
+不依赖 Blockbench MCP。对有权修改的模型优先直接执行 `--fix`，它包含检查、试算、写新副本和回读复扫，禁止先让智能体猜方盒或手算位移。仅诊断用 `--check`（默认），只预演用 `--suggest`。三者互斥。每次使用不同的新路径，副本与原件同扩展名且放在原目录以保持相对资源引用。不得覆盖用户原件。
+
+```text
+python -X utf8 scripts/model_audit.py item.bbmodel --fix item-fixed.bbmodel --out item-report.json
+python -X utf8 scripts/model_audit.py block.json --suggest --out block-plan.json
+python -X utf8 scripts/model_audit.py glider.geo.json --animations glider.animation.json --texture glider.png --fix glider-fixed.geo.json --out glider-report.json
+```
+
+- `pair` 对应 `parts` 键；`path` 是源 JSON Pointer（从 0 起），`name` 和 `uuid` 仅按原件提供，缺失时为 null。不得用同名匹配代替路径或 UUID。`repair.steps` 按顺序记录目标、面、冲突双方、片段、坐标前后值与剩余采样冲突数。静态片段为空字符串。
+- 优先平移表面积较小的方盒，沿局部法线先向外后向内，再尝试另一方。每盒最多移动一次；不改尺寸、贴图、UV 或关键帧。各步必须减少重面且不新增冲突，不改变静态相交盒对集合、反向接触面键与间距或已报动画穿插事件。锁定、自动 UV、Java 隐式 UV、剔除或 rescale 等受限方盒不移动。选段、未覆盖数据或容差超过 0.025 不自动修复。该策略不保证找到所有解。
+- 顶层 `blocked`、`faces` 和 `sha256` 始终描述原件。仅 `repair.written` 和 `repair.verified` 均真且退出 0 时，才能以 `repair.sha256` 对应副本继续验收。无风险时不生成副本；未完全解决时查看 `repair.reason`，不得应用部分步骤。只把剩余结构、动画或材质问题交给智能体。工程和导出不可互相替代，核对造型、对称、接缝、UV、动画及实际渲染，重新导出后全扫。MCP 不可用时照常离线执行，未取得的证据不得报通过。
 
 ## 离线几何
 
 在技能目录运行 [model_audit.py](../scripts/model_audit.py)。建议 Python 3.10+、NumPy、Shapely，提供纹理时另需 Pillow。把下面的文件名、片段名和时刻换成自己的。无动画时只传几何和可选纹理。全片段首扫去掉 `--clip` 和 `--hit`。
 
 ```text
+python -X utf8 scripts/model_audit.py item.json --out item-scan.json
+python -X utf8 scripts/model_audit.py block.bbmodel --out project-scan.json
 python -X utf8 scripts/model_audit.py glider.geo.json --animations glider.animation.json --texture glider.png --clip animation.glider.turn --hit 0.9 --out scan.json
 ```
 
-- `--hit` 是核实过的生效秒数，可重复。发出、越过玩家、伤害和反制不一定同刻。按逻辑刻率折算时间，不能用截图序号替代。`--fps` 默认 20。退出 0 表示扫描流程完成，**不表示没有风险**。1 表示部分未覆盖，查 `notes` 和 `skipped`，2 表示输入或写入失败。按片段重查摘要未列出的候选。
+- Java 方块和物品 JSON 检查显式 `elements`，支持单轴旋转及常用 `rescale`。Blockbench 检查方盒、大纲组旋转和禁用面。两者按启用面保守检测，`parts.element` 从 1 起。外部动画和贴图参数限 Geo。Mesh、自定义加载器、内嵌动画等未覆盖项不得放行。
+- `--hit` 是核实过的生效秒数，可重复。`--fps` 默认 20。退出 0 仅表示所查几何无阻断项，1 表示 `blocked`，检查 `faces`、`clips[片段].faces` 的采样秒数 `times`、`notes` 和 `skipped`，2 表示输入或写入失败。所有非零退出均阻断。`--near` 最低 0.01。`--clip` 仅用于定位，验收必须扫描全部动作。反向面须核实背面剔除和双面材质，动态遮挡、帧间与实际闪烁仍须另查。
 - `parts` 用导出骨名和该骨 `cubes` 从 1 起的序号定位，面方向是方盒局部轴；`normal`、`polygon` 为导出坐标，面积按模型单位平方。只接触点或边不计。`coplanar` 是同向正面积重面，`near` 在 `--near` 容差内（默认 0.01）。`opposed` 为反向，`transparent` 为缺面或整面透明，`enclosed` 为另一完整不透明盒包覆。仅按静止几何降级，关节运动可能露出。镜像、局部透明、多个遮挡体或自定义材质另看。查远近、左右偏转及低斜角，优先去隐藏面或调整局部间距，勿统一膨胀。不要将候选数当作闪烁次数。
 - `clips[片段].risks` 按时间段列 `pair / start / peak / end / depth`。例如 `wing#2 → hull#1` 的 `center` 深度是前者中心至后者最近内表面的距离；`obb` 是有向盒分离轴最小重叠，能发现中心都在外的交叉。仅比较不同骨上相对静止姿态新增或加深的交叠，`joint` 标记直接父子，`rest` 是原深度。稳定嵌套不报新增风险，不能排除原本就穿插。不要整体放行关节。
-- `frames` 含固定步长、键、命中和末端；`samples` 还含各段内部点，按每轴至多 5 度或 1 单位细分。仍可能漏掉极小部件或高速切过。只支持已核实的 GeckoLib 4 方盒、从 0 起的数值位置和旋转逐轴线性轨道。缩放、表达式、未知缓动、网格、零厚度面、控制器混合、动态材质和代码驱动不作通过结论。按目标版本核对镜像 X、负 X/Y 角、ZYX 顺序和父骨枢轴。
+- `frames` 含固定步长、键、命中和末端；`samples` 还含各段内部点，按每轴至多 5 度或 1 单位细分，非线性段按最大斜率加密并保留中点。仍可能漏掉极小部件或高速切过。GeckoLib 方盒数值位置和旋转轨道须从 0 起。按目标版本核对镜像 X、负 X/Y 角、ZYX 顺序和父骨枢轴。
+- 按 GeckoLib 4.9.6 [终点帧语义](https://github.com/bernie-g/geckolib/blob/cc08a276569a00597fecb8ed639874a5107aebd1/common/src/main/java/software/bernie/geckolib/loading/json/typeadapter/BakedAnimationsAdapter.java#L210-L217)与[缓动公式](https://github.com/bernie-g/geckolib/blob/cc08a276569a00597fecb8ed639874a5107aebd1/common/src/main/java/software/bernie/geckolib/animation/EasingType.java#L156-L236)，支持 `linear` 和 `easeIn`、`easeOut`、`easeInOut` 分别组合 `Sine`、`Quad`、`Cubic`。`curves` 线性帧为 `[秒,向量]`，缓动帧追加小写函数名。扫描回放标记 `export-linear` 或 `export-eased`。编辑器的基础插值与插件 easing 是不同字段。非空 `easingArgs`、其他插值、缩放、表达式、网格、Geo 零厚度面、控制器混合、动态材质和代码驱动不作通过结论。未支持不等于禁止创作，保留原动作并补足验证，不得以线性替换蒙混过关。
 
 ## 有权限时在 Blockbench 内渲染
 

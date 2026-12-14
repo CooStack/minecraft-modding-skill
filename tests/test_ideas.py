@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -40,3 +41,122 @@ def test_topics():
         assert hit['matched'] and hit['excerpt']
         assert all(url in lines[hit['line']-1] for url in hit['sources'])
     assert read_cases('no_match_3adc72bf', '-v', 'topics') == [{'hits':0}]
+
+
+def test_experience_routes_by_relationship_not_sample():
+    for phrase,domain in [('行囊满仓只接收部分余量','gameplay'),('音效风格 动作衔接','media'),
+                          ('升级后可选依赖缺失','engineering'),('UV texel','media')]:
+        hit, = read_cases(phrase,'-v','experience','--limit','1')
+        assert hit['doc']==f'experience/{domain}.md' and hit['matched']
+        assert all(hit[k] for k in ('decision','evidence','boundary','check'))
+    for phrase in ('no_match_3adc72bf','Cobblemon'):
+        assert read_cases(phrase,'-v','experience')==[{'hits':0}]
+    assert all(hit['doc']!='experience/engineering.md' for hit in read_cases('输出 堵塞','-v','experience'))
+
+
+def test_experience_mixed_request_reaches_both_decisions():
+    hits = read_cases('音效风格 动作衔接','-v','experience','--limit','2')
+    assert {word for hit in hits for word in hit['matched']} >= {'音效风格','动作衔接'}
+    for hit in hits:
+        lines = (root/'references'/hit['doc']).read_text(encoding='utf8').splitlines()
+        assert lines[hit['line']-1]=='## '+hit['section']
+
+
+def test_experience_sources_and_sections():
+    folder = root/'references/experience'
+    for name in ('gameplay','media','engineering'):
+        path = folder/f'{name}.md'
+        text = path.read_text(encoding='utf8')
+        sections = text.split('\n## ')[1:]
+        assert sections
+        for section in sections:
+            lines = [line for line in section.splitlines() if line.strip()]
+            assert [line.split('：',1)[0] for line in lines[1:]]==['线索','判断','依据','边界','验证']
+            assert all(line.partition('：')[2].strip() for line in lines[1:])
+            links = re.findall(r'\]\(([^)]+)\)',lines[3])
+            assert len(set(links))>=2
+            for link in links:
+                file,_,anchor = link.partition('#')
+                source = (folder/file).resolve()
+                assert source.is_relative_to(root/'references') and source.is_file()
+                if anchor:
+                    assert any(line.lstrip('# ').lower().replace(' ','-')==anchor for line in
+                               source.read_text(encoding='utf8').splitlines() if line.startswith('#'))
+
+
+def test_system_experience_coverage_and_deep_cases():
+    report = read_cases('-v','coverage')
+    total = next(row for row in report if row['book']=='total')
+    assert total['projects']==44 and total['sections']==795 and total['percent']>=80
+    assert total['majority']>total['projects']/2
+    books = {row['book']:row for row in report if row['book']!='total'}
+    assert len([key for key in books if key!='deep-systems'])==44
+    assert books['deep-systems']['sections']==8 and total['deep_systems_covered']==8
+    for book,row in books.items():
+        lines=(root/'references/community/handbook'/f'{book}.md').read_text(encoding='utf8').splitlines()
+        headings={str(i):s[3:].strip() for i,s in enumerate(lines,1) if s.startswith('## ')}
+        assert row['sections']==len(headings)==row['covered']+len(row['gaps'])
+        assert all(headings[n]==title for n,title in row['gaps'].items())
+        assert row['percent']==round(100*row['covered']/len(headings),2)
+
+
+def test_guide_moving_portal_regression():
+    prompt = '我想做一个传送门实体，对他可以移动，另一端是固定的传送门，触碰穿过玩家时会让玩家无缝传送到目标位置，传送门实体不会被传送门传送（自己的目标传送门传送）'
+    hits = read_cases(prompt,'-v','guide','--limit','5')
+    assert {33,49} <= {hit['line'] for hit in hits if hit['doc'].endswith('/immersiveportals.md')}
+    moving=next(hit for hit in hits if hit['doc'].endswith('/immersiveportals.md') and hit['line']==49)
+    ref,=moving['implementation']
+    assert ref['start']<=ref['line']<=ref['end'] and 'calls' not in ref
+    expanded=read_cases(prompt,'-v','guide','-m','immersiveportals','--details')
+    detail=next(hit for hit in expanded if hit['line']==49)
+    assert detail['snapshot']==moving['snapshot']
+    entry=detail['implementation'][0]
+    assert entry['symbol']==ref['symbol'] and 'checkDynamicTeleportation' in entry['calls']
+    assert detail['snapshot']['sha'] in entry['url'] and entry['url'].endswith(f"#L{ref['line']}")
+    for hit in hits:
+        lines=(root/'references'/hit['doc']).read_text(encoding='utf8').splitlines()
+        assert 1<=hit['line']<=len(lines)
+        if hit['doc'].startswith('community/handbook/'):
+            assert lines[hit['line']-1]=='## '+hit['section']
+        assert all(hit[key] for key in ('matched','decision','boundary','check'))
+
+
+def test_system_card_rows_match_handbook_chapters():
+    decisions=set()
+    manuals = {path.stem:{i:line[3:].strip() for i,line in enumerate(path.read_text(encoding='utf8').splitlines(),1) if line.startswith('## ')}
+               for path in (root/'references/community/handbook').glob('*.md') if path.stem!='index'}
+    for path in (root/'references/experience/systems').glob('*.tsv'):
+        text=path.read_text(encoding='utf8'); assert not text.startswith('\ufeff')
+        for row in text.splitlines():
+            cols=row.split('\t'); assert len(cols)==6 and all(col.strip() for col in cols)
+            project,line,terms,*_=cols; number=int(line)
+            assert manuals[project][number]
+            assert (project,number,cols[3]) not in decisions
+            decisions.add((project,number,cols[3]))
+            assert 4<=len(terms.split())<=8
+
+
+def test_coverage_counts_each_source_section_once():
+    sections=set()
+    for path in (root/'references/experience/systems').glob('*.tsv'):
+        for row in path.read_text(encoding='utf8').splitlines():
+            project,line,*_=row.split('\t')
+            if project!='deep-systems':
+                sections.add((project,int(line)))
+    assert read_cases('-v','coverage')[-1]['covered']==len(sections)
+
+
+def test_guide_combines_partial_terms_with_section_context():
+    hits=read_cases('让两个人一起救倒地的队友，一个中途离开，另一个继续救','-v','guide','--limit','3')
+    assert any(hit['doc'].endswith('/playerrevive.md') and '施救名单' in hit['decision'] for hit in hits)
+    assert read_cases('一个可以一起继续的那个','-v','guide','-m','playerrevive')==[{'hits':0}]
+
+
+def test_guide_reports_only_returned_clause_matches():
+    phrase='音效风格，动作衔接；no_match_3adc72bf'
+    hits=read_cases(phrase,'-v','guide','--limit','2')
+    assert {i for hit in hits for i in hit['clauses']}=={1,2}
+    assert hits[0]['unmatched']==['no_match_3adc72bf']
+    first,=read_cases(phrase,'-v','guide','--limit','1')
+    assert first['section']==hits[0]['section']
+    assert len(first['unmatched'])==2

@@ -16,12 +16,3 @@ public final class ShaderBaselineComparator {
         throw new UnsupportedOperationException("Compare actualImage with baseline " + scene.baseline());
     }
 }
-
-record ShaderCompareResult(
-    String sceneId,
-    boolean matchesBaseline,
-    double rmse,
-    int maxDiff,
-    double failingPixelsRatio,
-    double brightRegionShiftPx
-) {}

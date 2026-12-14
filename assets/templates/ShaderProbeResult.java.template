@@ -1,0 +1,11 @@
+package {{package_name}}.graphics;
+
+import java.util.List;
+import java.util.Map;
+
+record ShaderProbeResult(
+    String sceneId,
+    String probeJsonPath,
+    Map<String, Object> uniformSnapshot,
+    List<String> glErrors
+) {}

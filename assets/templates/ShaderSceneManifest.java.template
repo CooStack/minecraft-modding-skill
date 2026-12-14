@@ -1,0 +1,13 @@
+package {{package_name}}.graphics;
+
+import java.nio.file.Path;
+
+record ShaderSceneManifest(
+    String sceneId,
+    String pipelineVariant,
+    String baseline
+) {
+    static ShaderSceneManifest load(Path path) {
+        throw new UnsupportedOperationException("Load and validate the scene manifest JSON");
+    }
+}

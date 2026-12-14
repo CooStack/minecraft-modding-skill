@@ -8,8 +8,8 @@ Required search sequence:
 2. Inspect the owning paths and equivalent packages, including `helper`, `helpers`, `util`, `utils`, `manager`, `managers`, `extension`, `extensions`, registries, event handlers, mixins, render paths, resources, and data-generation providers.
 3. Search call sites, Kotlin extension declarations, and exact dependency or vanilla APIs, not only ordinary declarations. A compatible implementation may have a different name or live on the owning type.
 4. Trace the current behavior and compare side restrictions, mappings, version, lifecycle, threading, nullability, ownership, and user-visible results against the requested behavior.
-5. If an existing implementation already satisfies the request, reuse or configure it; do not create a parallel implementation. If it partially satisfies the request, extend the existing owner or established extension point only when the extension preserves the original contract, responsibility, and caller expectations; put caller-specific behavior in that caller's flow instead of adding it to the shared owner.
-6. Add a new implementation only when the search finds no compatible behavior. Record what was searched and the concrete contract mismatch that prevented reuse in the work summary.
+5. Reuse or configure a matching implementation when the dependency boundary below permits it. If it partially satisfies the request, extend the existing owner or established extension point only when the extension preserves the original contract, responsibility, and caller expectations; put caller-specific behavior in that caller's flow instead of adding it to the shared owner.
+6. Add an implementation only when no compatible path exists or the isolation exception below applies. Record the search and the concrete mismatch or boundary in the work summary.
 
 #### Reuse admission gate
 
@@ -33,19 +33,27 @@ Required search sequence:
 
 #### Shared capability and flow boundary
 
+先做一次替换检查：去掉示例的专名、坐标、顺序、数量和默认环境，指出决定资格的真实条件及其权威来源。对每个会变化的输入，核对它应来自调用参数、注册表或标签、配方、当前实例、世界或生命周期中的哪一处。明确规定的唯一标识和固定数值仍按契约保留。不得把一个实例的当前取值提升为整个类别的常量，也不得用名称子串、枚举已见样本或兜底命中所有对象替代语义判断。
+
+验证时从实际入口带入一个未参与设计的合法变体，改变会影响结果的因素，例如交换输入顺序、让第二个实例并存、改变朝向、卸载再加载或在生效前撤销。选与契约有关的变化，不要求无关平台兼容。再用外观相似但不满足条件的对象验证拒绝路径及无副作用。若必须为新样本另加特判才能通过，回到资格判定、状态归属或数据来源找第一次错误假设。若差异确实属于另一个契约，保持分离。测试替身不得预先返回待验证的判定结果。
+
 复用实现时，先区分共享能力和调用流程，不要因为代码相似就把不同职责继续塞进同一个方法：
 
-1. 如果 A 和 B 需要的能力在输入含义、输出结果、异常契约、逻辑侧、生命周期和核心副作用上完全一致，应让 A 和 B 调用同一个实现，不得复制等价代码。如果现有实现绑定了 A 的状态或职责，应把真正共享的核心提取到职责中立的服务、组件或工具中，再由 A 和 B 分别调用。
+1. 输入含义、输出、异常、逻辑侧、生命周期和核心副作用一致时，必须共享实现；唯一的隔离例外见下。若实现绑定了 A 的状态，先尝试在已有公共层提取不依赖 A 的核心，不要把 A 的依赖带给 B。
 2. 如果 B 只是在执行相同核心能力前后增加自己的检查、状态更新、效果或异常处理，应增加 B 自己的流程方法，由它调用共享核心；不得为了 B 的专属流程在共享方法中添加 B 判断、调用方类型判断或只对 B 生效的分支。
 3. 如果 B 的输入含义、结果、异常、核心算法、生命周期或副作用与 A 不同，不能继续把两者当作同一个能力扩展。提取 A 和 B 真正共同的底层逻辑，再分别保留 A、B 的流程或实现。
 4. 问题应修复在其所属层：共享核心本身的错误由共享实现修复，并回归验证 A、B；只发生在 B 额外流程中的问题由 B 的流程修复，不得修改共享核心。若修复 B 必须改变共享核心的契约或结果，先按本节的 API 和既有行为变更门禁告知 A 的影响，再决定修改契约或拆分实现。
 5. “实现代码高度相似”只能说明存在复用机会，不能决定是否修改原方法。是否共用同一个方法，应以契约、职责和调用方预期为准。
 
-新增 B 的相同能力时，验证 A、B 在共同输入下得到一致结果；新增 B 的专属流程时，验证 A 的原有路径不变；修改共享核心时，同时回归 A、B 的调用路径；修改 B 专属逻辑时，不得只验证共享核心。
+**隔离例外**：先检查现有公共源集、无关端依赖的纯逻辑或已有适配接口能否承载共享部分。若共享仍会让专服加载客户端类、让不同加载器模块互相依赖、引入循环依赖，或迫使独立发布的模组新增不合理的强依赖，可以仅对受阻部分保留独立实现。说明具体依赖方向、无法共享的原因及如何验证一致性。仅仅位于不同目录、没有搜索或图省事均不构成例外。不得借此变更公开契约或绕过冲突确认。
+
+新增 B 的相同能力时，验证 A、B 在共同输入下得到一致结果；隔离实现也要用相同的正常、边界和失败用例分别核对，不能为共享测试引入被禁止的依赖。新增 B 的专属流程时，验证 A 的原有路径不变；修改共享核心时，同时回归 A、B 的调用路径；修改 B 专属逻辑时，不得只验证共享核心。
 
 Before modifying a function or method, resolve its direct callers and exact source positions. Prefer semantic data when the current Codex environment exposes GitNexus and the repository is indexed: use GitNexus `context` for incoming calls, `impact` for the wider blast radius, or a `CALLS` Cypher query when disambiguation is required. GitNexus is environment-dependent, so do not assume it exists in every installation.
 
-Use the bundled scanner when GitNexus or a language-server reference query is unavailable, and use it alongside semantic results when exact source line and column positions are needed:
+**Caller evidence is mandatory; repeated scans are not.** Within the same task reuse verified results only for the same owner, signature, query options, source roots and unchanged relevant sources, dependencies and build configuration. Include potential new callers, generated sources, registration and Mixin wiring in the freshness check. If freshness is uncertain or relevant inputs changed, refresh the affected queries before relying on them; never reuse stale positions or treat an empty result as proof of no impact.
+
+Use current IDEA/language-server references, compiler evidence and the bundled scanner as complementary sources. Run the scanner when semantic results are unavailable or lack exact positions; resolve ambiguous or indirect uses with semantic evidence and inspection. Do not repeat a complete query just to invoke another tool. If evidence is incomplete, report the gap and follow the conflict gate where applicable.
 
 ```text
 python "<skill-dir>/scripts/find_callers.py" applyDamage --root "<project-root>"
@@ -68,9 +76,8 @@ Conflict gate:
 Before modifying an existing feature, class, method, or function, map the behavior that depends on it and assess the effect of the proposed change before editing:
 
 1. Identify the declaration's observable contract and invariants, including inputs, outputs, exceptions, side effects, mutation, ordering, lifecycle, logical side, thread, and ownership.
-2. Find direct callers with GitNexus when available and the bundled `find_callers.py` scanner for exact source positions; then inspect interface implementations, overrides, mixins, callbacks, event or registry wiring, serializers, resource references, and tests. Follow produced state or data to the consumers that rely on it.
+2. Resolve direct callers under the freshness and evidence rules above; then inspect interface implementations, overrides, mixins, callbacks, event or registry wiring, serializers, resource references, and tests. Follow produced state or data to the consumers that rely on it.
 3. Trace the affected path to a stable boundary, such as a public API, persisted or networked state, game lifecycle boundary, renderer, or user-visible result. Include indirect consumers when the changed value or side effect flows through another class.
 4. Compare the old and proposed behavior at every affected boundary. Preserve unrelated consumers and established contracts unless the user explicitly requests a contract change.
 5. If fixing A requires compensating changes to B and then C, stop and reassess the change at A. Prefer correcting the earliest wrong assumption or contract over a chain of downstream patches.
 6. After editing, review the diff and re-trace the affected paths. Use the verification level permitted below to check both the requested behavior and the previously working behavior at material risk.
-

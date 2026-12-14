@@ -1,5 +1,6 @@
 frostiful	SoakingEffects#getRainChange	淋雨 下雨 雨天 雨水 雨中 湿身 雨滴	区分露天降雨、接触水与浸没，单独检查天气触发条件。
 energized-power	SolarPanelBlockEntity#tick	月光 月色 月能 阳光 太阳能 日照 采光 天空光	观察采光、遮挡和能量缓冲。收集月光还要检查模块与容量限制。
+farmers-delight	textures/item/tomato.png	食物图标 食材图标 蔬菜贴图 番茄贴图 水果图标	定位平面物品贴图，回查物品模型与图层。看原像素和背包尺度下的轮廓、果蒂与主体明度，不从颜色统计推断画法。
 farmers-delight	CookingPotBlockEntity#cookingTick	做饭 烧饭 煮饭 烧菜 煮菜 煮汤 炖汤 做菜 做汤 烹饪锅 炖锅 煲汤 炒菜 熬汤 蒸煮 料理锅 煮成汤 自动烹饪	从每刻加热与配方检查追到加工、分装和输出，分别验证缺容器与堵塞。
 farmers-delight	CookingPotBlockEntity#useStoredContainersOnMeal	装碗 盛汤 盛饭 盛入碗里 盛到碗里 放进碗里 分装食物 自动装盘	核对容器合法性、成品堆叠上限及剩余容器数。
 farmers-delight	CookingPotBlock#animateTick	煮沸声 沸腾声 咕嘟声 工作音效 工作声音 有声音和动作	观察加热、锅内成品和随机间隔如何改变本地声音。另查服务端加工状态。
@@ -10,15 +11,18 @@ occultism	FamiliarEntity.FollowOwnerGoal#tick	跟着我 跟随玩家 跟随主�
 occultism	DepositItemsGoal#tick	存进箱子 放进箱子 送进箱子 放到箱子 存物 自动存放 放进最近的箱子 背包满了	检查目标侧、距离、存储能力和实际接收量，再处理剩余物品。
 occultism	FallbackDepositToControllerGoal#findClosestStorageProxy	最近的箱子 最近的仓库 最近的容器 附近的箱子	这里只搜索指定仓库控制器关联的代理。借鉴距离排序时需另设普通容器的范围与准入条件。
 occultism	TransportItemsJob#onInit	搬东西 运东西 搬物品 搬运 送货 送回 运货 送物品	定位搬运职业的初始化，再查来源、目的地和任务生命周期。
+theurgy	textures/block/distiller.png	蒸馏器贴图 蒸馏器纹理 机器贴图 设备贴图	锁定方块贴图而非手册插画，再用 art distiller 核实同提交的骨骼与动画，回查渲染绑定；图集尺寸不等于面密度。
 theurgy	DistillerAnimationBehaviour#animationHandler	蒸馏 蒸馏器 机器动画 启停动画 设备动画 开机动画 停机动画 工作动画 机器忙的时候	追踪设备状态怎样选择动画，再核对动画文件中的内部键和片段长度。
 geckolib	AnimationController#triggerableAnim	触发动画 动画触发 播放动作 播放动画 动画控制器	核对动作键与片段绑定，再查宿主注册和发起触发的位置。
 geckolib	AnimationController#setSoundKeyframeHandler	音效关键帧 声音关键帧 动画音效 动作音效 动画声音 音效要对上关键帧 动画配音 动作配音	核对声音关键帧回调和实际播放侧，避免与服务端重复播放。
+create	models/block/mechanical_arm/upper_body.json	机械臂建模 机械臂模型 机械臂贴图 机械臂UV 机械臂展开	从上臂元素追到面 UV 和纹理槽，核对位图与局部纹素密度。独立部件的运动另查渲染变换，不能只看静态模型。
 create	KineticNetwork#calculateStress	应力 超载 转速 转动 齿轮 传动 旋转动力	检查网络如何计算负荷，另查方块加入、离开和同步。
 ae2	CraftingService#submitJob	自动合成 自动制作 自动下单 制作任务 合成任务 样板合成	追踪任务提交与可用处理单元，区分计划计算和实际执行。
 exposure	CameraItem#getFilmAttachment	拍照 照相 摄影 胶卷 相机 快门	从相机的胶卷槽进入，另查快门与图像保存链路。
 immersiveportals	IrisPortalRenderer#doRenderPortal	门内看到 透过传送门 无缝传送门 门的另一边 门内渲染	定位 Iris 专用渲染流程，回查启用条件和渲染状态恢复。
 mekanism	ItemBlockCardboardBox#onItemUseFirst	打包方块 连箱搬走 搬箱子 搬方块 纸箱 纸板箱 随身带着走的箱子 带着箱子	核对方块准入、状态保存以及放回时的恢复条件。
 mekanism	BlockCardboardBox#useWithoutItem	拆箱 解包方块 放下后东西还在 恢复原方块	检查目标方块替换条件、放回世界的结果以及成功后的返还。
+pneumaticcraft-repressurized	PressureChamberValveBlockEntity#giveOutput	输出堵塞 输出槽满 输出已满 机器不出货 堵塞	从产物插入余量反查配方调用方，区分模拟与实际提交；核对失败后输入、在制品和重试时机。
 techreborn	GenericMachineBlockEntity#tick	断电续作 断电继续 机器加工 提取机 出料堵塞 断电恢复 来电后继续	追踪机器进度、供电和输出检查，再确认具体设备覆盖的方法。
 anvilcraft	HeaterBlockEntity#tick	红石控温 电加热 加热器 加热方块 可控热源	检查红石状态和电力怎样决定发热。
 polyfactory	SteamEngineBlockEntity#tick	蒸汽机 烧煤转动 自动续燃 蒸汽动力 蒸汽引擎	观察燃烧、补水与转速的变化时机。

@@ -1,3 +1,21 @@
+### 从问题选择证据
+
+先区分要找的是决策依据、具体实现还是可调用的接口。权衡方案时按[开发经验](experience/index.md)查前置条件、取舍与反例；具体实现沿下表回到来源；能否调用取决于本项目实际依赖。经验不能覆盖当前工程事实或扩大用户范围。
+
+创作和同类问题归纳时，先按功能关系检索，再按实例名定位。分别追查适用的逻辑、模型、纹理、动作与[音效](community/audio.md)，不能拿其中一项的命中代替其余项。要把做法推广为类别规律，须对照来源独立、表面题材不同但具有相同约束的实现，并找一个不适用的边界。分支镜像、同一文件改名和不同版本的同一录音不算独立来源。单一参考可以决定用户指定的风格，不能证明行业通则。
+
+把参考落到可检查的选择：记录来源和版本、观察到的关系、保留或拒绝的原因、它改变了本作哪项决定，以及怎样验证。代码查调用条件与结果，模型查枢轴、装配和遮挡，纹理查实际位图与面映射，动作查前后状态和事件，声音查事件变体、触发侧、起音、持续及停止。路径命中不是阅读，统计不是听辨，未取得原件或运行证据时明确缺口。若检索只返回同名样例，换成触发条件、状态变化、失败方式去查；证据仍不足就保留假设，不伪造共识。
+
+先说清要判断的事，再选择能回答它的资料。知识库里的模型总结、专题和关键词是检索线索，不是用户需求、运行记录或 API 规范。以下入口互补，不必按目录通读。
+
+| 要判断什么 | 最短路径 | 什么情况下继续查 |
+|---|---|---|
+| 当前工程能否这样调用 | 工程解析出的依赖、映射、源集 → 下方原版或框架声明 → 实际调用方 | 同名重载、补丁、可选依赖或线程不明时查目标实现和注册点。静态调用不保证事件已触发。 |
+| 其他模组如何解决某一环节 | [社区检索](community/index.md)的 `route` → 同提交的 `calls` / `callers` → 条件与失败分支 | 无命中时拆成对象、动作、异常，改查 `mc_ideas.py` 的专题；回到实际目标快照重新定位，不能照搬专题行号。 |
+| 某处画面如何形成 | [资源取证](community/index.md#asset-trace) → 实际引用与文件 → [造型和绘制](blockbench-modeling.md#minecraft-art-direction) | 区分资源存在、被选中、实际可见。缺少位图只能讨论结构，缺少运行证据不能声称游戏内效果。 |
+
+示例：`机器 输出 堵塞` 可以命中气室的输出方法。专题与目标发行版可能不是同一提交。先看调用方何时尝试插入，再看失败时是否仍消耗输入。若只是修贴图，这条加工链与问题无关。判断依据已足够就停；若证据冲突，保留版本、提交、相关符号和未决差异，不用命中数量投票。
+
 ### Fabric, NeoForge, Datagen and Yarn lookup
 
 For framework tasks on `1.21.1` or `26.4`, start at the [offline entry guide](frameworks/index.md). From the skill directory, pass the project's actual game version and loader to [mc_framework.py](../scripts/mc_framework.py). Use `route` for a task, then `show` for exact declarations. For generation read the [Datagen matrix](frameworks/datagen.md). For `1.21.1` Yarn use [yarn_docs.py](../scripts/yarn_docs.py) before consulting Mojmap cards. Examples:

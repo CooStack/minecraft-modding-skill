@@ -1,6 +1,8 @@
 import hashlib
 import json
 import math
+from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -134,6 +136,56 @@ def test_child_translation_is_in_parent_space():
     assert rig.pose(tracks)[0][0] == pytest.approx([7, -1, 3])
 
 
+@pytest.mark.parametrize('family,expected',[
+    ('Quad',[1/16,7/16,1/8]),('Cubic',[1/64,37/64,1/16]),
+    ('Sine',[1-math.cos(math.pi/8),math.sin(math.pi/8),(1-math.cos(math.pi/4))/2]),
+])
+def test_destination_easing_and_sampling(family,expected):
+    rig = model_audit.Rig(geometry(dict(name='body',cubes=[cube([-1]*3,[2]*3)])))
+    for mode,quarter in zip(('In','Out','InOut'),expected):
+        easing = 'ease'+mode+family
+        track = {'0':[0]*3,'1':dict(vector=[8,0,0],easing=easing),'2':[0]*3}
+        clip = dict(animation_length=2,bones=dict(body=dict(position=track)))
+        tracks,times,*_ = model_audit.schedule(rig,clip,1,[])
+        def x(t):
+            return rig.pose(tracks,t)[0][0,0]
+        assert x(0.25)==pytest.approx(8*quarter)
+        assert x(1.25)==pytest.approx(6)
+        assert all(abs(x(b)-x(a))<=1+1e-8 for a,b in zip(times,times[1:]))
+
+
+@pytest.mark.skipif(not shutil.which('node'),reason='缺少 Node，回放插值未测')
+def test_scan_matches_replay_easing(tmp_path):
+    rig = model_audit.Rig(geometry(dict(name='body',cubes=[cube([-1]*3,[2]*3)])))
+    track = {'0':[0]*3,'1':dict(vector=[0,8,0],easing='easeInOutQuad')}
+    clip = dict(animation_length=1,bones=dict(body=dict(position=track)))
+    motion = model_audit.scan_clip(rig,clip,4,[],{})
+    assert motion['curves']['body']['position'][1][2]=='easeinoutquad'
+    write_json(tmp_path/'scan.json',dict(model=rig.name,parts=rig.parts,clips=dict(turn=motion)))
+    probe = r"""
+const render = eval(require('fs').readFileSync(process.argv[1],'utf8'))
+const positions = [], actor = {displayPosition(v){positions.push(v[1])},keyframes:[0,1].map(time=>({
+    time,channel:'position',interpolation:'linear',easing:time?'easeInOutQuad':'linear',data_points:[{x:0,y:8*time,z:0}]
+}))}
+const turn={name:'turn',length:1,animators:{body:actor}},Animation={all:[turn],selected:turn}
+const cube={visibility:true,export:true,mesh:{geometry:{computeBoundingBox(){}},matrixWorld:{elements:[]}}}
+const Project={model_identifier:'sample',elements:[cube]},Format={id:'geckolib_model'},Modes={animate:true}
+const Plugins={all:[{id:'geckolib',installed:true}]},Cube={all:[cube]},Texture={all:[{canvas:{toDataURL(){}}}]}
+const Group={all:[{name:'body',uuid:'body',children:[],mesh:{fix_rotation:[]},visibility:true,export:true}]}
+const Blockbench={},Outliner={selected:[]},settings={brightness:{},shading:{}},Codecs={project:{compile:()=>({})}}
+const Timeline={selected:[],time:0,setTime(t){this.time=t}},Animator={showDefaultPose(){},preview(){}}
+const Canvas={scene:{children:[],updateMatrixWorld(){}},withoutGizmos(){}},THREE={WebGLRenderer:class{},
+    OrthographicCamera:class{position={fromArray:()=>({normalize:()=>({multiplyScalar(){}})})};lookAt(){} updateMatrixWorld(){}},
+    Box3:class{union(){if(positions.length===5)throw Error('done')}},Matrix4:class{multiplyMatrices(){}}}
+cube.mesh.geometry.boundingBox={clone(){return this},applyMatrix4(){return this}}
+require('assert').throws(()=>render({model:'geometry.sample',clip:'turn',fps:4,scan:'scan.json',out:require('path').resolve('frames')}),/done/)
+console.log(JSON.stringify(positions))
+"""
+    script = Path(model_audit.__file__).with_name('blockbench_frames.js')
+    result = subprocess.check_output(['node','-e',probe,script],cwd=tmp_path)
+    assert json.loads(result)==pytest.approx([0,1,4,7,8])
+
+
 @pytest.mark.parametrize('bone_inflate, override', [(0.25, {}), (1, dict(inflate=0.25))])
 def test_cube_then_parent_rotation_and_inflate(bone_inflate, override):
     # 方盒先绕自身枢轴转到 (2,-2,0)，父骨再把它转到 (0,-2,0)，长边沿 Z。
@@ -247,7 +299,7 @@ def test_cli_selects_clip_hashes_inputs_and_keeps_hit_times(resources, atlas):
     inputs = dict(geo=geo, animations=animations, texture=texture)
     digests = {key: hashlib.sha256(path.read_bytes()).hexdigest() for key, path in inputs.items()}
     text = invoke(geo, out, '--texture', texture.name, '--animations', animations.name, '--clip', 'turn',
-                  '--fps', 2, '--near', 0.02, '--hit', 0.4, '--hit', 0.5)
+                  '--fps', 2, '--near', 0.02, '--hit', 0.4, '--hit', 0.5, code=1)
     report = json.loads(out.read_text(encoding='utf8'))
     assert report['model'] == 'geometry.sample' and report['sha256'] == digests
     assert report['near'] == 0.02 and report['fps'] == 2 and report['manual']
@@ -265,6 +317,7 @@ def test_cli_skips_unsupported_clips_without_losing_valid_result(resources):
     geo, animations, out = resources
     clips = json.loads(animations.read_bytes())['animations']
     bad = dict(
+        arguments={'0':dict(vector=[0,0,0],easing='easeInQuad',easingArgs=[2])},
         easing={'0': [0, 0, 0], '1': dict(vector=[0, 1, 0], easing='customEase')},
         spline={'0': dict(vector=[0, 1, 0], lerp_mode='catmullrom')},
         expression=['query.anim_time', 0, 0],
@@ -299,11 +352,107 @@ def test_cli_marks_unscanned_flat_cube_and_preserves_existing_report(resources):
     assert out.read_bytes() == before
 
 
-@pytest.mark.parametrize('args', [('--hit', 0.2), ('--clip', 'turn'), ('--fps', 0), ('--near', 'nan')])
+@pytest.mark.parametrize('args', [('--hit', 0.2), ('--clip', 'turn'), ('--fps', 0), ('--near', 'nan'), ('--near',0)])
 def test_cli_rejects_invalid_options(resources, args):
     geo, _, out = resources
     invoke(geo, out, *args, code=2)
     assert not out.exists()
+
+
+@pytest.mark.parametrize('gap,code', [(0,1),(0.005,1),(0.1,0)])
+def test_java_rotated_flat_face_gate(tmp_path, gap, code):
+    model, out = tmp_path/'block.json', tmp_path/'report.json'
+    rotation = dict(axis='z',angle=45,origin=[0,0,0],rescale=True)
+    elements = [{'from':[0,0,z],'to':[1,1,z],'faces':{'north':{'texture':'#a'}},'rotation':rotation}
+                for z in (0,gap)]
+    write_json(model,dict(elements=elements))
+    invoke(model,out,code=code)
+    report = json.loads(out.read_bytes())
+    assert report['blocked'] == bool(code) and report['format']=='java'
+    if code:
+        assert report['faces'][0]['area']==pytest.approx(2)
+
+
+@pytest.mark.parametrize('texture,code', [(0,1),(None,0)])
+def test_bbmodel_group_rotation_and_disabled_face(tmp_path,texture,code):
+    model, out = tmp_path/'item.bbmodel', tmp_path/'report.json'
+    a = {'uuid':'a','from':[0,0,0],'to':[1,1,1],'faces':{'east':{'texture':0}}}
+    b = {'uuid':'b','from':[0,-1,0],'to':[1,0,1],'faces':{'down':{'texture':texture},'north':{'texture':0}}}
+    write_json(model,dict(elements=[a,b],groups=[dict(uuid='g',rotation=[0,0,90])],
+                          outliner=['a',dict(uuid='g',children=['b'])]))
+    invoke(model,out,code=code)
+    report = json.loads(out.read_bytes())
+    assert report['blocked']==bool(code) and report['format']=='bbmodel'
+
+
+def test_motion_only_overlap_blocks_delivery(resources):
+    geo, animations, out = resources
+    body = geometry(dict(name='base',cubes=[cube([0,0,0],[1,1,1])]),
+                    dict(name='tip',cubes=[cube([2,0,0],[1,1,1])]))
+    write_json(geo,{'minecraft:geometry':[body]})
+    clip = dict(animation_length=1,bones=dict(tip=dict(position={'0':[0,0,0],'1':[-4,0,0]})))
+    write_json(animations,dict(animations=dict(move=clip)))
+    invoke(geo,out,'--animations',animations.name,code=1)
+    report = json.loads(out.read_bytes())
+    assert not report['faces'] and report['blocked']
+    assert any(0.5 in f['times'] for f in report['clips']['move']['faces'])
+
+
+@pytest.mark.parametrize('suffix',['.bbmodel','.json'])
+def test_offline_repair_preserves_source_and_identifies_duplicate_names(tmp_path,suffix):
+    model, out, fixed = tmp_path/('item'+suffix), tmp_path/'scan.json', tmp_path/('fixed'+suffix)
+    a = {'from':[0,0,0],'to':[2,2,2],'name':'同名','faces':{'north':{'uv':[0,0,2,2],'texture':'#a'}}}
+    b = a | {'from':[1,1,0],'to':[3,3,1]}
+    data = dict(elements=[a,b])
+    if suffix=='.bbmodel':
+        a.update(uuid='base')
+        b.update(uuid='detail')
+        data.update(outliner=['detail','base'])
+    write_json(model,data)
+    original = model.read_bytes()
+    invoke(model,out,'--fix',fixed.name)
+    report = json.loads(out.read_bytes())
+    step, = report['repair']['steps']
+    assert step['path']=='/elements/1' and step['uuid']==b.get('uuid')
+    assert report['parts'][step['target']]['name']=='同名'
+    assert model.read_bytes()==original and report['repair']['verified']
+    assert json.loads(fixed.read_bytes())==data | {'elements':[a,b | step['after']]}
+    invoke(fixed,tmp_path/'recheck.json','--check')
+
+
+def test_geo_suggestion_matches_verified_copy_with_all_clips(resources):
+    geo,animations,out = resources
+    args = ['--animations',animations.name]
+    invoke(geo,out,*args,'--suggest',code=1)
+    plan = json.loads(out.read_bytes())['repair']
+    assert not plan['written'] and plan['steps'][0]['path']=='/minecraft:geometry/0/bones/0/cubes/1'
+    fixed, result = geo.with_name('fixed.geo.json'),geo.with_name('verified.json')
+    invoke(geo,result,*args,'--fix',fixed.name)
+    repair = json.loads(result.read_bytes())['repair']
+    assert repair['steps']==plan['steps'] and repair['sha256']==hashlib.sha256(fixed.read_bytes()).hexdigest()
+    invoke(geo,geo.with_name('again.json'),'--fix',fixed.name,code=2)
+    assert repair['sha256']==hashlib.sha256(fixed.read_bytes()).hexdigest()
+
+
+def test_no_partial_copy_when_locked_group_blocks_second_repair(tmp_path):
+    model,out,fixed = tmp_path/'item.bbmodel',tmp_path/'scan.json',tmp_path/'fixed.bbmodel'
+    elements = [{'from':[x,0,0],'to':[x+1,1,1],'uuid':key,'faces':{'north':{'texture':0}}}
+                for x,key in zip([0,0,4,4],'abcd')]
+    write_json(model,dict(elements=elements,outliner=['a','b',dict(locked=True,children=['c','d'])]))
+    invoke(model,out,'--fix',fixed.name,code=1)
+    plan = json.loads(out.read_bytes())['repair']
+    assert plan['steps'] and plan['reason'] and not fixed.exists()
+
+
+def test_trial_rejects_new_near_face_and_tries_reverse(resources):
+    geo,_,out = resources
+    data = json.loads(geo.read_bytes())
+    cubes = data['minecraft:geometry'][0]['bones'][0]['cubes']
+    cubes.append(cube([1.5,1.5,-0.015],[1,1,1.4]))
+    write_json(geo,data)
+    invoke(geo,out,'--suggest',code=1)
+    step, = json.loads(out.read_bytes())['repair']['steps']
+    assert step['target']=='body#2' and step['after']['origin'][2]>0
 
 
 @pytest.mark.parametrize('bad', ['broken_geo', 'multiple', 'clip', 'texture'])

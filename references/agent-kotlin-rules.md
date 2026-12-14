@@ -1,6 +1,6 @@
 ### 9. Use Kotlin-native syntax, APIs, and idioms
 
-Write Kotlin source in Kotlin style throughout. Use project-owned Kotlin extensions and Kotlin standard-library APIs instead of Java-style syntax or Java utility classes when Kotlin provides equivalent behavior.
+Apply the [Kotlin file boundary](agent-declarations-docs.md#5-java-and-kotlin-file-boundaries) to Kotlin code and templates. Prefer Kotlin-native APIs and matching extensions under the checks below.
 
 Requirements:
 
@@ -62,14 +62,16 @@ doSth(CustomRunnable {
 })
 ```
 
-Before implementing a Kotlin class or function, query each relevant receiver type with the bundled extension finder:
+#### Extension discovery and selection
+
+Before implementing a Kotlin class or function, query each relevant receiver type with the bundled extension finder. Discovery is mandatory; a name match is not a reuse decision. Check the resolved overload, receiver, semantics, side, lifecycle, mutation and cost at the actual call frequency. Prefer existing extensions when equivalent. If an extension hides material work, extra allocation or side effects, use a suitable lower-cost Kotlin path instead and state the concrete difference. For example, avoid constructing a complete list on each tick to answer an existence query when a short-circuit lookup preserves the contract. Distinguish observed allocations from estimated cost; do not claim measured speedups without measurements. The Java interop and math restrictions above still apply.
 
 ```text
 python "<skill-dir>/scripts/find_kotlin_extensions.py" Entity --root "<project-root>"
 python "<skill-dir>/scripts/find_kotlin_extensions.py" Entity --root "<project-root>" --function "spawn|emit" --json
 ```
 
-The script performs a syntax-level scan of `fun Receiver.function()` declarations and ranks packages named `extends`, `extend`, `util`, `helper`, `utils`, `helpers`, `tools`, or `tool` first. It reports the complete receiver text, exact or relaxed match kind, package priority, scope (`top-level`, `member`, or `local`), visibility, and whether the declaration is directly importable. It handles type-use annotations, generic type parameters, star projections, Unicode identifiers, Kotlin/JVM default imports, explicit imports, aliased imports, wildcard imports, nested receiver types, and same-package receiver names. A fully qualified receiver query excludes unrelated same-named types. An `internal` top-level result is importable only from the same module. The scanner does not resolve type aliases, inheritance beyond an explicit type-parameter bound, module/source-set boundaries, or logical-side availability. Inspect each matching declaration and its imports, scope, visibility, side, version, nullability, and behavior contract before use. For a current Kotlin implementation, search the target receiver and relevant supertypes or interfaces; when a compatible, accessible result satisfies the requirement, import and use that extension before adding a Java-style call, utility helper, wrapper, or duplicate implementation.
+The script performs a syntax-level scan of `fun Receiver.function()` declarations and ranks packages named `extends`, `extend`, `util`, `helper`, `utils`, `helpers`, `tools`, or `tool` first. It reports the complete receiver text, exact or relaxed match kind, package priority, scope (`top-level`, `member`, or `local`), visibility, and whether the declaration is directly importable. It handles type-use annotations, generic type parameters, star projections, Unicode identifiers, Kotlin/JVM default imports, explicit imports, aliased imports, wildcard imports, nested receiver types, and same-package receiver names. A fully qualified receiver query excludes unrelated same-named types. An `internal` top-level result is importable only from the same module. The scanner does not resolve type aliases, inheritance beyond an explicit type-parameter bound, module/source-set boundaries, or logical-side availability. Inspect each matching declaration and its imports, scope, visibility, side, version, nullability, and behavior contract before use. For a current Kotlin implementation, search the target receiver and relevant supertypes or interfaces; when a compatible, accessible result passes the preceding selection checks, import and use that extension before adding a Java-style call, utility helper, wrapper, or duplicate implementation.
 
 Prefer:
 
@@ -113,4 +115,3 @@ try {
 ```
 
 Do not replace `try` mechanically when `finally` is required, different exception types need distinct recovery, the code must preserve a narrower catch contract, or direct control flow is clearer. `runCatching` catches `Throwable`; around suspending work, rethrow `CancellationException` or use an existing cancellation-safe project helper so cancellation is never converted into an ordinary failure.
-

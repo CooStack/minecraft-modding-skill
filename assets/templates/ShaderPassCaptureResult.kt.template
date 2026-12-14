@@ -1,0 +1,14 @@
+package {{package_name}}.graphics
+
+/**
+ * 记录一次中间阶段捕获生成的图像路径。
+ *
+ * @property sceneId 场景稳定标识
+ * @property passImagePaths 各渲染阶段输出图像的相对路径
+ * @property attachmentImagePaths 各帧缓冲附件图像的相对路径
+ */
+data class ShaderPassCaptureResult(
+    val sceneId: String,
+    val passImagePaths: List<String>,
+    val attachmentImagePaths: List<String>,
+)

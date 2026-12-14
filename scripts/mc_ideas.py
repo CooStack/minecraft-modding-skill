@@ -1,10 +1,14 @@
-"""按版本查询人工研究卡，或用 topics 检索跨版本专题与源码证据。"""
+"""按版本查询研究卡，按问题查询 experience 开发经验或 topics 跨版本证据。"""
 import argparse
+from contextlib import closing
+from collections import Counter
 import json
 from pathlib import Path
 import re
+import sqlite3
+import zlib
 
-from mc_community import catalog, rank
+from mc_community import catalog, rank, permalink
 
 
 def studies(root, version):
@@ -68,28 +72,260 @@ def topic_hits(root, phrase):
             yield from best.values()
 
 
+def experience_hits(folder, phrase):
+    query = phrase.casefold()
+    words = set(re.findall(r'[a-z0-9_]+|[一-鿿]{2,}',query))
+    for path in sorted(folder.glob('*.md')):
+        if path.stem=='index':
+            continue
+        text = path.read_text(encoding='utf8')
+        for section in re.finditer(r'(?ms)^## (.+?)\n(.*?)(?=^## |\Z)',text):
+            title,body = section.groups()
+            fields = dict(re.findall(r'(?m)^(线索|判断|依据|边界|验证)：(.+)$',body))
+            terms = fields['线索'].casefold().split()
+            matched = [t for t in terms if (t in words if t.isascii() else t in query)]
+            # 不按出处名或验证样例召回，避免同名个案挤掉机制相关的经验。
+            concepts = title.casefold()+' '+fields['判断'].casefold()
+            hints = sorted(w for w in words if len(w)>=2 and w in concepts and w not in matched)
+            if not matched and (not hints or (len(words)>1 and len(hints)<2)):
+                continue
+            score = sum(4+min(len(t),6) for t in set(matched))+2*len(hints)
+            yield score,dict(doc=path.relative_to(folder.parent).as_posix(),line=text.count('\n',0,section.start())+1,
+                             section=title,matched=matched+hints,decision=fields['判断'],boundary=fields['边界'],
+                             check=fields['验证'],evidence=fields['依据'])
+
+
+def system_cards(root):
+    books = {}
+    for path in sorted((root/'handbook').glob('*.md')):
+        if path.stem!='index':
+            books[path.stem] = {i:s[3:].strip() for i,s in enumerate(path.read_text(encoding='utf8').splitlines(),1)
+                                if s.startswith('## ')}
+    cards = {}
+    for file in sorted((root.parent/'experience/systems').glob('*.tsv')):
+        for pos,row in enumerate(file.read_text(encoding='utf8').splitlines(),1):
+            parts = row.split('\t')
+            if len(parts)!=6 or not all(s.strip() for s in parts) or not parts[1].isdecimal():
+                raise ValueError(f'{file.name}:{pos} 经验字段错误')
+            mod,num,terms,decision,boundary,check = parts
+            key = mod,int(num)
+            if key[1] not in books.get(mod,{}):
+                raise ValueError(f'{file.name}:{pos} 失效的手册定位 {key}')
+            cards.setdefault(key,[]).append((terms.casefold().split(),decision,boundary,check))
+    if not cards:
+        raise ValueError('缺少系统经验表')
+    return books,cards
+
+
+def coverage(books,cards):
+    total = covered = majority = count = deep_covered = 0
+    for mod,sections in books.items():
+        gaps = {str(i):title for i,title in sections.items() if (mod,i) not in cards}
+        hits = len(sections)-len(gaps)
+        if mod!='deep-systems':
+            covered += hits
+            total += len(sections)
+            count += 1
+            majority += hits*2>len(sections)
+        else:
+            deep_covered = hits
+        yield dict(book=mod,covered=hits,sections=len(sections),percent=round(100*hits/len(sections),2),gaps=gaps)
+    yield dict(book='total',projects=count,majority=majority,covered=covered,sections=total,
+               percent=round(100*covered/total,2),deep_systems_covered=deep_covered,
+               unit='项目手册全部二级节，含范围声明；深挖另计，非全部功能')
+
+
+def guide_hits(root,phrase,books,cards,mod):
+    query = phrase.casefold()
+    words = set(re.findall('[a-z0-9_]+',query))
+    pairs = {s[i:i+2] for s in re.findall('[一-鿿]+',query) for i in range(len(s)-1)}
+    pairs.difference_update('一个 一起 时候 可以 这个 那个 不能 不要 之后 继续 另一 出来 起来'.split())
+    projects = {r['id']:rank(r,query) for r in catalog() if r['id']==r['project']}
+    counts = Counter(t for variants in cards.values() for terms,*_ in variants for t in set(terms))
+    passages = {}
+    if len(pairs)>=2:
+        for project,sections in books.items():
+            if mod and mod!=project:
+                continue
+            lines = (root/'handbook'/f'{project}.md').read_text(encoding='utf8').splitlines()
+            starts = list(sections)+[len(lines)+1]
+            for start,end in zip(starts,starts[1:]):
+                body = re.sub(r'`[^`]+`','',' '.join(lines[start:end-1]))
+                passages[project,start] = {p for p in pairs if p in body}
+    frequency = Counter(p for found in passages.values() for p in found)
+    for (project,line),variants in cards.items():
+        if mod and mod!=project:
+            continue
+        title = books[project][line]
+        for terms,decision,boundary,check in variants:
+            matched = list(dict.fromkeys(t for t in terms if (t in words if t.isascii() else len(t)>1 and t in query)))
+            # 标题中的连续词补足用语差异；不能靠项目热度推荐无关小节。
+            spans = {s[i:i+n] for s in re.findall('[一-鿿]+',title) for n in (3,4) for i in range(len(s)-n+1)
+                     if s[i:i+n] in query and s[i:i+n] not in matched}
+            summary = ' '.join([title,decision,boundary,*terms])
+            anchors = {p for p in pairs if p in summary}
+            overlap = anchors | passages.get((project,line),set())
+            # 相邻字对可能只是同一个三字词，不作两份独立证据。
+            support = sorted(p for p in overlap if frequency[p]<=len(passages)/10 and not any(p in t for t in matched))
+            independent = any(abs(query.index(a)-query.index(b))>=2 for a in support for b in anchors if b in support)
+            if not matched and not spans and not independent:
+                continue
+            score = sum((4+min(6,len(t)))/(1+counts[t]/20) for t in matched)
+            score += min(6,len(spans)*2)
+            if independent:
+                score += min(12,sum((6 if p in anchors else 3)/(1+frequency[p]/18) for p in support))
+            # 项目路由只在经验内容已经相关时用于打破近似同分，不制造假阳性。
+            score += min(1,projects.get(project,0)/20)
+            yield score,dict(doc=f'community/handbook/{project}.md',line=line,section=title,
+                             matched=list(dict.fromkeys(matched+sorted(spans)[:2]+(support[:4] if independent else []))),
+                             decision=decision,boundary=boundary,check=check)
+
+
+def select_guide(results,phrase,limit):
+    clauses = [s.strip() for s in re.split(r'[，,。！？!?；;\n]+',phrase) if s.strip()]
+    ranked = sorted(results,key=lambda item:-item[0])
+    if len(clauses)<2 or not ranked:
+        return ranked[:limit]
+    pending = set(range(1,len(clauses)+1))
+    selected = []
+    remaining = []
+    for score,hit in ranked:
+        hit['clauses'] = [i for i,text in enumerate(clauses,1) if any(t.casefold() in text.casefold() for t in hit['matched'])]
+        if not selected or (not pending.isdisjoint(hit['clauses']) and score>=ranked[0][0]/3):
+            selected.append((score,hit))
+            pending.difference_update(hit['clauses'])
+            if len(selected)==limit:
+                break
+        elif len(remaining)<limit:
+            remaining.append((score,hit))
+    selected.extend(remaining[:limit-len(selected)])
+    for _,hit in selected:
+        pending.difference_update(hit['clauses'])
+    if pending:
+        selected[0][1]['unmatched'] = [clauses[i-1] for i in sorted(pending)]
+    return selected
+
+
+def implementation_hits(root,books,results):
+    grouped = {}
+    for _,hit in results:
+        if hit['doc'].startswith('community/handbook/'):
+            grouped.setdefault(Path(hit['doc']).stem,[]).append(hit)
+    if not grouped:
+        return
+    rows = [r for r in catalog() if 'warning' not in r]
+    with closing(sqlite3.connect((root/'portable.sqlite').as_uri()+'?mode=ro',uri=True)) as files, \
+         closing(sqlite3.connect((root/'calls.sqlite').as_uri()+'?mode=ro',uri=True)) as calls:
+        for book,hits in grouped.items():
+            text = (root/'handbook'/f'{book}.md').read_text(encoding='utf8')
+            lines = text.splitlines()
+            starts = list(books[book])+[len(lines)+1]
+            ends = dict(zip(starts,starts[1:]))
+            paths = {}
+            blocks = {}
+            for hit in hits:
+                line = hit['line']
+                body = '\n'.join(lines[line:ends[line]-1])
+                deep = book=='deep-systems'
+                header = body if deep else text[:500]
+                candidates = [r for r in rows if r['mc']=='1.21.1' and (deep or r['id']==book) and r['sha'][:10] in header]
+                hit['implementation'] = []
+                if not candidates:
+                    hit['gap'] = '未确认手册主提交'
+                    continue
+                row = min(candidates,key=lambda r:header.index(r['sha'][:10]))
+                sha = row['sha']
+                if any(r['sha']!=sha and r['sha'][:10] in body for r in rows if r['id']==row['id']) or '26.4' in hit['section']:
+                    hit['gap'] = '跨快照章节，需逐条核对来源'
+                    continue
+                if sha not in paths:
+                    if files.execute('select digest,scope from snapshots where sha=?',(sha,)).fetchone()!=(row['sha256'],row['scope']) or \
+                       calls.execute('select digest from meta where sha=?',(sha,)).fetchone()!=(row['sha256'],):
+                        raise ValueError('便携索引与手册提交不符：'+sha)
+                    paths[sha] = {path:(fid,kind) for blob, in files.execute('select body from paths where sha=?',(sha,))
+                                  for fid,path,kind,*_ in json.loads(zlib.decompress(blob)) if path.startswith(row['scope'])}
+                pattern = r'`([^`\n]+?):(\d+)(?=[`,-])'
+                if deep:
+                    pattern = re.escape(sha+'.zip!')+r'[^/`]+/([^`\n]+?)#L(\d+)'
+                for path,number in dict.fromkeys(re.findall(pattern,body)):
+                    if path not in paths[sha]:
+                        continue
+                    fid,kind = paths[sha][path]
+                    pos = int(number)
+                    if pos<1:
+                        continue
+                    ref = dict(path=path,line=pos,kind=kind)
+                    if kind=='code':
+                        key = sha,fid//256
+                        if key not in blocks:
+                            blob = calls.execute('select body from sites where sha=? and block=?',key).fetchone()
+                            blocks[key] = json.loads(zlib.decompress(blob[0])) if blob else []
+                        methods = [entry for entry in blocks[key] if entry[0]==fid and entry[3]<=pos<=entry[4]]
+                        if methods:
+                            _,owner,name,start,end,sites,_ = min(methods,key=lambda x:x[4]-x[3])
+                            ref.update(symbol=f'{owner}#{name}',start=start,end=end)
+                            ref['calls'] = list(dict.fromkeys(s[1] for s in sites))
+                    ref['url'] = permalink(row,ref)
+                    hit['implementation'].append(ref)
+                if hit['implementation']:
+                    hit['snapshot'] = dict(mod=row['id'],mc=row['mc'],sha=sha[:12],status=row['status'])
+                    hit['implementation'].sort(key=lambda ref:('symbol' not in ref,ref['kind']!='code'))
+                else:
+                    hit['gap'] = '无可核对的文件定位，请查原章'
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('phrase', nargs='?', default='')
-    ap.add_argument('-v','--version',required=True,choices=['1.21.1','26.4','topics'],
-                    help='topics 跨版本检索正文，结论适用范围见原文与固定提交')
+    ap.add_argument('-v','--version',required=True,choices=['1.21.1','26.4','topics','experience','guide','coverage'],
+                    help='guide 综合检索，coverage 统计手册覆盖，experience 通用判断，topics 专题；均不替代版本核验')
     ap.add_argument('-m','--mod')
     ap.add_argument('--focus',choices=['flow','extension','texture','model','animation','idea','test','sources','all'])
     ap.add_argument('--limit',type=int,default=4)
+    ap.add_argument('--details',action='store_true',help='guide 展开全部章节定位、调用候选与永久链接')
     ap.add_argument('--json',action='store_true')
     a = ap.parse_args()
-    if not (a.mod or a.phrase.strip()) or not 1 <= a.limit <= 44:
+    if a.details and a.version!='guide':
+        ap.error('--details 仅用于 guide')
+    if not (a.mod or a.phrase.strip() or a.version=='coverage') or not 1 <= a.limit <= 44:
         ap.error('指定检索词或 -m，并将条数限制在 1 到 44')
     if a.version=='26.4' and a.focus not in (None,'all'):
         ap.error('26.4 仅提供版本对照，不能套用旧版专题')
     root = Path(__file__).resolve().parents[1]/'references/community'
-    if a.version == 'topics':
+    if a.version in ('guide','coverage'):
+        if a.focus or (a.version=='coverage' and (a.mod or a.phrase)) or (a.version=='guide' and not a.phrase.strip()):
+            ap.error('guide 需要问题，可用 -m 限定手册；coverage 不接受筛选')
+        try:
+            books,cards = system_cards(root)
+        except (ValueError,OSError) as exc:
+            ap.error(str(exc))
+        if a.version=='coverage':
+            for row in coverage(books,cards):
+                print(json.dumps(row,ensure_ascii=False) if a.json else ' | '.join(f'{k}={v}' for k,v in row.items()))
+            return
+        results = list(guide_hits(root,a.phrase,books,cards,a.mod))
+        if not a.mod:
+            general = sorted(experience_hits(root.parent/'experience',a.phrase),key=lambda hit:-hit[0])
+            if general:
+                results.extend(general[:max(1,a.limit//2)] if results else general)
+    elif a.version in ('topics','experience'):
         if a.mod or a.focus:
-            ap.error('topics 用检索词查询跨版本正文，-m 和 --focus 仅用于研究卡')
-        results = list(topic_hits(root, a.phrase))
+            ap.error('-m 和 --focus 仅用于版本研究卡')
+        results = list(topic_hits(root,a.phrase) if a.version=='topics' else experience_hits(root.parent/'experience',a.phrase))
     else:
         results = list(card_hits(root, a))
-    for _,data in sorted(results,key=lambda item:-item[0])[:a.limit]:
+    if a.version=='guide':
+        results = select_guide(results,a.phrase,a.limit)
+        try:
+            implementation_hits(root,books,results)
+        except (ValueError,sqlite3.Error,OSError,zlib.error) as exc:
+            ap.error(f'无法核对实现索引：{exc}')
+        for _,hit in results:
+            if not a.details and hit.get('implementation'):
+                hit['implementation'] = [{k:v for k,v in hit['implementation'][0].items() if k not in ('url','calls')}]
+    else:
+        results = sorted(results,key=lambda item:-item[0])[:a.limit]
+    for _,data in results:
         if a.json:
             print(json.dumps(data,ensure_ascii=False))
         else:

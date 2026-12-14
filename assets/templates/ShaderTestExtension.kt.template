@@ -112,24 +112,3 @@ class ShaderTestExtension : BeforeAllCallback, AfterAllCallback, ParameterResolv
         TODO("请从当前上下文读取 GL_VENDOR 和 GL_RENDERER")
     }
 }
-
-/**
- * 保存离屏着色器测试共享的路径、上下文和驱动信息。
- *
- * @property projectRoot 项目根目录
- * @property artifactRoot 所有着色器测试制品的根目录
- * @property baselineRoot 基准图资源目录
- * @property sceneRoot 场景清单资源目录
- * @property contextHandle 隐藏 OpenGL 上下文的原生句柄
- * @property glVersion 当前上下文报告的 OpenGL 版本
- * @property driverString 当前驱动厂商和渲染器文本
- */
-data class ShaderTestRuntime(
-    val projectRoot: Path,
-    val artifactRoot: Path,
-    val baselineRoot: Path,
-    val sceneRoot: Path,
-    val contextHandle: Long,
-    val glVersion: String,
-    val driverString: String,
-)

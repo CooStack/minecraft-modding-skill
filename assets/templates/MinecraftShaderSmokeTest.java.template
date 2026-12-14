@@ -36,18 +36,3 @@ public final class MinecraftShaderSmokeTest {
         client.collectDiagnostics(outputDir);
     }
 }
-
-interface SmokeClientHarness {
-    void loadTestWorld(String worldId);
-    void enableShader(String shaderId);
-    void reloadResources();
-    void resizeWindow(int width, int height);
-    void waitForFrameBoundary(String name);
-    void captureFrame(Path path);
-    void assertNoOpenGlErrors();
-    void collectDiagnostics(Path outputDir);
-
-    static SmokeClientHarness attachOrLaunch() {
-        throw new UnsupportedOperationException("Bind this to Fabric, Forge, NeoForge, or the project's runtime smoke harness");
-    }
-}
