@@ -54,6 +54,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 | 成幼体或变形阶段 | 先共用吻部、眼位、肩带等识别标志。实尺并排定体量，再按同一躯干长度并排看幼体的头眼、爪、翼梁、关节块和露出的膜面。 | 若幼翼看起来像几根粗杆，拆开看梁厚与跨度、关节体积和膜面积，先调遮膜或挤占活动空间的那一处。保留有承重理由的大爪与幼态表情。 |
 | [脊刺、鳍条、羽列或甲片](#设计重复结构) | 先在一个转折处做相邻单元。沿附着面定根宽和倾斜，借主体起伏安排主峰、过渡和收尾。骨刺做出厚根与收尖，鳍膜的峰谷跟随支撑条。 | 灰模侧面只见并排短棍、根部像插上去、转折断开时先修轮廓。恢复翼等遮挡物后再按玩家视距复看。 |
 | [基材上带热区、亮纹或磨损](#材质和交叉图案的试画) | 试画必须覆盖最终会批量复制的真实单元，连同侧面、尖端封面和邻面。先画出连续的骨质或角质，再从实际热源向外画亮核、过渡和冷边。 | 试画中用占位色跳过该部位无效。若尖端变成平齐色帽或亮处断成无缘由的暗洞，把端面像素对应回实体，修正分区后再铺开。 |
+| [遮挡随视角或姿态变化](#显露面验收) | 在弯折处和开口内各选实际存在的风险面，摆到最容易看清的位置，与常露的邻面一起试画。 | 关节伸展后纹路断成色带、张开后内腔像平板，先按实际露出的范围补画，不收小动作遮丑。 |
 | [行走或奔跑](animation-authoring.md#地面接触) | 先画一根前进箭头和地线，定每只脚落地、承重、蹬离、前摆的落点，再反推关节。普通前进时脚踩地向身后走，抬起后向前送。 | 带地标试播一整步。贴地前送先改相位或坐标转换。方向正确仍滑再配步长、时间与实体速度。两个年龄的走和跑分别验证。 |
 | [主动扑翼或游动](animation-authoring.md#介质推进) | 从用力面定姿态。以下扑供力为例，先收翼准备，展开推压，卸力回收，再让外翼、胸肩和尾响应。 | 同高度对照去回程。翼尖原路折返、推压中途无故刹停或反向时先修中间姿态和速度。正常速度连看几圈再调细节。 |
 | [孵化、开裂或脱离](animation-authoring.md#可等待的破损和脱离状态) | 在灰模上先选每块的接触边。裂纹可以先只改变表面，裂口绕尚连接的边打开，完全脱离后再飞散落地。 | 单独循环孵育、停住开裂，永不触发下一段。整组离座或任一块无依据悬停时，先恢复承托或做出落稳姿态，再同步下一段起点。 |
@@ -72,7 +73,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 
 #### 分工模板
 
-> 主体与用途 / 须保留的辨识特征 / 共享的解剖或机械标志及允许变化的比例 / 材质辨识点 / 实际前进方向、负载和代表动作 / 玩家视距与相机 / 最早能推翻方案的灰模、局部试画或动作样段 / 交回的成品与待验证项。
+> 主体与用途 / 须保留的辨识特征 / 共享的解剖或机械标志及允许变化的比例 / 材质辨识点 / 实际前进方向、负载和代表动作 / 玩家视距与相机 / 哪些面何时露出、需要和哪一面比 / 最早能推翻方案的灰模、局部试画或动作样段 / 交回的成品与待验证项。
 
 主代理按[生物制作经验](#生物制作经验)或实际机构填写适用项，把做法、失败信号和专项段落链接直接写入每份委派。自动提示可能只给主会话。分做成体、幼体和蛋时，两位生物制作者按共同参照交灰模，主代理合并两种尺度复看后再定稿。各自的走跑、飞行按实际动作交样段，蛋的制作者另交孵育和开裂独立保持。主代理直接复看样段，记录输入版本、镜位或采样条件与缺口。缺少某项就补该项，不能凭其他样段或“审计通过”放行。
 
@@ -129,7 +130,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 
 贴图审查是视觉放行关卡，不能由 UV 无重叠、像素已填满、色板统一、透明比例、脚本成功或静态审计通过替代。明确寻找无依据的规则网格、十字纹、重复亮框、随机碎点、缩小后糊成噪声、材质读错，以及让翼面或其他薄结构读成整块方块/平板的情况。若表面图案在假装结构，或画风与用户要求/Minecraft 像素组织不符，退回代表面试片并在成品模型上复看；不要把装饰网格铺在整块不透明矩形上冒充薄膜轮廓。
 
-回归案例只说明检查方法，不规定造型：成年火龙的翼缘由独立几何和透明 UV 区共同塑形；本次古龙对应翼面 UV 为整片不透明，预览呈现为大块硬平面。截图中的内/外翼透明占比（27.4%/49.8% 对比 0%/0%）只描述这些具体 UV 面，不是翅膀或其他资产的通用阈值，也不要求所有翼面透明或采用火焰纹理。
+薄片的缺口可以来自轮廓几何，也可以来自目标渲染层支持的透明裁切。沿实际边缘检查哪里应该透出背景、哪里必须连成受力面；透明占比不能证明轮廓正确，连续的硬壳也不需要凿出缺口。
 
 让着色方向跟随实际表面的位置、结构和材料。跨面根尖纹、棱线、热源或受磨区可将 UV 像素回投到局部三维位置后再分区。检查端面、背面、镜像与转折，禁止假定每块 UV 的上方就是部件末端。若需同时读出骨质与火，先留连续基材与生长纹，再沿热源组织亮核、过渡带和冷边。区分贴图亮色、环境反光与运行时发光。暗像素可指裂隙、冷壳或遮挡。无依据的暗洞要追到具体面与绘制规则，修后再看。用同镜位对照灰模、无光照贴图与正常光照。隐去名称后应能看出从何处长出、由什么构成、为何发亮。
 
@@ -138,6 +139,21 @@ For every asset with authored motion, use the [animation authoring guide](animat
 先分清基材、表面处理和磨损位置。裸木沿构件组织木纹，张紧蒙皮在支撑处显出轻微起伏，完整覆漆可遮住底材。光洁金属导轨沿轴向安排窄亮带、紧邻的暗带与较宽中间调，在滑块接触处收暗。与涂漆外壳并排缩看，若都像等宽亮边包住的塑料，先改明暗带的宽度与走向。粗糙金属按表面状态减弱反差。手绘高光只表达材质印象。
 
 相交图案先确定主线、辅线与实际遮挡。用独立掩码处理交点，保留主线的可追踪路径，让辅线在交点减弱、留边或有意收口。沿两条线从交点向四侧检查宽度、方向和跨岛衔接，再缩小复看。若真实覆涂或压条应当截断底纹，保留有依据的遮挡。检查镜像侧与转角，避免绘制顺序意外抹掉整条标线。
+
+### 显露面验收
+
+**按成品中可能看见的范围画，不按默认姿态分正面和废面。** 每个部件都要考虑只露一条边、只露半个面或只在两键之间露出的情况。只要能看见，就要达到相邻成品面的材质完成度；不要求每面都有同样多的花纹。
+
+1. **找出会露出的面。** 展开前绕看完整装配，补看低处仰视、高处俯视和斜穿缝隙的视角。沿搭接边两侧追踪。遮挡物移走后露出什么？它自己的背面、端面和内缘又朝向哪里？有运动或变体时，先用灰盒摆姿，再随最终片段和交接复查从遮住、初露、露出最多到再次遮住的过程。最大开度不一定露得最多。只有能证明在全部目标视角和状态中始终封闭的接触面，才可省略不可见细节。无法确定时按可能可见处理。静态件只查实际视角与装配。
+2. **对照邻面试画。** 读回部件、面向、材质槽和真实 UV，在图上找到显露区与实体相邻边，核对旋转和镜像。先把风险最高的一处连同邻面画完并贴回。按活动范围画足被遮住的余量，避免沿某一帧的遮挡线截断图案或画死接触阴影。
+
+   | 表面关系 | 试画与退回条件 |
+   |---|---|
+   | 同一层表皮跨过转角或分段 | 顺实体追一条纹路，比较方向、间距、像素尺度和明暗层次。固定转角要接上；活动搭接各自画足一层，在结构边自然收口，不强求所有姿态逐像素对齐。相邻面有层叠纹，转到端面却只剩拉直的底色条，须补画转折和重叠边。 |
+   | 开口、内衬或断面换了材料 | 先分出外缘、厚度、内壁与深处，再按材质决定明暗和纹理。张口时沿颌缘看口腔和舌面，检查根部到尖端的形状、遮挡和亮区；即使设计为发亮，也不能只留贯穿全长的等宽色带代替体积。不要把外皮纹样铺进内腔。 |
+   | 设计上连续的素面 | 对照参考与邻面确认轮廓、边界和深浅读得清即可。不能因色数少、像素行重复就判错，也不能靠噪点或统一描边证明画过。 |
+
+3. **带回成品。** 从试画扩展到所有同类接合处，含镜像侧和后加部件。用最终装配对照原像素、最近邻局部和玩家距离；有动作时先正常速度看，再停在显露最清楚和最容易穿帮的过渡帧。记录 `部件/面与 UV → 视角、状态或片段秒数 → 对照邻面 → 通过、返工或缺证`。可以隔离部件定位，但不能用拆件图替代装配结果。漏画、无依据的断纹或占位色带阻断贴图放行。修后同镜位、同姿态复看，并扫过开合全程；仅贴图问题不改已认可的轨道、几何和有效展开。缺少对应画面时标未验证。
 
 ### 贴图哪里出了问题
 
@@ -148,7 +164,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 - 近看正确，远看才有脏边：分别对比透明区边缘颜色、相邻岛和缩小采样；核实实际图集拼接、过滤与 mipmap。仅在确认串色且有空隙时扩边，不覆盖邻岛，不以关闭全局过滤代替修图。
 - 静止正常，运动时闪烁：先区分轮廓细节跳动、透明排序与几何重面。用[模型审计](model-audit.md)查同屏几何，同时对照启停帧的可见性和材质；几何通过不能证明采样正确。
 
-贴图放行记录须附：最终模型上的原图、最近邻近景、目标物品/实体观察距离和能揭露结构的视角；逐项标出保留、返工或未验证的像素簇/材料/轮廓。反例也要留图：审查机制不把网格或透明度强加给不需要它的表面、硬壳、图标或其他非膜状结构。
+贴图放行记录须附原图、最近邻近景、目标观察距离和[显露面](#显露面验收)的装配画面，标出保留、返工或未验证的像素簇、材料与轮廓。进行方法对照时也要保留反例画面，验证没有把网格或透明度强加给硬壳、图标等无关结构。
 
 ### 精细度来自可读的变化
 
@@ -169,7 +185,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 先完成参考清单与剪影/灰盒比对并记录放行条件，再进入下列几何和贴图步骤；用户没给图时先搜索合适参考。未通过时不得用后续细节掩盖结构缺失。抽象设计仍按用户设定过同一灰盒关卡，但参考只用于补充其结构、材料、表面或运动依据，不要求现实原型。
 
 1. Inspect the model format, geometry, existing textures, UV data, and target bitmap and logical UV resolutions. Follow [Texture creation](#texture-creation) for new textures. Preserve valid UVs and unaffected artwork. Do not repack the whole atlas merely to edit one part.
-2. Establish the geometry for the affected parts, then unwrap every face that requires texturing into a usable UV layout. Cube/box UV or per-face UV may be used when supported by the actual format, but the face regions must have usable area and a clear correspondence to the model. New or changed geometry must receive a valid unwrap before its texture is painted; an existing valid unwrap need not be discarded and recreated.
+2. Establish the affected geometry and [identify surfaces exposed in use](#显露面验收). Unwrap every face that requires texturing before painting it. Cube/box UV or per-face UV may be used when supported by the format; each region needs usable area and a clear correspondence to the model. Preserve valid existing unwraps.
 3. Inspect the actual UV layout before painting. Use a UV template/overlay when available, or read the face coordinates and texture dimensions to construct an equivalent drawing guide. Identify which UV region belongs to each affected part/face, including its orientation and boundaries. Do not substitute an imagined layout, another model's UVs, or a generic swatch sheet.
 4. Paint the model-specific texture against that guide. Place base colors, material boundaries, and any requested surface details inside the corresponding UV regions, respecting face orientation and seams. A face intended to be uniformly colored may remain flat-colored, but must still have a properly unwrapped region painted for that face; this is not permission to collapse it onto a palette texel.
 5. If geometry, texture dimensions, or UV placement changes during iteration, update the affected UV layout and its corresponding artwork together, then repeat the relevant correspondence checks. Never move UVs to arbitrary existing color patches merely to avoid repainting.
@@ -203,7 +219,7 @@ Unless the user explicitly specifies a different presentation, the preset select
 1. 主体身份、生命周期与整体比例是否符合设定？
 2. 支撑、传力、关节行程与运动机制是否可信？
 3. 各材质在原像素和缩看时能否通过像素簇和明暗组织区分？
-4. 图案在交点、镜像侧与跨面接缝是否连续，局部细节是否保留？
+4. 图案在交点、镜像侧与跨面接缝是否连续？[显露面](#显露面验收)与邻面的材质是否衔接或合理收口，局部细节是否保留？
 5. 正常速度下能否读出动作功能、重量感和完成状态？中断时进度是否正确？
 6. 在玩家实际观察距离和常用视角下，轮廓、功能焦点和状态变化是否清楚？
 7. 回读保存工程及导出资源，核对 UV 与贴图对应、几何、骨骼层级与枢轴、动画绑定与播放、格式和资源引用是否正确。
@@ -212,7 +228,7 @@ Unless the user explicitly specifies a different presentation, the preset select
 
 - 分开验收画风与表现力。先在原尺寸 UV 面上检查像素簇、成对结构和跨面接缝，再按同镜位、同尺度对比玩家视角下的静止与运动。遮掉特效仍须认得主体与材质；恢复特效后应能指出焦点、前后层次和状态差别。缩小后若只剩碎点，先合并色簇；像塑料则先打断统一亮边；主体被遮则先调间隙与相位。修后同条件复查，不用其中一项的优点抵消另一项的缺陷。缺少画面时分别标明未验证项。几何数量、活动骨骼和透明重叠仅是成本线索，不能据此宣称实测性能。
 
-- 不得把本次成人火龙或古龙的 `fly` 片段作为正确飞行动作示范；用户明确判定两版飞行动画都很差。成人火龙有 20 段动作、古龙只有 4 段，这只能提示动作清单覆盖和规划差异，片段数量不证明需求完整或动作质量。迁移运动机制前必须重新核对目标资产的推进方式和完整播放证据。
+- 按[动作反馈的适用范围](animation-authoring.md#动作反馈的适用范围)区分版本和评价维度。已认可的运动不替贴图过关，局部材质缺陷也不推翻已经成立的动作设计。
 
 - Check spatial overlap separately from UVs. For final GeckoLib cube exports run the [model and motion audit](model-audit.md) on the packaged geometry, animation and texture. Where supported and authorized, inspect the [blind sequence and same-camera comparison](animation-sheet.md) before accepting the asset. Include rest, maximum reach, actual hit, recovery, phase change, fall and loop seam where applicable. Check the usual low player angle in addition to front, side and rear. Report skipped tracks, uncovered frames and remaining visual or in-game checks explicitly.
 

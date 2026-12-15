@@ -447,8 +447,8 @@ def run(a):
                 for hit in fetch_source(db,r,a):
                     yield {**info,**hit,'url':permalink(r,hit)}
         else:
-            path=a.cache/(r['sha']+'.sqlite')
-            if a.mode in ('imports','members','calls','callers','flow','explain') or a.portable or not path.is_file():
+            path=None if a.portable else a.cache/(r['sha']+'.sqlite')
+            if a.mode in ('imports','members','calls','callers','flow','explain') or path is None or not path.is_file():
                 if a.mode in ('source','evidence'):
                     raise ValueError('缺少研究缓存。可用 source --fetch 读取单个上游文本，或用 symbol、refs、imports 和 file 离线查询')
                 with closing(sqlite3.connect((community/'portable.sqlite').as_uri()+'?mode=ro',uri=True)) as db:
@@ -517,7 +517,7 @@ def main():
         ap.error('分页参数越界')
     found=False
     try:
-        if a.cache is None:
+        if a.cache is None and not a.portable:
             a.cache = research_cache()
         for i,hit in enumerate(run(a)):
             if i<a.offset:

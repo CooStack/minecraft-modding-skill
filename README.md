@@ -36,7 +36,7 @@
 
 ## 安装与使用
 
-三种模式任选一种。使用可信发布的 `Minecraft-Modding-Guide-4.0.zip`，用 `Get-FileHash -Algorithm SHA256` 与维护者独立公布的摘要比对，解压到稳定目录，进入包含 `.agents` 和 `plugins` 的目录。**安装命令都从这个目录运行**。插件默认不注册提示词 Hook、不调用模型、不需要 API Key，也没有安装脚本或第三方包依赖。运行离线查询需要 Python 3.11+。
+三种模式任选一种。使用可信发布的 `Minecraft-Modding-Guide-4.1.zip`，用 `Get-FileHash -Algorithm SHA256` 与维护者独立公布的摘要比对，解压到稳定目录，进入包含 `.agents` 和 `plugins` 的目录。**安装命令都从这个目录运行**。插件默认不注册提示词 Hook、不调用模型、不需要 API Key，也没有安装脚本或第三方包依赖。运行离线查询需要 Python 3.11+。
 
 ### DSH 插件
 
@@ -75,11 +75,11 @@ Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-gu
 
 > 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.0)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.1)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
 
 ### 从仓库构建
 
-在已审核的 Git 检出根目录运行 `python -X utf8 packaging/build.py`，得到 `dist` 下的解压目录、ZIP 和 SHA-256 文件。已有同名目录时用 `--out` 指定新位置。构建只选择 Git 索引中登记的运行时路径并读取其工作区内容，发布前须使用干净检出，核对提交和制品清单。不要直接安装未经审查的 PR 或在其工作区运行打包程序。
+在已审核的 Git 检出根目录运行 `python -X utf8 packaging/build.py`，得到 `dist` 下的解压目录、ZIP 和 SHA-256 文件。三者任一已存在时构建会停止，请用 `--out` 指定新位置。构建只选择 Git 索引中登记的运行时路径并读取其工作区内容，发布前须使用干净检出，核对提交和制品清单。不要直接安装未经审查的 PR 或在其工作区运行打包程序。
 
 ### 社区投稿与智能体审查
 
@@ -154,7 +154,7 @@ python -X utf8 scripts/mc_ideas.py -m farmers-delight -v 1.21.1 --focus sources
 
 ## 关于工具
 - 使用 Blockbench 建模时，优先使用当前会话实际可用的 Blockbench MCP，先核实工具及参数，不猜测接口；工具不可用或能力不足时说明限制，再使用可用且已获授权的替代方式。
-- Blockbench 建模必须先完成 UV 展开，再参照实际 UV 布局或 UV 模板绘制贴图；禁止先画调色板/色块图，再把 UV 移动、堆叠或缩到色块上取色。调色板只能辅助选色，不能替代模型专用贴图；已有有效 UV 应保留，新增或修改的面必须同步处理 UV 和贴图。验收必须检查 UV 与贴图的对应关系，不能只看模型预览。具体流程见 [Blockbench 建模规则](references/blockbench-modeling.md)。
+- Blockbench 建模必须先完成 UV 展开，再按实际 UV 布局或模板绘制；禁止把 UV 移动、堆叠或缩到预画色块上取色。调色板只能辅助选色。保留已有有效展开，新增或修改的面同步处理 UV 和贴图。除核对面与位图的对应关系，还要在最终装配上检查[换视角、开合或运动时才露出的表面](references/blockbench-modeling.md#显露面验收)。
 - Blockbench 显示变换未被明确指定时，方块必须使用默认方块预设，武器必须使用武器预设。涉及 GUI、第一人称等显示修改时，也以对应预设为基础，仅覆盖用户明确要求的设置；不得自行设计其余位置的旋转、平移或缩放，也不得覆盖范围外已有的用户指定设置。必须核实当前环境中的预设及保存、导出结果，不能凭记忆编造预设参数。
 - 我让AI补充了对于1.21.1 mojang mapping的源代码知识库
 - 我让AI制作了大量查询方法引用，kotlin扩展函数的脚本（防止AI自己写自己查询，也算是节约时间了）

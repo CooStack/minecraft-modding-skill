@@ -298,8 +298,8 @@ class Rig:
 
 
 def schedule(rig, animation, fps, hits):
-    end = float(animation['animation_length'])
-    if not 0 < end <= 1000 or any(not 0 <= t <= end for t in hits):
+    end = animation['animation_length']
+    if type(end) not in (int, float) or not 0 < end <= 1000 or any(not 0 <= t <= end for t in hits):
         raise ValueError('无效时长或命中时刻')
     keys, fast, tracks = set(), set(), {}
     for bone, channels in animation['bones'].items():
@@ -341,6 +341,8 @@ def schedule(rig, animation, fps, hits):
                     raise ValueError('轨道变化过大，需分段核对')
                 fast.update(a+(b-a)*n/steps for n in range(1,steps))
             times, vectors, easings = zip(*pairs)
+            if times[-1] < end:
+                fast.add((times[-1]+end)/2)
             keys.update(times)
             tracks[bone][key] = (times,vectors,easings)
     base = {i/fps for i in range(math.ceil(end*fps))} | {end}
@@ -392,7 +394,9 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=()):
     curves = {name:{key:[[t,v.tolist()] if e=='linear' else [t,v.tolist(),e] for t,v,e in zip(*track)]
                   for key,track in channels.items()}
               for name,channels in tracks.items() if channels}
-    result = dict(loop=animation.get('loop') is True, hold_on_last_frame=animation.get('loop')=='hold_on_last_frame',
+    loop = animation.get('loop')
+    result = dict(animation_length=animation['animation_length'], loop=loop is True or loop in ('loop', 'true'),
+                  hold_on_last_frame=loop=='hold_on_last_frame',
                   samples=times, frames=frames, keys=keys, hits=hits, curves=curves, risks=events, faces=list(surfaces.values()))
     if points:
         result['points'] = [dict(part=rig.names[index], offset=offset.tolist(), positions=path)

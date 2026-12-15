@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 import time
 
 from mc_ideas import system_cards
+from mc_hook import BRIEF_DOMAINS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,11 +22,14 @@ WORDS = re.compile(r'[a-z_][a-z_0-9]+|[一-鿿]{2,}')
 
 def sources():
     refs = ROOT/'references'
-    return [ROOT/'SKILL.md', *sorted(refs.rglob('*.md')), *sorted((refs/'experience/systems').glob('*.tsv'))]
+    return [ROOT/'SKILL.md', *sorted(refs.rglob('*.md'), key=Path.as_posix),
+            *sorted((refs/'experience/systems').glob('*.tsv'), key=Path.as_posix)]
 
 
 def fingerprint(paths):
     digest = sha256()
+    for term in sorted(BRIEF_DOMAINS):
+        digest.update(term.encode() + b'\0')
     for path in [*paths, ROOT/'scripts/mc_index.py', ROOT/'scripts/mc_ideas.py']:
         digest.update(path.relative_to(ROOT).as_posix().encode() + b'\0')
         digest.update(sha256(path.read_bytes().replace(b'\r\n', b'\n')).digest())
@@ -173,7 +177,9 @@ def populate(db, paths):
         key = sha256(f'{owner}\0{title}\0{positions[owner, title]}'.encode()).hexdigest()[:12]
         db.execute('insert into cards values(?,?,?,?,?,?,?,?,?)',
                    (key, digest, source, line, title, summary, priority, versions, loaders))
-        weights = terms(title, summary, hints, body)
+        # 条件卡只用首个线索入索引，避免通用的「模型」「实体」绕过委托范围判断。
+        route = hints.partition(' ')[0]
+        weights = {route: 10} if source.endswith('.md') and route in BRIEF_DOMAINS else terms(title, summary, hints, body)
         db.executemany('insert into terms values(?,?,?)', ((term, key, weight) for term, weight in weights.items()))
     return len(seen)
 

@@ -313,6 +313,17 @@ def test_cli_selects_clip_hashes_inputs_and_keeps_hit_times(resources, atlas):
     assert set(turn['frames']) < set(turn['samples']) and not turn['risks']
 
 
+def test_cli_distinguishes_exported_loop_aliases_from_one_shots(resources):
+    geo, animations, out = resources
+    modes = ['loop', 'true', 'false', 'play_once', False, 1]
+    clips = {str(i): dict(animation_length=1, loop=mode, bones={}) for i, mode in enumerate(modes)}
+    write_json(animations, dict(animations=clips))
+    invoke(geo, out, '--animations', animations.name, code=1)
+    scanned = json.loads(out.read_bytes())['clips']
+    assert [scanned[name]['loop'] for name in clips] == [True, True, False, False, False, False]
+    assert not any(clip['hold_on_last_frame'] for clip in scanned.values())
+
+
 def test_cli_tracks_offset_through_parent_transform_and_marks_held_end(resources):
     geo, animations, out = resources
     body = geometry(dict(name='root'), dict(name='tip', parent='root', cubes=[cube([0, 0, 0], [2, 2, 2])]))
@@ -332,6 +343,23 @@ def test_cli_tracks_offset_through_parent_transform_and_marks_held_end(resources
     assert len(point['positions']) == len(clip['samples'])
     assert point['positions'][0] == [2, 0, 1]
     assert point['positions'][-1] == [1, 0, -2]
+
+
+def test_cli_samples_short_channel_tail_while_another_channel_keeps_moving(resources):
+    geo, animations, out = resources
+    body = geometry(dict(name='body', cubes=[cube([-1, -1, -1], [2, 2, 2])]))
+    write_json(geo, {'minecraft:geometry': [body]})
+    move = dict(animation_length=1, bones=dict(body=dict(
+        position={'0': [0, 0, 0], '0.9': [0, 1, 0]}, rotation={'0': [0, 0, 0], '1': [0, 5, 0]})))
+    write_json(animations, dict(animations=dict(move=move)))
+    invoke(geo, out, '--animations', animations.name, '--clip', 'move', '--fps', 1,
+           '--point', 'body#1', 1, 0, 0)
+    clip = json.loads(out.read_bytes())['clips']['move']
+    assert clip['animation_length'] == 1 and not clip['hold_on_last_frame']
+    assert clip['curves']['body']['position'][-1] == [0.9, [0, 1, 0]]
+    assert clip['frames'] == [0, 0.9, 1] and clip['samples'][-3:] == [0.9, 0.95, 1]
+    points = clip['points'][0]['positions'][-3:]
+    assert all(y == 1 for x, y, z in points) and points[0][2] > points[1][2] > points[2][2]
 
 
 def test_cli_rejects_unbound_probe_without_writing_report(resources):
@@ -366,11 +394,13 @@ def test_cli_skips_unsupported_clips_without_losing_valid_result(resources):
         clips[name] = dict(animation_length=1, bones=dict(body=dict(rotation=track)))
     clips['orphan'] = dict(animation_length=1, bones=dict(unknown=dict(position=[0, 0, 0])))
     clips['scale'] = dict(animation_length=1, bones=dict(body=dict(scale=[1, 1, 1])))
+    clips['boolean_length'] = dict(animation_length=True, bones={})
+    clips['string_length'] = dict(animation_length='1', bones={})
     write_json(animations, dict(animations=clips))
     text = invoke(geo, out, '--animations', animations.name, code=1)
     report = json.loads(out.read_bytes())
     assert set(report['clips']) == {'turn', 'idle'}
-    assert set(report['skipped']) == set(bad) | {'orphan', 'scale'}
+    assert set(report['skipped']) == set(bad) | {'orphan', 'scale', 'boolean_length', 'string_length'}
     assert 'customEase' in report['skipped']['easing'] and 'catmullrom' in report['skipped']['spline']
     assert '未覆盖' in text
 

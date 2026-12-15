@@ -39,6 +39,7 @@ DOMAINS = {
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
     'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞',
+    'surface': '显露面 遮挡面 隐藏面 接合面 露出 显露 漏画 内侧 内壁 内腔 端面 背面 底面 断纹 色带 看不见 看不到 遮住 遮挡',
     'pattern': '交叉图案 跨面衔接 图案交点 交叉纹 跨缝 镜像接缝 条纹断裂',
     'asset_review': '七项独立验收 模型验收 模型交付 视觉验收 观察距离',
     'render': '渲染 渲染层 绘制 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试',
@@ -85,7 +86,8 @@ RELATED = {'machine': 'block save', 'storage': 'save', 'gui': 'sync side', 'sync
 CONDITIONS = [('machine storage', 'gui interaction sync side'), ('machine tick', 'sync'),
               ('machine energy', 'save'), ('side gui', 'sync'), ('side sync', 'interaction'),
               ('chunk storage', 'save'), ('item model', 'resource'), ('entity interaction', 'ai')]
-ASSET_MECHANISMS = {'creature_art', 'proportions', 'locomotion', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material'}
+BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface')}
+ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material'}
 EXCLUDE = re.compile(r'(?:不(?:要|用|需要|涉及|修改|改动?|做|使用|碰|动|考虑|包含)|无需|排除|忽略|without\b|do not (?:change|touch)|no\b)(?:(?!只做|只要|仅做|仅需)[^，。；,;\n]){0,40}', re.I)
 MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
@@ -103,17 +105,26 @@ def matches(text, dictionary):
             if (hits := [a for a in aliases.split() if (a in words if a.isascii() else a in text)])}
 
 
-def creature_brief(positive):
-    """整套委托从对象和交付方式推断，具体部件由制作时的设计决定。"""
+def asset_briefs(positive):
+    """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
+    result = {}
+    texture = re.search(r'显露面|漏画|断纹|贴图|纹理|材质|花纹|像素|色带|uv|textures?', positive, re.I)
+    if texture and not re.search(r'平面图标|二维图标|图标贴图', positive):
+        result.update(matches(positive, {'surface': DOMAINS['surface']}))
+        motion = re.search(r'动作|动画|开合|伸缩|翻转|animations?', positive, re.I)
+        if motion and re.search(r'建模|模型|骨骼|blockbench|bbmodel|\bmodel\b', positive, re.I):
+            result.setdefault('surface', [texture[0], motion[0]])
     if re.search(r'静态|雕像|图标|只画|只改贴图|插件管理|插件安装|工具注册|工具列表|加载失败|模型切换|\b(?:dsh|hook)\b', positive, re.I):
-        return False
+        return result
     subject = re.search(r'生物(?!群系)|动物|怪物|坐骑|宠物|成[年体]|幼[年体崽]|一[只头匹]|\b(?:creature|mob|animal|juvenile)\b', positive, re.I)
-    production = re.search(r'模型|建模|动画|动作|blockbench|bbmodel|geckolib|\b(?:model|modeling|animations?)\b', positive, re.I)
-    if subject and (production or re.search(r'成[年体].*幼|幼.*成[年体]', positive)):
-        return True
-    if re.search(r'方块|机器|设备|物品|建筑|载具|配方|音效|注册|控制器|插件|接口|工具|报错', positive):
-        return False
-    return bool(production and re.search(r'(?:整套|全套|一套|配套|完整|基础)(?:的)?(?:动作|动画)|(?:做|制作|设计|创建).{0,18}(?:模型|一条)|模型.{0,8}(?:动作|动画)', positive))
+    production = re.search(r'建模|模型|生物制作|(?:整套|成套|全套|基础)动[作画]|\bmodel(?:ing)?\b', positive, re.I)
+    if not production and re.search(r'注册|控制器|接口|报错|配方|音效|寻路|掉落', positive):
+        return result
+    if not subject and not re.search(r'机器|设备|方块|载具|物品|建筑', positive):
+        subject = re.search(r'一条(?=.{1,20}动[作画])', positive)
+    if subject and (production or re.search(r'制作|设计|创建|做一|动画|动作|成[年体].*幼|幼.*成[年体]|blockbench|bbmodel|animations?', positive, re.I)):
+        result['creature_art'] = [subject[0]]
+    return result
 
 
 def analyze(prompt):
@@ -122,10 +133,9 @@ def analyze(prompt):
     positive = EXCLUDE.sub(' ', prompt)
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(text, DOMAINS)
-    if creature_brief(positive):
-        direct['creature_art'] = DOMAINS['creature_art'].split()
-    else:
-        direct.pop('creature_art', None)
+    for domain in BRIEF_DOMAINS.values():
+        direct.pop(domain, None)
+    direct.update(asset_briefs(positive))
     negative = matches(normalize(excluded) + ' ' + excluded.casefold(), DOMAINS).keys() - direct.keys()
     intents = list(matches(text, INTENTS))
     if re.search('(?:exception|error)\\b', text) and 'diagnose' not in intents:
@@ -180,7 +190,10 @@ def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline):
     for domain in [*direct, *inferred][:14]:
         if perf_counter() > deadline:
             raise TimeoutError
-        terms = list(dict.fromkeys(direct.get(domain, []) + DOMAINS[domain].split()[:4]))[:8]
+        if domain in BRIEF_DOMAINS.values():
+            terms = DOMAINS[domain].split()[:1]
+        else:
+            terms = list(dict.fromkeys(direct.get(domain, []) + DOMAINS[domain].split()[:4]))[:8]
         scores = {}
         for term in terms:
             for key, weight in db.execute('select id,weight from terms where term=? and weight>=4 order by weight desc limit 48', (term,)):
@@ -248,7 +261,7 @@ def inject(request, debug=None):
         if not isinstance(prompt, str) or not prompt.strip():
             return ''
         # 卡片可能同时包含玩法和美术经验，明确退出时整次跳过自动注入。
-        if re.search(r'(?:不许|不要|禁止|不得|不准|别|不)(?:再)?(?:参考|使用|调用|用|遵循)\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', prompt, re.I):
+        if re.search(r'(?:不许|不允许|不要|禁止|不得|不准|别|不)\s*(?:再)?(?:参考|使用|调用|用|遵循)\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', prompt, re.I):
             return ''
         deadline = start + int(os.getenv('MC_HOOK_TIMEOUT_MS', '350')) / 1000
         direct, inferred, excluded, intents, targets, evidence, unrelated = analyze(prompt)
@@ -263,7 +276,7 @@ def inject(request, debug=None):
         mark('environment')
         trace['environment'] = project
         # 独立模型工作区常无构建文件。已有本地工程只用于判断这次美术请求，不推断版本或加载器。
-        asset_workspace = ('creature_art' in direct and not project['minecraft'] and not evidence and cwd
+        asset_workspace = (direct.keys() & BRIEF_DOMAINS.values() and not project['minecraft'] and not evidence and cwd
                            and any(p.is_file() for p in Path(cwd).glob('*.bbmodel')))
         if request.get('host') == 'dsh':
             # 工具名、工程类型和通用开发术语都不能单独证明任务是模组开发。

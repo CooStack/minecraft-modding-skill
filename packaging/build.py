@@ -40,6 +40,11 @@ def build(output):
     if package.keys() & {'scripts', 'dependencies', 'optionalDependencies', 'devDependencies', 'peerDependencies', 'bin'}:
         raise ValueError('插件不允许安装脚本、依赖或命令入口')
     folder = output / f'Minecraft-Modding-Guide-{version}'
+    archive = output / (folder.name + '.zip')
+    checksum = archive.with_suffix('.zip.sha256')
+    for path in (archive, checksum):
+        if path.exists() or path.is_symlink():
+            raise FileExistsError(f'发布文件已存在，请用 --out 指定新位置：{path}')
     folder.mkdir(parents=True, exist_ok=False)
     plugin = f'plugins/{name}'
     runtime = f'{plugin}/skills/{name}'
@@ -74,7 +79,6 @@ def build(output):
 
     subprocess.run([sys.executable, '-B', '-X', 'utf8', 'scripts/mc_index.py', '--check'],
                    cwd=folder / runtime, check=True)
-    archive = output / (folder.name + '.zip')
     with ZipFile(archive, 'x') as bundle:
         for target in sorted(files.keys() | generated.keys()):
             item = ZipInfo(target)
@@ -83,7 +87,8 @@ def build(output):
             bundle.writestr(item, (folder / target).read_bytes(), compress_type=ZIP_DEFLATED)
     with archive.open('rb') as stream:
         digest = file_digest(stream, 'sha256')
-    archive.with_suffix('.zip.sha256').write_bytes(f'{digest.hexdigest()}  {archive.name}\n'.encode())
+    with checksum.open('xb') as stream:
+        stream.write(f'{digest.hexdigest()}  {archive.name}\n'.encode())
     print(archive, digest.hexdigest())
 
 

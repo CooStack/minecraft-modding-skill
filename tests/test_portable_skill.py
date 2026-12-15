@@ -9,6 +9,10 @@ import tomllib
 import json
 import zlib
 
+import pytest
+
+from scripts import mc_community
+
 
 root = Path(__file__).resolve().parents[1]
 
@@ -42,6 +46,20 @@ def test_community_snapshots():
                             assert not ref.startswith(('file:','~')) and '..' not in ref.split('/')
 
 
+def test_portable_query_ignores_broken_cache_pointer(tmp_path, monkeypatch, capsys):
+    pointer = tmp_path / '.config/minecraft-modding-guide/community-cache.txt'
+    pointer.parent.mkdir(parents=True)
+    pointer.write_bytes(b'\xff\xfe')
+    monkeypatch.delenv('MC_COMMUNITY_CACHE', raising=False)
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('USERPROFILE', str(tmp_path))
+    monkeypatch.setattr(mc_community, '__file__', str(tmp_path / 'scripts/mc_community.py'))
+    monkeypatch.setattr(sys, 'argv', ['mc_community.py', 'symbol', 'AnimationController#triggerableAnim',
+                                     '-m', 'geckolib', '-v', 'head', '--portable', '--json', '--limit', '1'])
+    mc_community.main()
+    assert json.loads(capsys.readouterr().out.splitlines()[0])['mod'] == 'geckolib'
+
+
 def test_shareable_text():
     local = re.compile(r'(?<![\w])(?:[A-Za-z]:[\\/]|file:///|/(?:home|Users|mnt|opt|tmp|root)/)', re.I)
     files = [root / name for name in ('SKILL.md', 'README.md', 'AGENTS.md')]
@@ -66,9 +84,21 @@ def test_skill_metadata():
         assert not path.read_bytes().startswith(b'\xef\xbb\xbf'), path.relative_to(root)
 
 
+@pytest.mark.parametrize('suffix', ['.zip', '.zip.sha256'])
+def test_build_preserves_existing_release_files(tmp_path, suffix):
+    package = json.loads((root/'packaging/guide/package.json').read_bytes())
+    version = package['version'].removesuffix('.0')
+    existing = tmp_path / f'Minecraft-Modding-Guide-{version}{suffix}'
+    existing.write_bytes(b'previous release')
+    result = subprocess.run([sys.executable, '-B', '-X', 'utf8', root/'packaging/build.py', '--out', tmp_path],
+                            capture_output=True, encoding='utf8')
+    assert existing.read_bytes() == b'previous release'
+    assert result.returncode != 0 and existing.name in result.stderr
+    assert list(tmp_path.iterdir()) == [existing]
+
+
 def test_dsh_skill_registration_without_hook(tmp_path):
     if not shutil.which('node'):
-        import pytest
         pytest.skip('需要 Node.js 测试 DSH 插件')
     plugin = shutil.copytree(root/'packaging/guide', tmp_path/'向导')
     skill = plugin/'skills/minecraft-modding-guide'

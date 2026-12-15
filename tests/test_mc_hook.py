@@ -42,7 +42,7 @@ class HookTest(unittest.TestCase):
 
     def test_explicit_opt_out_skips_automatic_recall(self):
         for host in ('codex', 'dsh'):
-            for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide'):
+            for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide', '建模不允许参考该技能'):
                 with patch.object(mc_hook.env, 'detect') as detect:
                     self.assertEqual(mc_hook.inject(dict(prompt='Minecraft 负重步态，' + limit, host=host, cwd=str(ROOT))), '')
                     detect.assert_not_called()
@@ -73,6 +73,31 @@ class HookTest(unittest.TestCase):
             ):
                 text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty))
                 self.assertIn(target, text)
+
+    def test_surface_review_uses_asset_context_on_both_hosts(self):
+        with TemporaryDirectory() as folder:
+            for host in ('codex', 'dsh'):
+                for prompt in ('Blockbench 抬头后露出来的部分没有龙鳞纹理', 'Minecraft 抽屉拉开时内壁贴图太粗糙',
+                               'Blockbench 只改贴图，从下方看底面有色带', 'Blockbench 给箱子做模型、开盖动画和贴图',
+                               'Minecraft 模型平时看不见的地方纹理太粗糙'):
+                    text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=folder))
+                    self.assertIn('同材质延续纹路', text, prompt)
+                    self.assertIn('始终封闭', text)
+                for prompt in ('Minecraft 背面显示库存数量', 'Minecraft 不要改内壁贴图，只调整库存',
+                               'Minecraft 平面图标贴图看不见了'):
+                    self.assertNotIn('同材质延续纹路', mc_hook.inject(dict(prompt=prompt, host=host, cwd=folder)))
+            request = dict(prompt='侧盖内侧的纹理需要重画', host='dsh', cwd=folder)
+            self.assertFalse(mc_hook.inject(request))
+            (Path(folder)/'fixture.bbmodel').touch()
+            self.assertIn('同材质延续纹路', mc_hook.inject(request))
+
+    def test_creature_brief_excludes_generic_models_and_code_only_work(self):
+        for host in ('dsh', 'codex'):
+            for prompt in ('Minecraft 做一只驮兽', 'Blockbench 给一条飞龙做全套动画'):
+                self.assertIn('生物制作经验', mc_hook.inject(dict(prompt=prompt, host=host)), prompt)
+            for prompt in ('Blockbench 做一套家具模型', 'Minecraft 给一只动物注册动画控制器',
+                           'Minecraft 制作一条铁轨模型', 'Minecraft 只改贴图，动物模型的内侧有断纹'):
+                self.assertNotIn('生物制作经验', mc_hook.inject(dict(prompt=prompt, host=host)), prompt)
 
     def test_bare_asset_mechanism_requires_minecraft_context(self):
         with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):
@@ -105,8 +130,9 @@ class HookTest(unittest.TestCase):
 
     def test_implicit_relations_and_explanations(self):
         text, trace = self.run_prompt('Minecraft 模组里做能存储物品、右键打开界面的机器。')
-        summaries = ' '.join(item['summary'] for item in trace['selected']).casefold()
         self.assertTrue(trace['selected'])
+        for item in trace['selected']:
+            self.assertIn(item['summary'], text)
         self.assertTrue(all('score' in item and 'matched' in item for item in trace['candidates']))
         self.assertIn('来源：references/', text)
         self.assertTrue(trace['timings_ms']['total'] >= 0)

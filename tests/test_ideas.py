@@ -78,6 +78,21 @@ def test_experience_reaches_asset_authoring_check_and_boundaries():
         assert expected in hit['decision'] and boundary in hit['boundary'], (prompt, hit)
 
 
+def test_asset_briefs_in_manual_search():
+    hit, = read_cases('不要扑翼只做滑翔', '-v', 'experience', '--limit', '1')
+    assert '滑翔' in hit['matched'] and '扑翼' not in hit['matched']
+    for mode in ('guide', 'experience'):
+        for phrase in ('颈部抬起时，露出来的部分没有纹理', '抽屉拉开才看见内壁贴图太粗糙', '仰视时底面纹理断纹'):
+            hit, = read_cases(phrase, '-v', mode, '--limit', '1')
+            assert '同材质延续纹路' in hit['decision'] and '异材质' in hit['decision']
+            assert '始终封闭' in hit['boundary'] and '显露面验收' in hit['evidence']
+        hit, = read_cases('做一只火龙模型，贴图和五个动作', '-v', mode, '--limit', '1')
+        assert '生物制作经验' in hit['decision'] and all(t in '做一只火龙模型，贴图和五个动作' for t in hit['matched'])
+        for phrase in ('背面显示库存数量', '不要改内壁纹理，只调整库存', '制作一套家具模型', '为动物注册动画控制器'):
+            assert not any('生物制作经验' in h.get('decision','') or '显露面验收' in h.get('evidence','')
+                           for h in read_cases(phrase, '-v', mode))
+
+
 def test_experience_sources_and_sections():
     folder = root/'references/experience'
     for path in folder.glob('*.md'):

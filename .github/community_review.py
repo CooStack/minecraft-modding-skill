@@ -20,9 +20,15 @@ def git(*args):
     return subprocess.check_output(['git', '--no-replace-objects', *args], stderr=subprocess.DEVNULL)
 
 
-def check_card(lines):
+def reference(revision, path, reason):
+    if not git('ls-tree', '-z', revision, '--', path).startswith(b'100644 blob '):
+        raise ValueError(reason)
+    return git('cat-file', 'blob', f'{revision}:{path}').decode('utf8').splitlines()
+
+
+def check_card(lines, candidate, evidence):
     rows = [row for row in lines if row.strip()]
-    if not rows[0].startswith('# ') or len(rows) < 7 or (len(rows)-1) % 6:
+    if not rows[0].startswith('# ') or not rows[0][2:].strip() or len(rows) < 7 or (len(rows)-1) % 6:
         raise ValueError('R5 经验卡结构')
     titles = set()
     for start in range(1, len(rows), 6):
@@ -30,14 +36,34 @@ def check_card(lines):
         for row, prefix in zip(rows[start:start+6], fields):
             if not row.startswith(prefix) or not row[len(prefix):].strip():
                 raise ValueError('R5 经验卡字段')
-        links = re.findall(r'\]\(([^)]+)\)', rows[start+3])
-        if rows[start] in titles or len(set(links)) < 2 or any(
-                not re.fullmatch(r'\.\./(?:[\w-]+/)*[\w.-]+\.md(?:#[^)]*)?', link) for link in links):
+        links = re.findall(r'\[[^\]]+\]\(([^)]+)\)', rows[start+3])
+        title = rows[start][3:].strip()
+        if title in titles or len(set(links)) < 2 or any(
+                not re.fullmatch(r'\.\./(?:[\w-]+/)*[\w.-]+\.md(?:#[^)]+)?', link) for link in links):
             raise ValueError('R5 重复标题或缺少相对依据链接')
-        titles.add(rows[start])
+        titles.add(title)
+        for link in links:
+            file, _, anchor = link[3:].partition('#')
+            if file not in evidence:
+                source = reference(candidate, f'references/{file}', 'R5 依据文件不存在')
+                evidence[file] = {s.lstrip('# ').lower().replace(' ', '-') for s in source if s.startswith('#')}
+            if anchor and anchor not in evidence[file]:
+                raise ValueError('R5 依据锚点失效')
 
 
-def check_table(lines, base):
+def existing_decisions(base, changed):
+    decisions = set()
+    paths = git('ls-tree', '--name-only', '-z', base, '--', 'references/experience/systems/').split(b'\0')[:-1]
+    for path in paths:
+        if path in changed or not TABLE.fullmatch(path.decode('ascii')):
+            continue
+        for row in git('cat-file', 'blob', f'{base}:{path.decode("ascii")}').decode('utf8').splitlines():
+            mod, line, _, decision, _, _ = row.split('\t')
+            decisions.add((mod, int(line), decision))
+    return decisions
+
+
+def check_table(lines, base, decisions):
     books = {}
     for number, row in enumerate(lines, 1):
         fields = row.split('\t')
@@ -46,10 +72,17 @@ def check_table(lines, base):
         if not 4 <= len(fields[2].split()) <= 8:
             raise ValueError(f'R5 检索词数量 L{number}')
         mod, line = fields[0], int(fields[1])
+        key = mod, line, fields[3]
+        if key in decisions:
+            raise ValueError(f'R5 重复判断 L{number}')
+        decisions.add(key)
+        reason = f'R5 手册定位 L{number}'
+        if mod == 'index':
+            raise ValueError(reason)
         if mod not in books:
-            books[mod] = git('cat-file', 'blob', f'{base}:references/community/handbook/{mod}.md').splitlines()
-        if line > len(books[mod]) or not books[mod][line-1].startswith(b'## '):
-            raise ValueError(f'R5 手册定位 L{number}')
+            books[mod] = reference(base, f'references/community/handbook/{mod}.md', reason)
+        if line > len(books[mod]) or not books[mod][line-1].startswith('## '):
+            raise ValueError(reason)
 
 
 def check_text(blob):
@@ -72,10 +105,13 @@ def review(base, candidate):
     if not changes or len(changes) > 64 or len(changes) % 2:
         raise ValueError('R1 变更文件数应为 1–32')
     size = 0
-    packages = set()
+    packages = {}
+    evidence = {}
+    decisions = None
     for pos in range(0, len(changes), 2):
         # 日志仅记录序号和规则，候选路径也可能含敏感信息。
-        print(f'检查文件 #{pos//2+1}', flush=True)
+        number = pos//2+1
+        print(f'检查文件 #{number}/{len(changes)//2}', flush=True)
         old, mode, _, blob, status = changes[pos].decode('ascii').split()
         path = changes[pos+1].decode('ascii')
         package = PACKAGE.fullmatch(path)
@@ -89,17 +125,20 @@ def review(base, candidate):
             raise ValueError('R1 文件过大')
         lines = check_text(blob)
         if package:
-            packages.add(package[1])
+            packages.setdefault(package[1], number)
         elif TABLE.fullmatch(path):
-            check_table(lines, base)
+            if decisions is None:
+                decisions = existing_decisions(base, changes[1::2])
+            check_table(lines, base, decisions)
         else:
-            check_card(lines)
-    for name in packages:
-        paths = git('ls-tree', '-r', '--name-only', '-z', candidate, '--', f'research/community-packages/{name}/').decode('ascii').split('\0')[:-1]
-        if not any(p.endswith('/README.md') for p in paths) or not any(p.endswith(('.kt', '.java')) for p in paths):
-            raise ValueError('R5 代码包须含说明和源码')
+            check_card(lines, candidate, evidence)
+    for name, number in packages.items():
+        folder = f'research/community-packages/{name}/'
+        paths = git('ls-tree', '-r', '--name-only', '-z', candidate, '--', folder).decode('ascii').split('\0')[:-1]
+        if folder+'README.md' not in paths or not any(p.endswith(('.kt', '.java')) for p in paths):
+            raise ValueError(f'R5 文件 #{number} 代码包须含说明和源码')
         if len(set(p.casefold() for p in paths)) != len(paths):
-            raise ValueError('R1 文件名大小写冲突')
+            raise ValueError(f'R1 文件 #{number} 文件名大小写冲突')
 
 
 if __name__ == '__main__':

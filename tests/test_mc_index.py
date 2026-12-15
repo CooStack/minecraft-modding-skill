@@ -43,6 +43,15 @@ class IndexTest(unittest.TestCase):
                                  'where term=? order by weight desc limit 1', (term,)).fetchone()
                 self.assertEqual(row, (self.tsv.relative_to(self.root).as_posix(), '核对服务端更新。 边界：客户端只读。 验证：重连并确认数量。', ''))
 
+    def test_source_order_is_case_sensitive_across_hosts(self):
+        for name in ('atlas.md', 'INDEX.md'):
+            (self.root/'references'/name).touch()
+        (self.tsv.parent/'Alias.tsv').touch()
+        (self.tsv.parent/'a.tsv').touch()
+        files = [p.relative_to(self.root).as_posix() for p in mc_index.sources()]
+        self.assertEqual(files, ['SKILL.md', *sorted(p for p in files if p.endswith('.md') and p!='SKILL.md'),
+                                 *sorted(p for p in files if p.endswith('.tsv'))])
+
     def test_stale_and_failed_rebuild(self):
         original = self.index.read_bytes()
         self.tsv.write_text('失效行', encoding='utf8')
