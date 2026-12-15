@@ -10,15 +10,36 @@ Every model must pass the [surface audit](model-audit.md) before delivery. Check
 
 - Inspect the Blockbench MCP tools actually exposed in the current session, their descriptions, and input schemas before invoking them. Confirm the target project/model and supported model format from available evidence. Do not infer a callable tool from configuration alone or invent operation names, parameters, or capabilities.
 - Use Blockbench MCP first for supported modeling, UV, texture, display-preset, inspection, and export operations. Do not bypass a working, applicable MCP operation merely to generate model JSON with a script or automate the GUI instead.
+- For on-demand tools, load the exact operation through the host's `load_tools` before calling it. On `unknown tool`, refresh the current tool list and reload the operation once. Check the project and any prior write before retrying. If still unavailable, report the missing operation.
 - If MCP is unavailable or lacks a required operation, report the specific limitation and use only an available, authorized alternative. Never silently claim MCP was used, install a bridge as an unstated prerequisite, or waive UV unwrapping because the preferred tool cannot perform it. If no available path can meet the UV requirement, report the blocker rather than substitute palette-based mapping.
 
+### Texture creation
+
+Start `create_texture` with only the fields the task needs. For a plain filled bitmap use `{"name":"atlas.png","width":128,"height":128,"fill_color":"#161329"}`. For image input use `data` instead of `fill_color`. Omit unused fields entirely. Only pass `group` for an existing target group and `pbr_channel` for a verified PBR material in a PBR-capable format.
+
+`width` and `height` specify bitmap pixels. Preserve the current logical UV canvas by default. Only supply `uv_width` and `uv_height` together for an intentional override when `get_capabilities` confirms `per_texture_uv_size` is true for the active format. For false or unknown support omit both keys, even if the schema lists them. If the project canvas itself must change, use the authorized native project workflow and verify `texture_width` and `texture_height` with `get_project_info` before unwrapping. If unavailable, report the pending resize. Never resize the project just to create a bitmap.
+
+On `project-wide UV dimensions`, check `list_textures` for an existing result before retrying once without both UV keys if the project canvas is suitable. Do not bypass validation with `risky_eval`. Read back `bitmap_size` and `uv_size` independently before painting.
+
 ## Minecraft Art Direction
+
+For every asset with authored motion, use the [animation authoring guide](animation-authoring.md) to design and build the motion before applying the existing visual and surface audits. Review at least one related case for its transferable motion relationship; do not copy its timing, pose values, or curve preset without checking the target rig and runtime.
 
 涉及取舍时，从[视听经验](experience/media.md)按观察距离、运动关系或触发条件选证据。若现有参考的约束不同，保留目标作品的设计意图，改用符合当前条件的方案；不要拼接案例里的装饰清单。
 
 先按[跨来源取证](agent-lookup-guide.md)提取可迁移的关系，再选表现方式。对每个参与运动的对象，先确定谁驱动谁、谁受约束、谁跟随，以及哪个事件改变这种关系。区分必须同时发生、必须先后发生、可以重叠和绝不能重叠的动作。每次交接写清前置条件、空间锚点、接管时刻、结束状态和中断去向；下一动作从实际结束姿态、速度和持有状态开始。视觉与音效跟随真实事件而不是固定帧号。静态特征按功能、材质与观察距离选择，不能把案例的图案、颜色、字形或部件清单提升为全局默认。
 
 用变化验证动作关系：改变目标位置、速度、负载或进入相位之一，检查接触前后是否滑动、跳变、穿插、重复触发或漏停声音；再在交接前中断，检查尚未发生的结果是否被错误播放。刚性连接要保持相对变换，柔性跟随要能解释滞后，脱离后不应继续被原锚点牵引。先修关系和时序，再调曲线；没有该关系的题材不要硬套接触、停顿或回弹。下面的案例均不替代此检查。
+
+### 建模提示词
+
+建模前明确实际功能、生长阶段、结构组成、材料属性、运动方式和预期观察距离。现实对象要对照同类结构、生物力学、运动规律和材料特性，方块化时保留关键的受力、连接和活动关系。幻想生物结合世界观与现实原型推断结构。用户指定的特殊形态、幼体、夸张风格和超自然机制优先。委派时保留这些约束、动作方向和观察视角。
+
+灰模阶段从多角度核对主体比例、承力结构、关节位置、活动空间、重心和负空间。沿支撑点追踪载荷，在极限姿态检查部件间隙和轮廓。比例妨碍功能时优先修改几何，再复查同一姿态。局部修改保留未受影响的结构。
+
+- **生物体型。** 题意指向成熟的大型个体时默认按成年体设计，如未另作说明的巨龙。幼体、特定品种、夸张风格和明确的超自然机制按设定处理。选运动方式相近的现实生物核对承重、关节行程与重心，再用游戏参照检查方块化后是否仍有相应体量感。奔跑看支撑足与躯干，游动看推进面与躯干弯曲的联系。
+- **靠翼飞行。** 在同尺度俯视和侧视下比较充分展开、收拢和下扑极限。记录翼展相对躯干长度、翼根宽度和有效翼面相对躯干投影的关系，尾饰单列。检查翼面能否在肩部传力，扫过身体和地面时是否有空间。若厚重躯干配短窄翼却要持续飞行，先试加大翼面、改变翼根或减轻躯干轮廓，再看[扑翼过程](animation-authoring.md#从运动机制检查过程)。参照物的比例不能直接充当通用阈值。缺少质量、速度和气动数据时只评价视觉可信度。
+- **设备结构。** 用工件、工作行程和承载方式确定立柱、导轨与滑块的截面。从常用斜视角检查近端、远端和最低工作位，确认工具尖端、接触面和成品轮廓可见。遮挡时试移柱、分离承力框与细导轨或调整截面。重载设备保留必要厚度。
 
 ### 先选表现方式
 
@@ -61,6 +82,16 @@ Every model must pass the [surface audit](model-audit.md) before delivery. Check
 - 先铺有留白的主色块，再沿凹槽、搭接、受力边组织连续的明暗像素簇，最后放少量有含义的单点。机械件以中心线配对孔位、条纹和灯位，检查奇偶宽度、镜像方向与跨面相位；只让偏磨、热流等有原因的区域打破对称。自然表面按生长、流动或断裂方向聚簇，不强制镜像。禁止逐像素随机撒点、全图平铺抖动或给每个小面重复同一套亮框、四角钉和斜高光。
 - 用不同的明暗形状区分材质，而非只换色。例：铸铁保留大块中间调，在压接处落暗；铜箍只在转折处断续提亮；陶瓷面收窄色差；发热体让亮核连成片、暖色边缘有缺口。不要把六面都画成自带高光的圆滑倒角。先完成一个代表面及其邻面，按实际显示尺度确认材质与接缝，再铺开同类部件。
 
+### 材质和交叉图案的试画
+
+原创像素贴图优先配合 `pixel-art-studio`。完成几何并读回真实 UV 展开后，按各部件的材质、表面处理和使用环境，在原尺寸逐岛设计色阶、像素簇、磨损、接缝及明暗。先试画代表面和相邻面，贴回模型观察、修订并复看，再扩展到其他部件。工具不可用时沿用同样的目检流程。分别看原像素、整数倍近景和玩家距离。记录具体改善了哪处可读性，工具参与本身不能证明画质提升。
+
+同光照下并排检查材质差异。布料用受拉方向和折痕组织明暗，塑料可用连续柔亮面表现成型外壳，橡胶以低反差哑光和接触磨痕表现抓握区，玻璃用边缘反光和透过的背景交代厚度。覆漆金属按漆面光泽处理，仅在有磨损依据的部位露出底金属。交叉图案还须核对设计要求的对称性及有意的不对称。
+
+先分清基材、表面处理和磨损位置。裸木沿构件组织木纹，张紧蒙皮在支撑处显出轻微起伏，完整覆漆可遮住底材。光洁金属导轨沿轴向安排窄亮带、紧邻的暗带与较宽中间调，在滑块接触处收暗。与涂漆外壳并排缩看，若都像等宽亮边包住的塑料，先改明暗带的宽度与走向。粗糙金属按表面状态减弱反差。手绘高光只表达材质印象。
+
+相交图案先确定主线、辅线与实际遮挡。用独立掩码处理交点，保留主线的可追踪路径，让辅线在交点减弱、留边或有意收口。沿两条线从交点向四侧检查宽度、方向和跨岛衔接，再缩小复看。若真实覆涂或压条应当截断底纹，保留有依据的遮挡。检查镜像侧与转角，避免绘制顺序意外抹掉整条标线。
+
 ### 贴图哪里出了问题
 
 把原图、模型对应面和最终显示尺度放在一起看。先定位哪一步开始不对，修改后用同样的镜位复查。
@@ -84,7 +115,7 @@ Every model must pass the [surface audit](model-audit.md) before delivery. Check
 
 ## Mandatory Authoring Order
 
-1. Inspect the model format, geometry, existing textures, UV data, and target texture resolution. For an existing model, preserve valid UVs and unaffected artwork; do not repack the whole atlas merely to edit one part. Keep the workflow within the requested asset scope.
+1. Inspect the model format, geometry, existing textures, UV data, and target bitmap and logical UV resolutions. Follow [Texture creation](#texture-creation) for new textures. Preserve valid UVs and unaffected artwork. Do not repack the whole atlas merely to edit one part.
 2. Establish the geometry for the affected parts, then unwrap every face that requires texturing into a usable UV layout. Cube/box UV or per-face UV may be used when supported by the actual format, but the face regions must have usable area and a clear correspondence to the model. New or changed geometry must receive a valid unwrap before its texture is painted; an existing valid unwrap need not be discarded and recreated.
 3. Inspect the actual UV layout before painting. Use a UV template/overlay when available, or read the face coordinates and texture dimensions to construct an equivalent drawing guide. Identify which UV region belongs to each affected part/face, including its orientation and boundaries. Do not substitute an imagined layout, another model's UVs, or a generic swatch sheet.
 4. Paint the model-specific texture against that guide. Place base colors, material boundaries, and any requested surface details inside the corresponding UV regions, respecting face orientation and seams. A face intended to be uniformly colored may remain flat-colored, but must still have a properly unwrapped region painted for that face; this is not permission to collapse it onto a palette texel.
@@ -113,6 +144,16 @@ Unless the user explicitly specifies a different presentation, the preset select
 - Read back the saved display settings and required exports. Verify that they retain the selected preset or its verified equivalent through the target format's supported inheritance, and that every custom deviation is backed by an explicit user requirement. Include GUI and applicable first-person contexts in this check; check other contexts that were changed as well.
 
 ## Completion Checks
+
+逐项记录证据与结论，区分通过、未通过、未验证和不适用。说明不适用的原因，缺少画面或播放证据的项目标为未验证。各项独立验收，技术检查通过后仍须用最终导出资源复看视觉表现，修订后复验受影响项。
+
+1. 主体身份、生命周期与整体比例是否符合设定？
+2. 支撑、传力、关节行程与运动机制是否可信？
+3. 各材质在原像素和缩看时能否通过像素簇和明暗组织区分？
+4. 图案在交点、镜像侧与跨面接缝是否连续，局部细节是否保留？
+5. 正常速度下能否读出动作功能、重量感和完成状态？中断时进度是否正确？
+6. 在玩家实际观察距离和常用视角下，轮廓、功能焦点和状态变化是否清楚？
+7. 回读保存工程及导出资源，核对 UV 与贴图对应、几何、骨骼层级与枢轴、动画绑定与播放、格式和资源引用是否正确。
 
 - 分开验收画风与表现力。先在原尺寸 UV 面上检查像素簇、成对结构和跨面接缝，再按同镜位、同尺度对比玩家视角下的静止与运动。遮掉特效仍须认得主体与材质；恢复特效后应能指出焦点、前后层次和状态差别。缩小后若只剩碎点，先合并色簇；像塑料则先打断统一亮边；主体被遮则先调间隙与相位。修后同条件复查，不用其中一项的优点抵消另一项的缺陷。缺少画面时分别标明未验证项。几何数量、活动骨骼和透明重叠仅是成本线索，不能据此宣称实测性能。
 

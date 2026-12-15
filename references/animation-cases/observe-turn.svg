@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680">
+ <rect width="1120" height="680" fill="#101820"/>
+ <text x="48" y="48" fill="#f2eadf" font-family="sans-serif" font-size="28" font-weight="700">观察并转头：姿态节奏与单段曲线示意</text>
+ <text x="48" y="78" fill="#a9bac6" font-family="sans-serif" font-size="15">原创教学图 · 关系示意，不是模型预览、GIF 或运行时验证</text>
+ <g font-family="sans-serif" fill="#f2eadf">
+  <text x="48" y="125" font-size="19" font-weight="700">关键姿态</text>
+ </g>
+ <g stroke="#536574" stroke-width="1">
+  <path d="M60 305H1060"/><path d="M60 170V315"/>
+ </g>
+ <g font-family="sans-serif" font-size="13" fill="#a9bac6">
+  <text x="60" y="335">0.00</text><text x="222" y="335">0.24</text><text x="385" y="335">0.38</text><text x="548" y="335">0.56</text><text x="711" y="335">0.90</text><text x="872" y="335">1.08</text><text x="1010" y="335">1.80 秒</text>
+ </g>
+ <g stroke="#f2eadf" stroke-width="5" stroke-linecap="round" fill="none">
+  <g transform="translate(115 248)"><path d="M-28 20L28 20M-20 18L-28 56M20 18L28 56M-18 8L-18 -22M18 8L18 -22"/><circle cx="0" cy="-10" r="25" fill="#283c49"/><path d="M4 -10L36 -20"/><path d="M-22 20L-33 45M22 20L34 45" stroke="#6bc6b5"/></g>
+  <g transform="translate(280 248)"><path d="M-28 20L28 20M-20 18L-28 56M20 18L28 56M-18 8L-18 -22M18 8L18 -22"/><circle cx="0" cy="-10" r="25" fill="#283c49"/><path d="M4 -10L37 -26"/><path d="M-22 20L-33 45M22 20L34 45" stroke="#f4b860"/></g>
+  <g transform="translate(443 248)"><path d="M-28 20L28 20M-20 18L-28 56M20 18L28 56M-18 8L-18 -22M18 8L18 -22"/><circle cx="0" cy="-10" r="25" fill="#283c49"/><path d="M4 -10L34 -21"/><path d="M-22 20L-33 45M22 20L34 45" stroke="#f4b860"/></g>
+  <g transform="translate(606 248)"><path d="M-28 20L28 20M-20 18L-28 56M20 18L28 56M-18 8L-18 -22M18 8L18 -22"/><circle cx="0" cy="-10" r="25" fill="#283c49"/><path d="M4 -10L34 -21"/><path d="M-22 20L-33 45M22 20L34 45" stroke="#6bc6b5"/></g>
+  <g transform="translate(769 248)"><path d="M-28 20L28 20M-20 18L-28 56M20 18L28 56M-18 8L-18 -22M18 8L18 -22"/><circle cx="0" cy="-10" r="25" fill="#283c49"/><path d="M4 -10L34 -21"/><path d="M-22 20L-33 45M22 20L34 45" stroke="#6bc6b5"/></g>
+  <g transform="translate(932 248)"><path d="M-28 20L28 20M-20 18L-28 56M20 18L28 56M-18 8L-18 -22M18 8L18 -22"/><circle cx="0" cy="-10" r="25" fill="#283c49"/><path d="M4 -10L35 -25"/><path d="M-22 20L-33 45M22 20L34 45" stroke="#6bc6b5"/></g>
+ </g>
+ <g fill="#a9bac6" font-family="sans-serif" font-size="13" text-anchor="middle">
+  <text x="115" y="370">待机</text><text x="280" y="370">头先转</text><text x="443" y="370">颈接上</text><text x="606" y="370">稳定</text><text x="769" y="370">保持</text><text x="932" y="370">微调</text>
+ </g>
+ <g font-family="sans-serif">
+  <text x="48" y="420" fill="#f2eadf" font-size="19" font-weight="700">一条自定义曲线的归一化示意</text>
+  <text x="48" y="447" fill="#a9bac6" font-size="14">快速起动、柔和制动：P1=(0.08, 0.02)，P2=(0.28, 0.96)。曲线需按目标通道和格式验证。</text>
+ </g>
+ <g stroke="#536574" stroke-width="1">
+  <path d="M100 610H620M100 610V470"/><path d="M100 540H620M360 470V610" stroke-dasharray="4 7"/>
+ </g>
+ <g fill="#a9bac6" font-family="sans-serif" font-size="13">
+  <text x="92" y="632">0</text><text x="613" y="632">1 时间</text><text x="68" y="476">1</text><text x="69" y="615">0</text><text x="72" y="538">值</text>
+ </g>
+ <path d="M100 610 C142 607.2 246 475.6 620 470" fill="none" stroke="#f4b860" stroke-width="5"/>
+ <circle cx="142" cy="607.2" r="6" fill="#6bc6b5"/><circle cx="246" cy="475.6" r="6" fill="#6bc6b5"/>
+ <text x="650" y="500" fill="#f4b860" font-family="sans-serif" font-size="16">值</text>
+ <text x="650" y="530" fill="#a9bac6" font-family="sans-serif" font-size="14">时间从左到右</text>
+ <text x="650" y="556" fill="#a9bac6" font-family="sans-serif" font-size="14">纵轴为端点间归一化值</text>
+ <text x="48" y="666" fill="#a9bac6" font-family="sans-serif" font-size="12">身体轻微后随；头颈在保持期稳定。没有独立颈部或该状态不适用时，应删去相应阶段。</text>
+</svg>

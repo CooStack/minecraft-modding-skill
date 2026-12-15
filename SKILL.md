@@ -5,7 +5,7 @@ description: Mandatory primary skill for Minecraft mod development when build de
 
 # Minecraft Modding Skill
 
-Skill version: `3.42`.
+Skill version: `3.46`.
 
 If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
@@ -30,7 +30,7 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, reply with this acknowledgement exactly once:
 
-`我已知道这是一个MC项目 (3.42)`
+`我已知道这是一个MC项目 (3.46)`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
@@ -50,7 +50,7 @@ When updating this Skill, fix the shared decision rule and its consumers first. 
 
 Start from the requested observable result, not a fixed implementation or a previous model's tool limits. Separate binding constraints, verified target capabilities, creative choices and missing evidence. Use only applicable routes below. For mixed projects, prove one representative interaction across gameplay, art, motion and export before repeating it. Automate measurements and reversible checks; use judgment for design alternatives and unresolved discrepancies. On failure revisit the responsible layer, recheck affected consumers and preserve working decisions. Never lower a requirement to satisfy a checker.
 
-- For original or revised models and motion, follow the [art and motion loop](references/blockbench-modeling.md#minecraft-art-direction) before production. Check a representative moving assembly, not just a still. A missing interpolation in an auditor is a verification gap, not a reason to author linear motion.
+- For models, textures and motion, apply the [modeling brief](references/blockbench-modeling.md#建模提示词), [material trial](references/blockbench-modeling.md#材质和交叉图案的试画) and [motion analysis](references/animation-authoring.md#从运动机制检查过程) at their respective stages. Prefer `pixel-art-studio` for original pixel textures after real UV unwrapping. Include applicable checks in delegated briefs and templates. Review a representative moving assembly from poses through curves. A missing interpolation in an auditor is a verification gap, not a reason to author linear motion. Apply the [seven independent checks](references/blockbench-modeling.md#completion-checks) and inspect the final render after technical validation.
 - For paired asset evaluations, follow the [controlled comparison](references/blockbench-modeling.md#controlled-comparison) before generation and after export. Keep reference fidelity, creative preference and delivery readiness separate. A mixed-variable comparison cannot establish the effect of the Skill.
 
 ### One-sentence mod creation

@@ -1,0 +1,9 @@
+time_seconds,body_local_angle_degrees,neck_local_angle_degrees,head_local_angle_degrees,pose_intent
+0.00,0,0,0,rest
+0.10,-2,-3,6,anticipation
+0.24,-1,7,25,fast_head_turn
+0.38,2,16,14,neck_catches_and_gaze_compensation
+0.56,3,13,17,settle
+0.90,3,13,17,hold
+1.08,3,13,13,small_gaze_adjustment
+1.80,0,0,0,illustrative_return_only_if_state_allows
