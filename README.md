@@ -36,7 +36,7 @@
 
 ## 安装与使用
 
-三种模式任选一种。使用可信发布的 `Minecraft-Modding-Guide-3.50.zip`，用 `Get-FileHash -Algorithm SHA256` 与维护者独立公布的摘要比对，解压到稳定目录，进入包含 `.agents` 和 `plugins` 的目录。**安装命令都从这个目录运行**。插件默认不注册提示词 Hook、不调用模型、不需要 API Key，也没有安装脚本或第三方包依赖。运行离线查询需要 Python 3.11+。
+三种模式任选一种。使用可信发布的 `Minecraft-Modding-Guide-3.51.zip`，用 `Get-FileHash -Algorithm SHA256` 与维护者独立公布的摘要比对，解压到稳定目录，进入包含 `.agents` 和 `plugins` 的目录。**安装命令都从这个目录运行**。插件默认不注册提示词 Hook、不调用模型、不需要 API Key，也没有安装脚本或第三方包依赖。运行离线查询需要 Python 3.11+。
 
 ### DSH 插件
 
@@ -75,7 +75,7 @@ Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-gu
 
 > 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (3.50)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (3.51)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
 
 ### 从仓库构建
 

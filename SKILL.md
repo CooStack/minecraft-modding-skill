@@ -5,7 +5,7 @@ description: Mandatory for Minecraft mod development and Minecraft asset creatio
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `3.50`.
+Skill version: `3.51`.
 
 If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
@@ -34,7 +34,7 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, reply with this acknowledgement exactly once:
 
-`我已知道这是一个MC项目 (3.50)`
+`我已知道这是一个MC项目 (3.51)`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 
@@ -54,7 +54,7 @@ When updating this Skill, fix the shared decision rule and its consumers first. 
 
 Start from the requested observable result, not a fixed implementation or a previous model's tool limits. Separate binding constraints, verified target capabilities, creative choices and missing evidence. Use only applicable routes below. For mixed projects, prove one representative interaction across gameplay, art, motion and export before repeating it. Automate measurements and reversible checks; use judgment for design alternatives and unresolved discrepancies. On failure revisit the responsible layer, recheck affected consumers and preserve working decisions. Never lower a requirement to satisfy a checker.
 
-- 制作或委派模型、贴图和动画前，执行[建模提示词](references/blockbench-modeling.md#建模提示词)。生物只给名称或要求全套动作时，按**设计中实际出现的部位、阶段和动作**逐项落实[生物制作经验](references/blockbench-modeling.md#生物制作经验)，包括制作者自行补充的设计。跨年龄灰模同屏比局部粗细，重复结构试画到真实尖端，前进看支撑足后移，扑翼看推压与回收，孵化单停看逐片支撑，表情随状态切换。每项先试样再扩展，分工时把适用做法和失败信号交给制作者。即使没有自动提示也须执行。
+- 制作或委派模型、贴图和动画前，执行[参考驱动灰盒、贴图审查和动作时域关卡](references/blockbench-modeling.md#建模提示词)。用户未提供参考图时，建模或绘画前主动搜索适合目标的参考；现实可辨识物件或结构不确定时核对多角度。参考用于校准设计，不替代用户设定。再过剪影/灰盒关卡后才细化；贴图必须在成品多个尺度和角度下审查；按[动作清单与完整时域关卡](references/animation-authoring.md#动作清单与完整时域关卡)逐片段核查声明时长、末键后保持区、完整周期和连续播放。生物仍按**设计中实际出现的部位、阶段和动作**落实[生物制作经验](references/blockbench-modeling.md#生物制作经验)，分工时共享参考、坐标约定、动作清单和唯一负责人，并对最新导出重验。即使没有自动提示也须执行。
 - Prefer `pixel-art-studio` after real UV unwrapping. Apply [all seven checks](references/blockbench-modeling.md#completion-checks) to final exports. Preserve authored curves. Unsupported interpolation blocks sign-off until equivalent target-backend verification.
 - For paired asset evaluations, follow the [controlled comparison](references/blockbench-modeling.md#controlled-comparison) before generation and after export. Keep reference fidelity, creative preference and delivery readiness separate. A mixed-variable comparison cannot establish the effect of the Skill.
 
