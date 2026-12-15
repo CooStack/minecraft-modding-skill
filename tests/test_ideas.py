@@ -62,10 +62,27 @@ def test_experience_mixed_request_reaches_both_decisions():
         assert lines[hit['line']-1]=='## '+hit['section']
 
 
+def test_experience_reaches_asset_authoring_check_and_boundaries():
+    for prompt, expected, boundary in (
+        ('鲸尾推进', '迎流面积', '固定翼滑翔'),
+        ('陶罐开裂后等待', '独立冻结', '有铰链'),
+        ('倒退爬行', '接触点', '按实际方向'),
+        ('幼象跟随成年象', '归一化尺度', '可更粗'),
+        ('比较成年与幼体的发育比例', '归一化尺度', '可更粗'),
+        ('为一只动物制作全套动画', '生物制作经验', '物种特征'),
+        ('年龄比例', '归一化尺度', '可更粗'),
+        ('地面接触', '接触点', '按实际方向'),
+        ('无眼睑动物的表情', '复位条件', '无眼睑'),
+    ):
+        hit, = read_cases(prompt, '-v', 'experience', '--limit', '1')
+        assert expected in hit['decision'] and boundary in hit['boundary'], (prompt, hit)
+
+
 def test_experience_sources_and_sections():
     folder = root/'references/experience'
-    for name in ('gameplay','media','engineering'):
-        path = folder/f'{name}.md'
+    for path in folder.glob('*.md'):
+        if path.stem == 'index':
+            continue
         text = path.read_text(encoding='utf8')
         sections = text.split('\n## ')[1:]
         assert sections

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Minecraft-Modding-Guide",
+    "description": "Adds a Minecraft Java modding skill to this profile. Find version-specific community examples, source references and guidance for Java, Kotlin and Blockbench. Offline queries require Python 3.11+. Prompt hooks are off by default."
+  }
+}

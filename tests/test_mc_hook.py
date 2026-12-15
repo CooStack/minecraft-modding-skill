@@ -40,6 +40,13 @@ class HookTest(unittest.TestCase):
             for prompt in ('给机器添加存储和界面', '用 BlockbenchMCP 制作 Minecraft 熔炉模型和纹理'):
                 self.assertTrue(mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh')), prompt)
 
+    def test_explicit_opt_out_skips_automatic_recall(self):
+        for host in ('codex', 'dsh'):
+            for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide'):
+                with patch.object(mc_hook.env, 'detect') as detect:
+                    self.assertEqual(mc_hook.inject(dict(prompt='Minecraft 负重步态，' + limit, host=host, cwd=str(ROOT))), '')
+                    detect.assert_not_called()
+
     def test_asset_experience_by_subject(self):
         for subject, expected in [('驮兽灰模', '承力路径'), ('负重步态', '支撑足'),
                                   ('飞鸟振翅', '翼尖轨迹'), ('加工进度', '空行程'),
@@ -53,6 +60,37 @@ class HookTest(unittest.TestCase):
         text, _ = self.run_prompt('Minecraft 机械动画和跨面衔接')
         self.assertIn('工作行程', text)
         self.assertIn('主辅线', text)
+
+    def test_short_asset_request_without_mod_build_files(self):
+        with TemporaryDirectory() as empty:
+            for host, prompt, target in (
+                ('codex', 'Minecraft 陶罐开裂后等待', '独立冻结'),
+                ('codex', 'Minecraft 模型动作关节活动范围怎么设', '支撑足'),
+                ('dsh', 'Blockbench MCP 让负重猛禽起飞', '翼尖轨迹'),
+                ('dsh', 'Blockbench 不要扑翼只做滑翔', '固定翼滑翔'),
+                ('dsh', 'Minecraft 玩家眨眼效果', '微动作'),
+                ('codex', 'Minecraft 调整飞行动作', '实际发力面'),
+            ):
+                text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty))
+                self.assertIn(target, text)
+
+    def test_bare_asset_mechanism_requires_minecraft_context(self):
+        with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):
+            for phrase, expected in [('年龄比例', '归一化尺度'), ('地面接触', '支撑足'), ('脚滑', '接触点')]:
+                request = dict(prompt=phrase, host='dsh')
+                self.assertEqual(mc_hook.inject(request), '')
+                self.assertIn(expected, mc_hook.inject(dict(request, cwd=str(ROOT))))
+
+    def test_gameplay_progress_does_not_imply_pose_or_material_work(self):
+        for prompt, absent in (
+            ('Minecraft 修复盾牌破裂时战利品', '独立冻结'),
+            ('Minecraft 角色游泳时降低耐力', '实际发力面'),
+            ('Minecraft 添加翅膀物品，让玩家起飞', '翼尖轨迹'),
+            ('Minecraft 显示玩家成年等级', '归一化尺度'),
+            ('Minecraft 破裂音效', '独立冻结'),
+        ):
+            text, _ = self.run_prompt(prompt)
+            self.assertNotIn(absent, text)
 
     def test_return_ticket_is_not_machine_motion(self):
         text, _ = self.run_prompt('Minecraft 添加回程车票物品')

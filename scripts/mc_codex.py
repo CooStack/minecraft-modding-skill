@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 
 
 EVENT = 'UserPromptSubmit'
-MARKER = '--minecraft-modding-skill'
+MARKER = '--minecraft-modding-guide'
 
 
 def main():
@@ -98,7 +98,7 @@ def manage(action, root, dry_run):
                 raise ValueError(f'无效的处理器：{path}')
             command = handler.get('command')
             if (handler.get('type') == 'command' and isinstance(command, str)
-                    and command.endswith(' ' + MARKER) and 'mc_codex.py' in command):
+                    and command.endswith((' ' + MARKER, ' --minecraft-modding-skill')) and 'mc_codex.py' in command):
                 owned.append((group, handler))
 
     target = None if action == 'uninstall' else _handler()

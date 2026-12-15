@@ -9,6 +9,7 @@ import sqlite3
 import zlib
 
 from mc_community import catalog, rank, permalink
+from mc_hook import EXCLUDE, creature_brief
 
 
 def studies(root, version):
@@ -74,6 +75,7 @@ def topic_hits(root, phrase):
 
 def experience_hits(folder, phrase):
     query = phrase.casefold()
+    creature = creature_brief(EXCLUDE.sub(' ', query))
     words = set(re.findall(r'[a-z0-9_]+|[一-鿿]{2,}',query))
     for path in sorted(folder.glob('*.md')):
         if path.stem=='index':
@@ -84,12 +86,22 @@ def experience_hits(folder, phrase):
             fields = dict(re.findall(r'(?m)^(线索|判断|依据|边界|验证)：(.+)$',body))
             terms = fields['线索'].casefold().split()
             matched = [t for t in terms if (t in words if t.isascii() else t in query)]
+            inferred = '生物制作' in terms and not matched
+            if '生物制作' in terms:
+                if not creature:
+                    continue
+                matched = matched or ['生物制作']
             # 不按出处名或验证样例召回，避免同名个案挤掉机制相关的经验。
             concepts = title.casefold()+' '+fields['判断'].casefold()
             hints = sorted(w for w in words if len(w)>=2 and w in concepts and w not in matched)
             if not matched and (not hints or (len(words)>1 and len(hints)<2)):
                 continue
             score = sum(4+min(len(t),6) for t in set(matched))+2*len(hints)
+            if inferred:
+                # 推断出的整套制作需求只作补充，不能压过用户明确点出的机制。
+                score = 1
+            elif '生物制作' in terms:
+                score += 24
             yield score,dict(doc=path.relative_to(folder.parent).as_posix(),line=text.count('\n',0,section.start())+1,
                              section=title,matched=matched+hints,decision=fields['判断'],boundary=fields['边界'],
                              check=fields['验证'],evidence=fields['依据'])

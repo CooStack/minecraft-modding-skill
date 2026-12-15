@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "我的世界模组开发向导",
+    "description": "在当前配置档注册 Minecraft-Modding-Guide。解析玩法需求，按版本查社区案例和源码索引，指导 Java、Kotlin 和 Blockbench 开发。离线查询需要 Python 3.11+。默认不启用提示词 Hook。"
+  }
+}

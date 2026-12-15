@@ -28,12 +28,17 @@ DOMAINS = {
     'datagen': '数据生成 生成器 数据包 datagen datagenerator datapack gathereddataevent gatherdataevent provider',
     'resource': '贴图 资源包 纹理 资源生成 资源 本地化 语言文件 翻译 简体中文 黑紫 缺图 texture textures png lang localization assets',
     'model': '模型 建模 骨骼 展开 uv blockbench bbmodel geomodel model models 几何 透视 枢轴',
+    'creature_art': '生物制作 生物建模 生物模型 生物动画',
     'animation': '动画 控制器 关键帧 geckolib animation animations animationcontroller keyframe 插值 动作衔接 待机 播放 最后一帧',
-    'proportions': '灰模 体型 承力结构 负空间 成年体 幼体 幻想生物 躯干比例',
-    'locomotion': '重心转移 重量感 支撑足 步态 滑步 关节活动范围 生物力学',
-    'wing': '扑翼 振翅 翼展 翼尖 扇翅 翅膀 下扑 飞行动画',
+    'proportions': '灰模 体型 承力结构 负空间 成年体 成年 幼体 幼年 年龄比例 发育比例 幻想生物 躯干比例 juvenile',
+    'locomotion': '重心转移 重量感 支撑足 步态 地面接触 脚滑 滑步 关节活动范围 生物力学 奔跑 行走 步行 跑步 爬行 倒退 移动平台 gait footfall',
+    'wing': '扑翼 振翅 翼展 翼尖 扇翅 翅膀 下扑 飞行动画 起飞 flapping takeoff',
+    'propulsion': '介质推进 尾鳍 尾推进 划水 游泳 水下推进 飞行动作 滑翔 滑翔机 悬停 倒飞 固定翼 propulsion glider hovering',
+    'breakage': '开裂 破裂 断口 保持帧 壳片 破壳 孵化 孵育 破板 破损 碎片 松脱 hold_on_last_frame hatch fracture',
+    'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 blink',
+    'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
-    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画',
+    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞',
     'pattern': '交叉图案 跨面衔接 图案交点 交叉纹 跨缝 镜像接缝 条纹断裂',
     'asset_review': '七项独立验收 模型验收 模型交付 视觉验收 观察距离',
     'render': '渲染 渲染层 绘制 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试',
@@ -80,8 +85,9 @@ RELATED = {'machine': 'block save', 'storage': 'save', 'gui': 'sync side', 'sync
 CONDITIONS = [('machine storage', 'gui interaction sync side'), ('machine tick', 'sync'),
               ('machine energy', 'save'), ('side gui', 'sync'), ('side sync', 'interaction'),
               ('chunk storage', 'save'), ('item model', 'resource'), ('entity interaction', 'ai')]
-EXCLUDE = re.compile(r'(?:不(?:要|用|需要|涉及|修改|改动?|做|使用|碰|动|考虑|包含)|无需|排除|忽略|without\b|do not (?:change|touch)|no\b)[^，。；,;\n]{0,40}', re.I)
-MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|\b(?:mc|neoforge|forgegradle|fabricmc|geckolib|blockbench|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
+ASSET_MECHANISMS = {'creature_art', 'proportions', 'locomotion', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material'}
+EXCLUDE = re.compile(r'(?:不(?:要|用|需要|涉及|修改|改动?|做|使用|碰|动|考虑|包含)|无需|排除|忽略|without\b|do not (?:change|touch)|no\b)(?:(?!只做|只要|仅做|仅需)[^，。；,;\n]){0,40}', re.I)
+MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
 
 
@@ -92,9 +98,22 @@ def normalize(text):
 
 
 def matches(text, dictionary):
-    words = set(re.findall('[a-z][a-z0-9]*', text))
+    words = set(re.findall('[a-z][a-z0-9_]*', text))
     return {key: hits for key, aliases in dictionary.items()
             if (hits := [a for a in aliases.split() if (a in words if a.isascii() else a in text)])}
+
+
+def creature_brief(positive):
+    """整套委托从对象和交付方式推断，具体部件由制作时的设计决定。"""
+    if re.search(r'静态|雕像|图标|只画|只改贴图|插件管理|插件安装|工具注册|工具列表|加载失败|模型切换|\b(?:dsh|hook)\b', positive, re.I):
+        return False
+    subject = re.search(r'生物(?!群系)|动物|怪物|坐骑|宠物|成[年体]|幼[年体崽]|一[只头匹]|\b(?:creature|mob|animal|juvenile)\b', positive, re.I)
+    production = re.search(r'模型|建模|动画|动作|blockbench|bbmodel|geckolib|\b(?:model|modeling|animations?)\b', positive, re.I)
+    if subject and (production or re.search(r'成[年体].*幼|幼.*成[年体]', positive)):
+        return True
+    if re.search(r'方块|机器|设备|物品|建筑|载具|配方|音效|注册|控制器|插件|接口|工具|报错', positive):
+        return False
+    return bool(production and re.search(r'(?:整套|全套|一套|配套|完整|基础)(?:的)?(?:动作|动画)|(?:做|制作|设计|创建).{0,18}(?:模型|一条)|模型.{0,8}(?:动作|动画)', positive))
 
 
 def analyze(prompt):
@@ -103,7 +122,11 @@ def analyze(prompt):
     positive = EXCLUDE.sub(' ', prompt)
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(text, DOMAINS)
-    negative = matches(normalize(excluded), DOMAINS).keys() - direct.keys()
+    if creature_brief(positive):
+        direct['creature_art'] = DOMAINS['creature_art'].split()
+    else:
+        direct.pop('creature_art', None)
+    negative = matches(normalize(excluded) + ' ' + excluded.casefold(), DOMAINS).keys() - direct.keys()
     intents = list(matches(text, INTENTS))
     if re.search('(?:exception|error)\\b', text) and 'diagnose' not in intents:
         intents.append('diagnose')
@@ -115,6 +138,14 @@ def analyze(prompt):
         direct.pop('item', None)
     if 'datagen' in direct and 'build' in direct and direct['build'] == ['gradle']:
         direct.pop('build')
+    # 区分可视动作与以动作命名的音效、数值或触发条件。
+    if direct.get('effect') == ['效果'] and direct.keys() & ASSET_MECHANISMS:
+        direct.pop('effect')
+    visual = direct.keys() & {'model', 'animation', 'render', 'resource', 'creature_art'}
+    other = direct.keys() & {'item', 'gui', 'loot', 'recipe', 'effect', 'sync', 'ai', 'sound'}
+    if not visual and (other or re.search(r'等级|耐力|体力|移速|掉血|stamina|孵化时间|孵化概率|孵化条件', text)):
+        for domain in direct.keys() & ASSET_MECHANISMS:
+            direct.pop(domain)
     inferred = {}
     for key in direct:
         for target in RELATED.get(key, '').split():
@@ -131,7 +162,7 @@ def analyze(prompt):
     loaders = LOADERS.findall(positive.casefold())
     targets = dict(versions=versions[-1:], loaders=loaders[-1:])
     explicit_mod_scope = bool(re.search(r'模组|minecraft\s*(?:mod|模组)|\bmod\b|mc模组|minecraft mod|loader|api|\.gradle|\.java\b|\.kt\b|服务器', text))
-    evidence = bool((MC.search(text) and (explicit_mod_scope or len(direct) >= 2)) or
+    evidence = bool((MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or direct.keys() & ASSET_MECHANISMS)) or
                     (loaders and direct and 'microsoft fabric' not in text) or
                     ('block' in direct and '方块' in text and len(direct) > 1) or
                     ('machine' in direct and direct.keys() & {'storage', 'tick', 'gui', 'energy'}) or
@@ -216,6 +247,9 @@ def inject(request, debug=None):
         prompt = request.get('prompt')
         if not isinstance(prompt, str) or not prompt.strip():
             return ''
+        # 卡片可能同时包含玩法和美术经验，明确退出时整次跳过自动注入。
+        if re.search(r'(?:不许|不要|禁止|不得|不准|别|不)(?:再)?(?:参考|使用|调用|用|遵循)\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', prompt, re.I):
+            return ''
         deadline = start + int(os.getenv('MC_HOOK_TIMEOUT_MS', '350')) / 1000
         direct, inferred, excluded, intents, targets, evidence, unrelated = analyze(prompt)
         trace.update(direct=direct, inferred=inferred, exclusions=excluded, intents=intents, targets=targets)
@@ -228,20 +262,28 @@ def inject(request, debug=None):
         project = env.detect(cwd) if cwd else dict(minecraft=False, versions=[], loaders=[])
         mark('environment')
         trace['environment'] = project
+        # 独立模型工作区常无构建文件。已有本地工程只用于判断这次美术请求，不推断版本或加载器。
+        asset_workspace = ('creature_art' in direct and not project['minecraft'] and not evidence and cwd
+                           and any(p.is_file() for p in Path(cwd).glob('*.bbmodel')))
         if request.get('host') == 'dsh':
             # 工具名、工程类型和通用开发术语都不能单独证明任务是模组开发。
             subject = EXCLUDE.sub(' ', prompt[:8192]).casefold()
             tooling = re.search(r'dsh|deepseek harness|\bmcp\b|blockbench[ -]?mcp|skill|上下文|提示词|插件管理|工具注册|工具列表|hook', subject)
             gameplay = direct.keys() & {'block', 'recipe', 'loot', 'worldgen', 'entity', 'machine', 'datagen', 'particle', 'chunk'}
             asset = re.search(r'(?:制作|绘制|画|设计|修改|导出|做|create|model)\s*.{0,20}(?:模型|贴图|纹理|动画|uv|texture|animation)', subject)
+            tool_setup = tooling and re.search(r'工具(?:注册|列表)|加载失败|安装插件|插件管理|\b(?:dsh|hook)\b|deepseek harness', subject)
+            if ('blockbench' in subject or 'bbmodel' in subject) and not tool_setup and direct.keys() & ASSET_MECHANISMS:
+                asset = True
             specific = re.search(r'net\.minecraft|blockentity|itemstack|deferredregister|geckolib|mixin|runclient|runserver|forgegradle|neogradle|fabricmc', subject)
             if tooling and not (gameplay or specific or asset):
                 return ''
             explicit = re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', subject)
-            local_task = project['minecraft'] and (gameplay or asset or (evidence and direct.keys() & {'storage', 'energy', 'shader', 'item', 'registry', 'save', 'sync'}))
-            if not (specific or explicit or targets['loaders'] or local_task or (asset and 'blockbench' in subject)):
+            local_task = project['minecraft'] and (gameplay or asset or direct.keys() & ASSET_MECHANISMS or
+                                                   (evidence and direct.keys() & {'storage', 'energy', 'shader', 'item', 'registry', 'save', 'sync'}))
+            if not (specific or explicit or targets['loaders'] or local_task or asset_workspace or
+                    (asset and ('blockbench' in subject or 'bbmodel' in subject))):
                 return ''
-        elif not evidence and not project['minecraft']:
+        elif not evidence and not project['minecraft'] and not asset_workspace:
             return ''
         scope = {field: values or (project[field] if len(project[field]) == 1 else []) for field, values in targets.items()}
         with closing(sqlite3.connect(INDEX.as_uri()+'?mode=ro', uri=True, timeout=0.03)) as db:

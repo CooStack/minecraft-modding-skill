@@ -1,6 +1,7 @@
 from contextlib import closing
 from pathlib import Path, PureWindowsPath
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -56,10 +57,38 @@ def test_skill_metadata():
     match = re.search(r'^Skill version: `([^`]+)`\.', skill, re.M)
     assert match, '缺少 Skill 版本'
     version = match.group(1)
+    package = json.loads((root/'packaging/guide/package.json').read_bytes())
+    assert package['version'] == version + '.0'
+    assert f"name: {package['name']}\n" in skill and '$' + package['name'] in activation
     assert skill.count(f'我已知道这是一个MC项目 ({version})') == 1
     assert activation.count(f'我已知道这是一个MC项目 ({version})') == 1
     for path in (root / 'SKILL.md', root / 'agents/openai.yaml'):
         assert not path.read_bytes().startswith(b'\xef\xbb\xbf'), path.relative_to(root)
+
+
+def test_dsh_skill_registration_without_hook(tmp_path):
+    if not shutil.which('node'):
+        import pytest
+        pytest.skip('需要 Node.js 测试 DSH 插件')
+    plugin = shutil.copytree(root/'packaging/guide', tmp_path/'向导')
+    skill = plugin/'skills/minecraft-modding-guide'
+    skill.mkdir(parents=True)
+    shutil.copyfile(root/'SKILL.md', skill/'SKILL.md')
+    subprocess.run(['node', '--input-type=module', '-e', '''
+        import assert from 'node:assert/strict'
+        import { readFileSync } from 'node:fs'
+        import { resolve } from 'node:path'
+        import { apply, inject } from './index.js'
+        assert.deepEqual(inject, ['skills'])
+        const rows = []
+        apply({skills: {register: value => rows.push(value)}})
+        assert.equal(rows.length, 1)
+        const [row] = rows
+        assert.equal(row.resourceBase.path, resolve('skills', row.name))
+        assert.equal(row.path, resolve(row.resourceBase.path, 'SKILL.md'))
+        assert.ok(readFileSync(row.path, 'utf8').includes(row.description))
+        assert.ok(row.content.startsWith('# Minecraft-Modding-Guide'))
+    '''], check=True, cwd=plugin)
 
 
 def test_template(tmp_path):

@@ -187,11 +187,11 @@ def fetch_source(db,r,a):
             if repo.startswith('https://github.com/'):
                 base = 'https://api.github.com/repos/'+repo.removeprefix('https://github.com/')
                 request = Request(base+'/contents/'+quote(path)+'?ref='+sha,
-                                  headers={'Accept':'application/vnd.github.raw+json','User-Agent':'minecraft-modding-skill'})
+                                  headers={'Accept':'application/vnd.github.raw+json','User-Agent':'minecraft-modding-guide'})
             elif repo.startswith('https://gitlab.com/'):
                 project = quote(repo.removeprefix('https://gitlab.com/'),safe='')
                 base = 'https://gitlab.com/api/v4/projects/'+project+'/repository/files/'
-                request = Request(base+quote(path,safe='')+'/raw?ref='+sha,headers={'User-Agent':'minecraft-modding-skill'})
+                request = Request(base+quote(path,safe='')+'/raw?ref='+sha,headers={'User-Agent':'minecraft-modding-guide'})
             else:
                 raise ValueError('不支持的上游仓库')
             with urlopen(request,timeout=20) as response:
@@ -469,7 +469,9 @@ def research_cache():
     if os.getenv('MC_COMMUNITY_CACHE'):
         return Path(os.environ['MC_COMMUNITY_CACHE'])
     local = Path(__file__).resolve().parents[1]/'research/community-cache'
-    pointer = Path.home()/'.config/minecraft-modding-skill/community-cache.txt'
+    pointer = Path.home()/'.config/minecraft-modding-guide/community-cache.txt'
+    if not pointer.exists():
+        pointer = Path.home()/'.config/minecraft-modding-skill/community-cache.txt'
     if not local.is_dir() and pointer.is_file():
         target = Path(pointer.read_text(encoding='utf8').strip()).expanduser()
         if target.is_absolute() and target.is_dir():

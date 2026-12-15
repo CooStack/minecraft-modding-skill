@@ -26,7 +26,7 @@ def _cache():
     if location and location.lower() == 'off':
         yield None
         return
-    folder = Path(location).expanduser() if location else Path.home() / '.cache/minecraft-modding-skill'
+    folder = Path(location).expanduser() if location else Path.home() / '.cache/minecraft-modding-guide'
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     with closing(sqlite3.connect(folder / 'mc-hook.sqlite', timeout=2)) as db, db:
         db.execute('create table if not exists projects(root primary key, fingerprint, data)')

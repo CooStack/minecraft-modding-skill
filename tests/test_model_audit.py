@@ -313,6 +313,43 @@ def test_cli_selects_clip_hashes_inputs_and_keeps_hit_times(resources, atlas):
     assert set(turn['frames']) < set(turn['samples']) and not turn['risks']
 
 
+def test_cli_tracks_offset_through_parent_transform_and_marks_held_end(resources):
+    geo, animations, out = resources
+    body = geometry(dict(name='root'), dict(name='tip', parent='root', cubes=[cube([0, 0, 0], [2, 2, 2])]))
+    write_json(geo, {'minecraft:geometry': [body]})
+    hold = dict(animation_length=1, loop='hold_on_last_frame', bones={
+        'root': dict(rotation={'0': [0, 0, 0], '1': [0, 90, 0]}),
+        'tip': dict(position=[1, 0, 0]),
+    })
+    write_json(animations, dict(animations=dict(hold=hold)))
+    invoke(geo, out, '--animations', animations.name, '--clip', 'hold', '--fps', 2,
+           '--point', 'tip#1', 0, -1, 0)
+    report = json.loads(out.read_bytes())
+    clip = report['clips']['hold']
+    assert clip['hold_on_last_frame'] and not clip['loop']
+    point, = clip['points']
+    assert point['part'] == 'tip#1' and point['offset'] == [0, -1, 0]
+    assert len(point['positions']) == len(clip['samples'])
+    assert point['positions'][0] == [2, 0, 1]
+    assert point['positions'][-1] == [1, 0, -2]
+
+
+def test_cli_rejects_unbound_probe_without_writing_report(resources):
+    geo, animations, out = resources
+    error = invoke(geo, out, '--animations', animations.name, '--clip', 'turn',
+                   '--point', 'unknown#1', 0, 0, 0, code=2)
+    assert '未知测点方盒' in error
+    assert not out.exists()
+
+
+def test_cli_large_finite_probe_keeps_report_valid(resources):
+    geo, animations, out = resources
+    invoke(geo, out, '--animations', animations.name, '--clip', 'turn',
+           '--point', 'body#1', 1.7e308, 0, 0, code=1)
+    point, = json.loads(out.read_bytes())['clips']['turn']['points']
+    assert point['positions'][0][0] == 1.7e308
+
+
 def test_cli_skips_unsupported_clips_without_losing_valid_result(resources):
     geo, animations, out = resources
     clips = json.loads(animations.read_bytes())['animations']

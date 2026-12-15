@@ -7,6 +7,7 @@
 | 现在要做的决定 | 从哪里开始 | 如何推翻错误选择 |
 |---|---|---|
 | 玩家操作是否生效，谁拥有结果，失败时留下什么 | [玩法与状态](gameplay.md) | 在提交前撤销，或在提交后重复同一请求；观察实际状态而非只看提示 |
+| 只给生物名称、成长阶段或整套动作 | [生物制作经验](../blockbench-modeling.md#生物制作经验) | 按实际构思试做高风险部件和动作，核对新增内容和委派结果 |
 | 如何让玩家看懂材质、动作和声音的关系 | [造型、运动与声音](media.md) | 换观察距离、改变速度、静音或打断，观察哪条线索丢失或重复 |
 | 如何从动作意图设计关键姿态、时间和插值 | [模型动画制作指南](../animation-authoring.md) | 改变负载、目标方向或动作切出时点，检查支撑、跟随和交接是否仍成立 |
 | 何处扩展，为什么只在特定环境失效 | [工程与验证](engineering.md) | 换一个支持范围内的消费者、环境或负载，找第一次偏离契约的位置 |
@@ -25,7 +26,7 @@ python -X utf8 scripts/mc_community.py calls "<symbol>" -v <mc> -m <mod> --sha <
 python -X utf8 scripts/mc_community.py symbol "<callee>" -v <mc> -m <mod> --sha <sha>
 ```
 
-定位不需要源码缓存。读正文按 `--cache`、`MC_COMMUNITY_CACHE`、技能内 `research/community-cache`、用户目录 `.config/minecraft-modding-skill/community-cache.txt`（仅一行绝对缓存目录，非共享文件）的顺序选取。缺缓存时不自动联网；如允许联网，可明确使用 `source --fetch` 按摘要校验。文件哈希或提交不符时停止，不用同名其他版本替代。
+定位不需要源码缓存。读正文按 `--cache`、`MC_COMMUNITY_CACHE`、技能内 `research/community-cache`、用户目录 `.config/minecraft-modding-guide/community-cache.txt`（仅一行绝对缓存目录，非共享文件）的顺序选取。新配置文件不存在时兼容旧目录 `minecraft-modding-skill`。缺缓存时不自动联网。如允许联网，可明确使用 `source --fetch` 按摘要校验。文件哈希或提交不符时停止，不用同名其他版本替代。
 
 复合描述先看 `clauses`（按逗号、句末标点、分号和换行切分，非空分句从 1 起编号）。保留最高分，再优先补充命中其他分句且分数不低于首条三分之一的候选，剩余位置按原分数补齐。首条的 `unmatched` 列出本次返回里没有词项命中的分句。**分句命中不等于需求成立**，尤其不能把否定句当正例。没有结果时整个问题都待核对。
 

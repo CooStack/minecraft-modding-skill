@@ -1,0 +1,32 @@
+name: Community review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions: {}
+
+jobs:
+  review:
+    name: Community content preflight
+    if: >-
+      ${{ !(github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login == github.repository_owner &&
+        startsWith(github.head_ref, 'maintenance/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the proposed merge with the base revision's policy
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q --bare review.git
+          cd review.git
+          git fetch -q --no-tags --depth=2 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD^1)" = "$BASE"
+          test "$(git rev-parse FETCH_HEAD^2)" = "$HEAD_SHA"
+          git show "$BASE:.github/community_review.py" > "$RUNNER_TEMP/community_review.py"
+          python3 -I -X utf8 "$RUNNER_TEMP/community_review.py" "$BASE" "$GITHUB_SHA"

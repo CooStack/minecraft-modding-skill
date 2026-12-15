@@ -1,8 +1,14 @@
-# Minecraft Modding Skill
+# Minecraft-Modding-Guide｜我的世界模组开发向导
 
-面向 Minecraft Java 版模组开发的中文资料库和 Codex 技能。你可以直接查阅原版、Fabric、NeoForge 和社区模组的实现，也可以让 Codex 在改代码前核对版本、映射、调用方和资源依赖。
+`DSH 插件` · `Codex 插件` · `Agent Skill` · `Minecraft Java` · `Fabric / NeoForge` · `Blockbench`
 
-[社区模组知识库](references/community/index.md) · [GeckoLib 专题](references/community/geckolib/index.md) · [Iris 专题](references/community/iris/index.md) · [安装与使用](#安装与使用) · [捐助者名单](#捐助者名单)
+把你想做的玩法写成一句话。向导会拆出触发条件、状态变化、例外和验收方式，再按工程版本、加载器和映射筛选社区已经验证过的做法。
+
+本项目希望让能力较弱的模型也能完成常见的模组开发任务，让能力较强的模型少做重复的源码查询。检索先返回判断、边界与出处，版本不符或证据不足时再回到对应源码。现有实现能复用就不重复开发，新增代码按统一规范组织，用简体中文注释说明调用约束、状态归属和失败处理，减少智能体反复推断的内容。实际效果取决于模型和工程，尚无跨模型提升幅度的保证。
+
+**建模提示**　向导包含造型、贴图、动画和验收指导，可能影响模型的精细度。想保留自己的建模方式，请直接告诉 AI **“建模不许参考该 Skill”**。同一任务中的代码部分仍可使用向导。
+
+[安装与使用](#安装与使用) · [社区投稿与智能体审查](CONTRIBUTING.md) · [社区模组知识库](references/community/index.md) · [GeckoLib 专题](references/community/geckolib/index.md) · [Iris 专题](references/community/iris/index.md) · [捐助者名单](#捐助者名单)
 
 ## 一句话做模组
 
@@ -30,18 +36,54 @@
 
 ## 安装与使用
 
-只想阅读资料，可以直接打开上面的链接。在 Codex 中使用时，先进入自己配置的技能目录，再运行以下命令。后续示例均相对于技能根目录。
+三种模式任选一种。使用可信发布的 `Minecraft-Modding-Guide-3.50.zip`，用 `Get-FileHash -Algorithm SHA256` 与维护者独立公布的摘要比对，解压到稳定目录，进入包含 `.agents` 和 `plugins` 的目录。**安装命令都从这个目录运行**。插件默认不注册提示词 Hook、不调用模型、不需要 API Key，也没有安装脚本或第三方包依赖。运行离线查询需要 Python 3.11+。
+
+### DSH 插件
+
+在「插件 → 添加插件」选择解压目录中的 `plugins/minecraft-modding-guide`。或用与宿主匹配的 DSH CLI 运行下列 PowerShell 命令。`dsh plugin add` 在 0.3.0-rc.2 要求把配置档名放在 `add` 前，把 `desktop` 换成目标配置档。
 
 ```powershell
-git clone https://github.com/CooStack/minecraft-modding-skill.git
-Set-Location minecraft-modding-skill
+dsh plugin --profile desktop add "link:$((Resolve-Path ./plugins/minecraft-modding-guide).Path)" --offline --ignore-scripts
 ```
 
-如果已经通过 Git 安装，请先检查本地修改，再进入原目录运行 `git pull --ff-only`。新开一次 Codex 会话，在模组工程中试试下面的请求。
+该命令链接本地目录，请保留它。重启对应宿主或重新加载配置档，检查「我的世界模组开发向导」。卸载在插件管理器移除该包，或执行 `dsh plugin --profile desktop remove minecraft-modding-guide`。
 
-> 使用 $minecraft-modding-skill，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
+### Codex 插件
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (3.42)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。
+支持本地插件市场的客户端可以添加解压目录作为市场，再选择「我的世界模组开发向导」安装。也可以用支持 `plugin add` 的 Codex CLI 在 PowerShell 7 或 Bash 执行一行命令。
+
+```sh
+codex plugin marketplace add . && codex plugin add minecraft-modding-guide@coostack-modding
+```
+
+已添加该市场时只需执行第二条命令。用 `codex plugin list` 确认已启用，用 `codex plugin remove minecraft-modding-guide@coostack-modding` 卸载。市场仅收录本向导，[Codex 插件格式与分发说明](https://developers.openai.com/plugins/build/plugins)介绍了本地市场与公开目录的区别。
+
+### 独立 Skill
+
+无需插件支持。把 `plugins/minecraft-modding-guide/skills/minecraft-modding-guide` 整个子目录复制到宿主的技能目录。以下 PowerShell 命令使用用户级 `.agents/skills`，目标已存在时停止。
+
+```powershell
+$target = Join-Path $HOME '.agents/skills/minecraft-modding-guide'
+if (Test-Path -LiteralPath $target) { throw '目标已存在，请先核对旧副本' }
+New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-guide $target
+```
+
+### 验证与升级
+
+新开会话，在模组工程里试试下面的请求。调用 ID 使用宿主要求的小写格式。
+
+> 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
+
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (3.50)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+
+### 从仓库构建
+
+在已审核的 Git 检出根目录运行 `python -X utf8 packaging/build.py`，得到 `dist` 下的解压目录、ZIP 和 SHA-256 文件。已有同名目录时用 `--out` 指定新位置。构建只选择 Git 索引中登记的运行时路径并读取其工作区内容，发布前须使用干净检出，核对提交和制品清单。不要直接安装未经审查的 PR 或在其工作区运行打包程序。
+
+### 社区投稿与智能体审查
+
+新增或修改经验、Java / Kotlin 示例源码包时，先读[贡献规范](CONTRIBUTING.md)，填写 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md)。审查智能体使用[目标分支上的委托语与报告格式](CONTRIBUTING.md#智能体如何审查)，逐项检查凭据、模型引用、广告、指令干预、后门、来源、适用版本和检索污染。证据不足暂停，违规拒绝。通过静态初筛仍须智能体和独立维护者复核。研究源码包不进入安装包。
 
 ### 提示词 Hook（可选）
 
@@ -54,7 +96,7 @@ python -X utf8 scripts/mc_hook_manage.py doctor --target dsh
 python -X utf8 scripts/mc_hook_manage.py install --target dsh --dry-run
 ```
 
-DSH 使用当前配置档的插件作用域，没有项目级激活接口。请在 DSH「插件 → 添加插件」中选择本仓库 `scripts/dsh`；管理脚本不改 DSH 配置档。可用 `python -X utf8 scripts/mc_hook_manage.py explain --prompt "NeoForge 机器的存档与网络同步"` 检查注入和命中原因。更新知识后运行 `python -X utf8 scripts/mc_hook_manage.py build-index`。默认安装操作是预览，Codex 配置只有显式传 `--apply` 才会修改；备份与卸载范围见对应指南。
+若需要自动检索，在 DSH「插件 → 添加插件」中另选技能根目录的 `scripts/dsh`。它会把当前配置档的本地用户消息交给本机 Python 处理，按请求判断是否注入。明确说“建模不许参考该 Skill”时，本次跳过整条自动注入。可用 `python -X utf8 scripts/mc_hook_manage.py explain --prompt "NeoForge 机器的存档与网络同步"` 检查命中原因。更新知识后运行 `python -X utf8 scripts/mc_hook_manage.py build-index`。管理脚本不改 DSH 配置档，Codex 配置只有显式传 `--apply` 才会修改。备份与卸载范围见对应指南。
 
 ## 从 1.21.1 查 26.4 写法
 
