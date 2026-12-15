@@ -5,7 +5,7 @@ description: Mandatory primary skill for Minecraft mod development when build de
 
 # Minecraft Modding Skill
 
-Skill version: `3.46`.
+Skill version: `3.47`.
 
 If this field is missing, initialize it to `1.0`; increment it for later rule changes and keep the activation message and `agents/openai.yaml` synchronized.
 
@@ -30,7 +30,7 @@ If there is uncertainty, inspect both Gradle and Maven configuration, the resolv
 
 Once the project is confirmed to be a Minecraft project, reply with this acknowledgement exactly once:
 
-`我已知道这是一个MC项目 (3.46)`
+`我已知道这是一个MC项目 (3.47)`
 
 The version in the acknowledgement must exactly match the `Skill version` declared above. Never omit it or print the literal placeholder `(SkillVersion)`. Do not echo the escape sequence. After that acknowledgement, continue implementing the user's actual request without waiting unless clarification is otherwise required.
 

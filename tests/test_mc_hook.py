@@ -40,6 +40,24 @@ class HookTest(unittest.TestCase):
             for prompt in ('给机器添加存储和界面', '用 BlockbenchMCP 制作 Minecraft 熔炉模型和纹理'):
                 self.assertTrue(mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh')), prompt)
 
+    def test_asset_experience_by_subject(self):
+        for subject, expected in [('驮兽灰模', '承力路径'), ('负重步态', '支撑足'),
+                                  ('飞鸟振翅', '翼尖轨迹'), ('加工进度', '空行程'),
+                                  ('覆漆金属', '代表面'), ('交叉图案', '主辅线'),
+                                  ('模型验收', '玩家距离可读性')]:
+            with self.subTest(subject=subject):
+                text, _ = self.run_prompt('Minecraft 模组 ' + subject)
+                self.assertIn(expected, text)
+
+    def test_mixed_asset_request_keeps_both_subjects(self):
+        text, _ = self.run_prompt('Minecraft 机械动画和跨面衔接')
+        self.assertIn('工作行程', text)
+        self.assertIn('主辅线', text)
+
+    def test_return_ticket_is_not_machine_motion(self):
+        text, _ = self.run_prompt('Minecraft 添加回程车票物品')
+        self.assertNotIn('工作行程', text)
+
     def test_bilingual_intent_and_direct_context(self):
         text, trace = self.run_prompt('请在 Fabric 模组里给机器添加 ItemStack 存储并右键打开 Screen。')
         self.assertIn('[Minecraft Modding Knowledge]', text)
