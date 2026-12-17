@@ -9,7 +9,7 @@ import sqlite3
 import zlib
 
 from mc_community import catalog, rank, permalink
-from mc_hook import BRIEF_DOMAINS, EXCLUDE, asset_briefs
+from mc_hook import BRIEF_DOMAINS, DOMAINS, EXCLUDE, LOCAL_EDIT, asset_briefs
 
 
 def studies(root, version):
@@ -101,7 +101,9 @@ def experience_hits(folder, phrase):
             score = sum(4+min(len(t),6) for t in set(matched))+2*len(hints)
             if domain == 'surface' and matched[0] not in terms:
                 score = 1
-            elif domain == 'surface' or domain == 'creature_art' and re.search(r'制作|建模|模型|做一|全套|成套|整套',positive):
+            elif (domain in ('surface','one_sentence_art') or
+                  terms[0] == DOMAINS['material'].split()[0] and LOCAL_EDIT.search(positive) or
+                  domain == 'creature_art' and re.search(r'制作|建模|模型|做一|全套|成套|整套',positive)):
                 score += 24
             yield score,dict(doc=path.relative_to(folder.parent).as_posix(),line=text.count('\n',0,section.start())+1,
                              section=title,matched=matched+hints,decision=fields['判断'],boundary=fields['边界'],

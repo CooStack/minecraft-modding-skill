@@ -343,6 +343,61 @@ def test_cli_tracks_offset_through_parent_transform_and_marks_held_end(resources
     assert len(point['positions']) == len(clip['samples'])
     assert point['positions'][0] == [2, 0, 1]
     assert point['positions'][-1] == [1, 0, -2]
+    assert 'seam' not in point and 'relative' not in point
+    assert point['span'][1:] == [0, 3]
+    assert point['distance'] > math.dist(point['positions'][0], point['positions'][-1])
+
+
+def test_cli_relative_motion_and_seam_use_equal_windows_without_changing_geometry(resources):
+    geo, animations, out = resources
+    body = geometry(dict(name='base', cubes=[cube([-1, -1, -1], [2, 2, 2])]),
+                    dict(name='tip', parent='base', cubes=[cube([5, -1, -1], [2, 2, 2])]))
+    write_json(geo, {'minecraft:geometry': [body]})
+    flap = dict(animation_length=1.1, loop=True, bones={
+        'base': dict(position={'0': [0, 0, 0], '1.1': [0, 11, 0]}),
+        'tip': dict(position={'0': [0, 0, 0], '0.55': [0, 0, 5.5], '1.1': [0, 0, 0]}),
+    })
+    write_json(animations, dict(animations=dict(flap=flap)))
+    args = ('--animations', animations.name, '--clip', 'flap', '--fps', 4, '--hit', 0.01, '--hit', 1.09)
+    baseline = out.with_name('baseline.json')
+    invoke(geo, baseline, *args)
+    invoke(geo, out, *args, '--point', 'tip#1', 0, 0, 1, '--point', 'base#1', 0, 1, 0,
+           '--relative-to', 'base#1', 0, 1, 0)
+    report = json.loads(out.read_bytes())
+    clip = report['clips']['flap']
+    assert clip.pop('relative_to') == dict(part='base#1', offset=[0, 1, 0])
+    tip, base = clip.pop('points')
+    assert report == json.loads(baseline.read_bytes())
+    assert tip['span'] == [0, 11, 5.5] and tip['seam']['gap'] == 11
+    assert tip['distance'] == pytest.approx(11*math.sqrt(2))
+    relative = tip['relative']
+    assert relative['positions'][clip['samples'].index(0.55)] == [6, -1, 6.5]
+    assert relative['span'] == [0, 0, 5.5] and relative['distance'] == 11
+    assert relative['seam'] == dict(dt=0.25, gap=0, velocity_in=[0, 0, -10],
+                                    velocity_out=[0, 0, 10], velocity_delta=20)
+    assert base['relative']['distance'] == 0 and base['relative']['seam']['velocity_delta'] == 0
+
+
+def test_short_loop_uses_composed_motion_before_point_statistics():
+    rig = model_audit.Rig(geometry(dict(name='parent'), dict(name='child', parent='parent',
+                                cubes=[cube([4, -1, -1], [2, 2, 2])])))
+    clip = dict(animation_length=0.1, loop='loop', bones={
+        'parent': dict(rotation={'0': [0, 0, 0], '0.1': [0, 90, 0]}),
+        'child': dict(rotation={'0': [0, 0, 0], '0.1': [0, -90, 0]}),
+    })
+    result = model_audit.scan_clip(rig, clip, 1, [], {}, points=[(0, model_audit.vector([1, 0, 0]))])
+    point, = result['points']
+    assert point['span'] == [0, 0, 0] and point['distance'] == 0
+    assert point['seam']['dt'] == 0.05 and point['seam']['velocity_delta'] == 0
+
+
+@pytest.mark.parametrize('args', [(), ('--point', 'body#1', 0, 0, 0)])
+def test_cli_rejects_missing_point_or_unknown_reference(resources, args):
+    geo, animations, out = resources
+    error = invoke(geo, out, '--animations', animations.name, '--clip', 'turn', *args,
+                   '--relative-to', 'missing#1', 0, 0, 0, code=2)
+    assert ('未知测点方盒' if args else '--relative-to 需要 --point') in error
+    assert not out.exists()
 
 
 def test_cli_samples_short_channel_tail_while_another_channel_keeps_moving(resources):

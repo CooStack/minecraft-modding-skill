@@ -62,6 +62,21 @@ def test_experience_mixed_request_reaches_both_decisions():
         assert lines[hit['line']-1]=='## '+hit['section']
 
 
+def test_one_sentence_art_guidance_transfers_and_respects_limits():
+    for mode in ('guide', 'experience'):
+        for prompt in ('Minecraft 做一个会唱歌的风铃模组', '做个轻巧的风筝背包图标，带银杏纹', '画个铜怀表',
+                       '画一枚厚重的铸铜怀表物品图标', '画一件蓝布穿过铜环的像素画', '做一块无字的素色路牌贴图'):
+            hit, = read_cases(prompt, '-v', mode, '--limit', '1')
+            assert '#一句话起稿' in hit.get('evidence',''), (prompt,hit)
+            assert '素面不加花' in hit['boundary'] and '主题纹样' in hit['decision']
+            assert all(t in prompt for t in hit['matched'])
+        for prompt in ('背包图标只换色', '只改木纹，被背带挡住的上下两段都要统一'):
+            hit, = read_cases(prompt, '-v', mode, '--limit', '1')
+            assert '遮挡后再露出' in hit['decision'] and '指定区域外不动' in hit['boundary']
+        for prompt in ('做一个服务端优化模组', '不要画图标，只改库存'):
+            assert not any('#一句话起稿' in h.get('evidence','') for h in read_cases(prompt, '-v', mode))
+
+
 def test_experience_reaches_asset_authoring_check_and_boundaries():
     for prompt, expected, boundary in (
         ('鲸尾推进', '迎流面积', '固定翼滑翔'),
@@ -82,6 +97,9 @@ def test_asset_briefs_in_manual_search():
     hit, = read_cases('不要扑翼只做滑翔', '-v', 'experience', '--limit', '1')
     assert '滑翔' in hit['matched'] and '扑翼' not in hit['matched']
     for mode in ('guide', 'experience'):
+        for phrase in ('惯性', '急停', '起飞'):
+            hit, = read_cases(phrase, '-v', mode, '--limit', '1')
+            assert '#惯性与承重检查' in hit.get('evidence', ''), hit
         for phrase in ('颈部抬起时，露出来的部分没有纹理', '抽屉拉开才看见内壁贴图太粗糙', '仰视时底面纹理断纹'):
             hit, = read_cases(phrase, '-v', mode, '--limit', '1')
             assert '同材质延续纹路' in hit['decision'] and '异材质' in hit['decision']

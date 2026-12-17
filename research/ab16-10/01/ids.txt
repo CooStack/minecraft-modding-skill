@@ -1,0 +1,1 @@
+iron_pickaxe diamond_shovel shears flint_and_steel iron_ingot diamond amethyst_shard coal apple bread carrot golden_apple water_bucket compass_16 ender_pearl book

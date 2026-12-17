@@ -1,0 +1,1 @@
+saddle minecart oak_chest_boat chest_minecart hopper_minecart furnace_minecart bamboo_raft spruce_boat lava_bucket milk_bucket powder_snow_bucket cod_bucket tadpole_bucket axolotl_bucket painting item_frame

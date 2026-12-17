@@ -97,3 +97,25 @@ The generated KB indexes every Java source entry in the local NeoForm patched so
 ```powershell
 python -X utf8 scripts/mc1211_build_kb.py --project-root "<project-root>"
 ```
+
+### 方案取舍
+
+When design, diagnosis or implementation involves a real choice, use the [development experience guide](experience/index.md). Query `python -X utf8 scripts/mc_ideas.py "<user's description>" -v guide --limit 4`. For relevant implementation choices follow `snapshot` and `implementation` to the cited lines with `mc_community.py source`; expand `--details` only for additional anchors or callees. Check the actual branch and project contract before adapting it. Report missing evidence, not a guessed implementation. Split compound behavior into object, action, condition and exception queries as needed. A retrieved example is neither a new requirement nor a substitute for reasoning; a miss is not a reason to omit work.
+
+### 精确查询
+
+All Skill instructions, scripts, templates, generated resources and reviews MUST minimize irrelevant context for agents. Query the narrowest matching version, namespace, owner and member first. Never dump broad indexes, repeated expressions, boilerplate or raw JSON by default. Expand only missing evidence; preserve ambiguity, provenance, side, errors and truncation. Do not infer visibility, generics or execution order from erased descriptors or static excerpts. Use `--json` for machine consumers only (atlas: JSON Lines); use `--full` on framework/Yarn for exact descriptors and docs. Runtime copies must follow the same rules.
+
+From the skill root, use `python -X utf8 scripts/mc_explain.py --version <version> <target>` (default compact; Mojmap `Class#method`, `Class --focus fragment`, `--mode flow` for static facts, `--mode source` for verified ZIP source, `--source <zip>` after relocation, `--mode full` for legacy cards). Page overloads with `--limit` / `--offset`. For Yarn 1.21.1+build.3 use `--mapping yarn` or `--mapping intermediary` for declarations, `$` for nested classes, `--descriptor` for overloads. Never substitute Mojmap source as Yarn. For Fabric entity registration use `python -X utf8 scripts/mc_explain.py --version 1.21.1 --mapping yarn --loader fabric --mode flow 实体注册`. Other tasks: `python -X utf8 scripts/mc_framework.py route <task> -v <version> -l <loader>` then `show` unresolved symbols only.
+
+### 迁移查询
+
+For vanilla 1.21.1 Mojmap → 26.4 API questions, start with `python -X utf8 scripts/mc_migrate.py 'ResourceKey#location'` or pass a call such as `'tag.getInt("hp")' --owner CompoundTag`. Give the target spelling, source locations and contract changes. Preserve overload ambiguity and missing evidence. See [migration lookup](version-compatibility.md#api-lookup) for class review and limitations.
+
+### 社区与互操作
+
+Choose evidence by [the question being decided](agent-lookup-guide.md#从问题选择证据). For textures, geometry and motion, follow the [asset trace](community/index.md#asset-trace) to distinguish a search result from a bound resource and from a visible result. A community example guides design; it does not impose its palette, topology, dependency or budget.
+
+For feature design, addons, interoperability and asset style research, consult the [community source atlas](community/index.md) alongside the vanilla atlas, even when no mod is named. Start with `python -X utf8 scripts/mc_community.py route <behavior> -v <version>` or `card -m <id> -v <version>`. For a multi-step request, check each matched step separately. Use `members Owner` to inspect direct declarations and `explain Owner#method` for a compact summary. Trace conditions and calls with `flow Owner#method`, `calls Owner#method` and `callers method` in the same snapshot. For integrations, compare the importing project and host declarations with `links <host> -m <project>` and check `imports` independently. Inspect related models, texture slots, bone names and clips with `art <name> -m <project>` and `file`. These offline queries give syntax locations. Verify type, branch conditions and runtime dispatch in source. If the local archive is absent and network access is available, `source <path> --fetch` checks a single pinned text file against its digest. Use `-v head` for the pinned upstream default branch, not as evidence of an exact release. Keep community ports separate. Verify the matching loader, release, callers, and asset rights independently. Never use a conflicting or unverified snapshot as a dependency contract. Check trigger conditions, intermediate state, failure, cancellation and persistence before generalizing a result.
+
+For GeckoLib research, pair the [library guide](community/geckolib/index.md) with [actual community uses](community/gecko-usage.md). Trace each relevant consumer from its resolved dependency to its code, controller lifecycle and resource binding. A similar JSON shape alone does not establish GeckoLib use. Keep rendering observations separate from authoritative gameplay state.

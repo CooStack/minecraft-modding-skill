@@ -60,19 +60,69 @@ class HookTest(unittest.TestCase):
         text, _ = self.run_prompt('Minecraft 机械动画和跨面衔接')
         self.assertIn('工作行程', text)
         self.assertIn('主辅线', text)
+        text, trace = self.run_prompt('Minecraft 画一个背包图标，背包增加一行')
+        self.assertIn('一句话起稿', text)
+        self.assertIn('storage', trace['direct'])
 
     def test_short_asset_request_without_mod_build_files(self):
         with TemporaryDirectory() as empty:
             for host, prompt, target in (
                 ('codex', 'Minecraft 陶罐开裂后等待', '独立冻结'),
                 ('codex', 'Minecraft 模型动作关节活动范围怎么设', '支撑足'),
-                ('dsh', 'Blockbench MCP 让负重猛禽起飞', '翼尖轨迹'),
+                ('dsh', 'Blockbench MCP 让负重猛禽振翅起飞', '翼尖轨迹'),
                 ('dsh', 'Blockbench 不要扑翼只做滑翔', '固定翼滑翔'),
                 ('dsh', 'Minecraft 玩家眨眼效果', '微动作'),
                 ('codex', 'Minecraft 调整飞行动作', '实际发力面'),
             ):
                 text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty))
                 self.assertIn(target, text)
+
+    def test_visual_brief_includes_static_art_but_not_code_only(self):
+        with TemporaryDirectory() as empty:
+            for host in ('codex', 'dsh'):
+                for prompt in ('Minecraft 画一个可爱的静态点心物品图标', 'Minecraft 极简风格双色图标',
+                               'Minecraft 制作轻巧的折叠风车模型和启停动画'):
+                    text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty))
+                    self.assertIn('气质与力度', text, prompt)
+                    self.assertIn('尊重指定极简', text, prompt)
+                    self.assertNotIn('生物制作经验', text, prompt)
+                for prompt in ('Minecraft 注册动画控制器', 'Minecraft 不做模型，只改库存', '画一个静态图标'):
+                    self.assertNotIn('气质与力度', mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty)))
+
+    def test_one_sentence_theme_includes_its_visual_first_draft(self):
+        with TemporaryDirectory() as empty:
+            for host in ('codex', 'dsh'):
+                for prompt in ('Minecraft 想做一个会唱歌的风铃模组',
+                               'Minecraft 画个铜怀表',
+                               'Minecraft 做个轻巧的风筝背包图标，带银杏纹',
+                               'Minecraft 只做一张背包图标',
+                               'Minecraft 素面的路牌图标',
+                               'Minecraft 设计一枚厚重的铸铜怀表物品图标'):
+                    trace = {}
+                    text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty), trace)
+                    self.assertIn('一句话起稿', text, prompt)
+                    self.assertIn('素面不加花', text, prompt)
+                    self.assertFalse({'storage', 'item'} & trace['direct'].keys(), prompt)
+                for prompt in ('Minecraft 注册配方序列器', 'Minecraft 调整物品库存但不改图标',
+                               'Minecraft 注册物品图标加载器', 'Minecraft 图标路径怎么配置', 'Minecraft 画一个流程图',
+                               'Minecraft 做一个提高性能的模组', 'Minecraft 物品图标不显示', '画一个静态图标'):
+                    self.assertNotIn('一句话起稿', mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty)), prompt)
+                text = mc_hook.inject(dict(prompt='Minecraft 物品图标只换色，保留轮廓', host=host, cwd=empty))
+                self.assertIn('指定区域外不动', text)
+                self.assertNotIn('一句话起稿', text)
+                with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):
+                    text = mc_hook.inject(dict(prompt='画一把折纸伞，带鹤纹', host=host, cwd=empty))
+                    self.assertIn('一句话起稿', text)
+
+    def test_motion_does_not_imply_an_unstated_structure(self):
+        for request, specific, absent in (
+            ('机械臂惯性', '传动比', '起跳'),
+            ('闸门急停', '相对速度', '肩胯'),
+            ('固定翼滑翔机起飞', '固定翼滑翔', '翼尖轨迹'),
+        ):
+            text, _ = self.run_prompt('Blockbench ' + request)
+            self.assertIn(specific, text)
+            self.assertNotIn(absent, text)
 
     def test_surface_review_uses_asset_context_on_both_hosts(self):
         with TemporaryDirectory() as folder:
@@ -110,6 +160,8 @@ class HookTest(unittest.TestCase):
         for prompt, absent in (
             ('Minecraft 修复盾牌破裂时战利品', '独立冻结'),
             ('Minecraft 角色游泳时降低耐力', '实际发力面'),
+            ('Minecraft 攀爬消耗耐力', '抓点可达性'),
+            ('Minecraft 新增齿轮合成配方', '连杆长度'),
             ('Minecraft 添加翅膀物品，让玩家起飞', '翼尖轨迹'),
             ('Minecraft 显示玩家成年等级', '归一化尺度'),
             ('Minecraft 破裂音效', '独立冻结'),

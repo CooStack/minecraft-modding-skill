@@ -1,0 +1,1 @@
+creaking_spawn_egg nautilus_spawn_egg ghast_spawn_egg repeater comparator hopper lantern campfire candle iron_door warped_door birch_sign bamboo_hanging_sign brewing_stand armor_stand bell

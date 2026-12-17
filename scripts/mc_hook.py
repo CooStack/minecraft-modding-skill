@@ -32,16 +32,22 @@ DOMAINS = {
     'animation': '动画 控制器 关键帧 geckolib animation animations animationcontroller keyframe 插值 动作衔接 待机 播放 最后一帧',
     'proportions': '灰模 体型 承力结构 负空间 成年体 成年 幼体 幼年 年龄比例 发育比例 幻想生物 躯干比例 juvenile',
     'locomotion': '重心转移 重量感 支撑足 步态 地面接触 脚滑 滑步 关节活动范围 生物力学 奔跑 行走 步行 跑步 爬行 倒退 移动平台 gait footfall',
-    'wing': '扑翼 振翅 翼展 翼尖 扇翅 翅膀 下扑 飞行动画 起飞 flapping takeoff',
+    'limbs': '四肢 肢体姿态 生物姿态 肩胯 攀爬 屈伸 落脚',
+    'object_motion': '物体运动 自由落体 抛物线 脱手 抛掷 碰撞反弹 滑动摩擦 摆锤',
+    'transmission': '机械结构 机械传动 连杆 传动比 齿轮 曲柄 啮合 机械臂',
+    'motion': '运动轨迹 惯性 支撑转换 速度变化 加速 减速 急停 换向 转向 离地 着陆 起飞 落地',
+    'response': '恢复力 弹性 振荡 阻尼 弹簧 回弹 回摆 抖动 震颤 振动 次级运动',
+    'wing': '扑翼 上扑 收翼 翼腕 振翅 翼展 翼尖 扇翅 翅膀 下扑 flapping',
     'propulsion': '介质推进 尾鳍 尾推进 划水 游泳 水下推进 飞行动作 滑翔 滑翔机 悬停 倒飞 固定翼 propulsion glider hovering',
     'breakage': '开裂 破裂 断口 保持帧 壳片 破壳 孵化 孵育 破板 破损 碎片 松脱 hold_on_last_frame hatch fracture',
     'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 blink',
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
-    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞',
-    'surface': '显露面 遮挡面 隐藏面 接合面 露出 显露 漏画 内侧 内壁 内腔 端面 背面 底面 断纹 色带 看不见 看不到 遮住 遮挡',
+    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour',
+    'surface': '显露面 遮挡面 隐藏面 接合面 露出 显露 漏画 内侧 内壁 内腔 端面 背面 底面 断纹 色带 看不见 看不到 遮住 遮挡 反面 底部 脚底 足底 掌心 腹部 腹侧 仰视',
     'pattern': '交叉图案 跨面衔接 图案交点 交叉纹 跨缝 镜像接缝 条纹断裂',
-    'asset_review': '七项独立验收 模型验收 模型交付 视觉验收 观察距离',
+    'asset_review': '七项独立验收 模型验收 模型交付 视觉验收 观察距离 视觉目标 视觉焦点 过度简化',
+    'one_sentence_art': '首稿构图',
     'render': '渲染 渲染层 绘制 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试',
     'shader': '着色器 光影 shader shaders iris glsl fsh vsh 后处理 framebuffer opengl',
     'particle': '粒子 特效 particle particles 尾迹 particleprovider',
@@ -86,8 +92,11 @@ RELATED = {'machine': 'block save', 'storage': 'save', 'gui': 'sync side', 'sync
 CONDITIONS = [('machine storage', 'gui interaction sync side'), ('machine tick', 'sync'),
               ('machine energy', 'save'), ('side gui', 'sync'), ('side sync', 'interaction'),
               ('chunk storage', 'save'), ('item model', 'resource'), ('entity interaction', 'ai')]
-BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface')}
-ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material'}
+BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface', 'one_sentence_art')}
+FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
+LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
+ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
+                    'motion', 'response', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material'}
 EXCLUDE = re.compile(r'(?:不(?:要|用|需要|涉及|修改|改动?|做|使用|碰|动|考虑|包含)|无需|排除|忽略|without\b|do not (?:change|touch)|no\b)(?:(?!只做|只要|仅做|仅需)[^，。；,;\n]){0,40}', re.I)
 MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
@@ -108,13 +117,28 @@ def matches(text, dictionary):
 def asset_briefs(positive):
     """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
     result = {}
+    flat = FLAT_ART.search(positive)
+    art = flat or re.search(r'造型|贴图|纹理|建模|模型|动画|\b(?:model|texture|animation)s?\b', positive, re.I)
+    draw = re.search(r'绘制|(?<!动)画一|(?<!动)画个|重画|\bdraw\b', positive, re.I)
+    create = draw or re.search(r'制作|创作|设计|做一|做个|\b(?:design|create)\b', positive, re.I)
+    if art and (create or re.search(r'气质|气势|风格', positive)):
+        result['asset_review'] = ['视觉目标']
+    if not LOCAL_EDIT.search(positive) and not re.search(r'报错|缺图|不显示|看不见|加载失败|只写|仅写', positive):
+        technical = re.search(r'注册|路径|配置|加载器|接口|渲染器|代码|\b(?:register|path|loader|renderer)\b', positive, re.I)
+        brief = flat if draw or not technical else None
+        if not brief and create and not technical and not re.search(r'建模|模型|骨骼|动画|流程图|架构图|示意图|\bmodels?\b', positive, re.I):
+            brief = re.search(r'贴图|纹理|\btextures?\b', positive, re.I) or draw
+        if not brief and not re.search(r'代码|注册|接口|控制器|修复|优化|性能|兼容|移植|服务端|插件|配方', positive):
+            brief = re.search(r'(?:做|制作|创作|开发|设计)(?:一个|个)?[^，。；,;\n]{1,24}模组', positive)
+        if brief:
+            result['one_sentence_art'] = [brief[0]]
     texture = re.search(r'显露面|漏画|断纹|贴图|纹理|材质|花纹|像素|色带|uv|textures?', positive, re.I)
-    if texture and not re.search(r'平面图标|二维图标|图标贴图', positive):
+    if texture and not flat:
         result.update(matches(positive, {'surface': DOMAINS['surface']}))
         motion = re.search(r'动作|动画|开合|伸缩|翻转|animations?', positive, re.I)
         if motion and re.search(r'建模|模型|骨骼|blockbench|bbmodel|\bmodel\b', positive, re.I):
             result.setdefault('surface', [texture[0], motion[0]])
-    if re.search(r'静态|雕像|图标|只画|只改贴图|插件管理|插件安装|工具注册|工具列表|加载失败|模型切换|\b(?:dsh|hook)\b', positive, re.I):
+    if flat or re.search(r'静态|雕像|只画|只改贴图|插件管理|插件安装|工具注册|工具列表|加载失败|模型切换|\b(?:dsh|hook)\b', positive, re.I):
         return result
     subject = re.search(r'生物(?!群系)|动物|怪物|坐骑|宠物|成[年体]|幼[年体崽]|一[只头匹]|\b(?:creature|mob|animal|juvenile)\b', positive, re.I)
     production = re.search(r'建模|模型|生物制作|(?:整套|成套|全套|基础)动[作画]|\bmodel(?:ing)?\b', positive, re.I)
@@ -135,7 +159,14 @@ def analyze(prompt):
     direct = matches(text, DOMAINS)
     for domain in BRIEF_DOMAINS.values():
         direct.pop(domain, None)
-    direct.update(asset_briefs(positive))
+    briefs = asset_briefs(positive)
+    direct.update(briefs)
+    if FLAT_ART.search(positive) and ('one_sentence_art' in briefs or 'material' in direct):
+        # 图标的题材名不代表还要做物品逻辑或库存。保留其他分句中的独立需求。
+        other_clauses = ' '.join(s for s in re.split(r'[，。；,;\n]', positive) if not FLAT_ART.search(s))
+        for domain, nouns in (('item', {'物品', '道具', 'item'}), ('storage', {'背包', '箱子'})):
+            if domain in direct and set(direct[domain]) <= nouns and not any(t in other_clauses for t in direct[domain]):
+                direct.pop(domain)
     negative = matches(normalize(excluded) + ' ' + excluded.casefold(), DOMAINS).keys() - direct.keys()
     intents = list(matches(text, INTENTS))
     if re.search('(?:exception|error)\\b', text) and 'diagnose' not in intents:
@@ -151,7 +182,7 @@ def analyze(prompt):
     # 区分可视动作与以动作命名的音效、数值或触发条件。
     if direct.get('effect') == ['效果'] and direct.keys() & ASSET_MECHANISMS:
         direct.pop('effect')
-    visual = direct.keys() & {'model', 'animation', 'render', 'resource', 'creature_art'}
+    visual = direct.keys() & {'model', 'animation', 'render', 'resource', 'creature_art', 'one_sentence_art'}
     other = direct.keys() & {'item', 'gui', 'loot', 'recipe', 'effect', 'sync', 'ai', 'sound'}
     if not visual and (other or re.search(r'等级|耐力|体力|移速|掉血|stamina|孵化时间|孵化概率|孵化条件', text)):
         for domain in direct.keys() & ASSET_MECHANISMS:
@@ -172,7 +203,7 @@ def analyze(prompt):
     loaders = LOADERS.findall(positive.casefold())
     targets = dict(versions=versions[-1:], loaders=loaders[-1:])
     explicit_mod_scope = bool(re.search(r'模组|minecraft\s*(?:mod|模组)|\bmod\b|mc模组|minecraft mod|loader|api|\.gradle|\.java\b|\.kt\b|服务器', text))
-    evidence = bool((MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or direct.keys() & ASSET_MECHANISMS)) or
+    evidence = bool((MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or briefs or direct.keys() & ASSET_MECHANISMS)) or
                     (loaders and direct and 'microsoft fabric' not in text) or
                     ('block' in direct and '方块' in text and len(direct) > 1) or
                     ('machine' in direct and direct.keys() & {'storage', 'tick', 'gui', 'energy'}) or

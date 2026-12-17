@@ -83,7 +83,8 @@ const ctx = {{
     host(value) {{ assert.equal(value, session); return remote ? {{ id: 'ssh', cwd: directory }} : undefined }},
   }},
 }}
-apply(ctx)
+let pixel = '自动'
+apply(ctx, {{ pixelStyle: {{ get: () => pixel }} }})
 const msg = text => ({{ id: `u-${{text}}`, source: {{ kind: 'user' }}, role: 'user', content: [{{ type: 'text', text }}] }})
 const run = async (message, decision = {{ kind: 'enter', messages: [message], startsRequestSeries: true }}, signal = new AbortController().signal) =>
   listener({{ agent, messages: [message], signal }}, async () => decision)
@@ -101,6 +102,12 @@ assert.equal(await run(first, out), out)
 assert.equal(first.content.length, 1)
 assert.match(out.messages[2].content[0].text, /Minecraft Modding Knowledge/)
 assert.match(out.messages[2].content[0].text, /references\\//)
+assert.doesNotMatch(out.messages[2].content[0].text, /DSH 风格偏好/)
+pixel = '偏写实'
+for (const task of ['Minecraft 绘制物品图标贴图', 'Minecraft 绘制可平铺方块贴图']) {{
+  assert.match((await run(msg(task))).messages[1].content[0].text, /像素画画风=偏写实/)
+}}
+pixel = '自动'
 const nextPrompt = msg('Minecraft GeckoLib 给实体添加一个动画')
 const next = await run(nextPrompt)
 assert.equal(next.messages[0], nextPrompt)

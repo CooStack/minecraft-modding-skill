@@ -1,13 +1,16 @@
 {
   "name": "minecraft-modding-guide",
-  "version": "4.1.0",
+  "version": "4.14.35",
   "description": "Minecraft Java 模组开发、社区案例检索与代码规范向导",
   "license": "AGPL-3.0-only",
   "type": "module",
   "private": true,
   "keywords": ["dsh-plugin", "codex-plugin", "agent-skills", "minecraft", "modding", "fabric", "neoforge", "blockbench"],
   "engines": { "dsh": "^0.3.0-rc.2" },
-  "exports": { ".": "./index.js", "./locale/*.json": "./locale/*.json", "./icon": "./skills/minecraft-modding-guide/scripts/dsh/icon.svg" },
-  "files": ["index.js", "cordis.patch.yml", "locale/*.json", "skills", ".codex-plugin/plugin.json"],
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+  "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./skills/minecraft-modding-guide/scripts/dsh/icon.svg" },
+  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "skills", ".codex-plugin/plugin.json"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-slots", "@deepseek-ai/dsh-client-connection", "@deepseek-ai/dsh-client-ui-settings"] }
+  }
 }

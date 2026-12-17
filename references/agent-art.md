@@ -1,0 +1,40 @@
+# 视觉制作与验收
+
+## 创作与评审
+
+- 创作、修改、委派或评审模型、像素图、贴图和动画，即使没有自动提示也先按[视觉目标与取舍](blockbench-modeling.md#视觉目标与取舍)分别确定身份与结构可信度、Minecraft 画风和各状态的气质强度。方块化不默认极简。仅能辨认、气势不足或夸张到变了身份都必须返工。建模与绘画按[建模提示词](blockbench-modeling.md#建模提示词)取证、试形；按实际部位、阶段和动作选用[生物制作经验](blockbench-modeling.md#生物制作经验)。委派使用[分工模板](blockbench-modeling.md#分工模板)，整合后按同一目标复验。
+
+把气质落实到可见关系，再用参考和小样验证。表现与功能质量相当再比较成本。
+
+## 像素与贴图
+
+- Minecraft 像素画、物品图标、方块平铺、生物与模型贴图按内置[像素绘制与原版校准](pixel-art.md)制作，无需外部绘画技能。原创或重设计即使只给物品名、检索未命中，也必须先按[一句话起稿](pixel-art.md#一句话起稿)安排身份、体量和主题焦点，自行完成并在目标尺寸复查。局部修改锁定范围，核对同材质各段和已认可特征。平面图直接按目标网格绘制；立体贴图先读回真实展开。
+
+- 背包物品起稿先按[剪影与同版校准](pixel-art.md#先把主题画进剪影)确认物品状态、投影和占格，再据材质决定边缘和内部色块。批量绘制时并排检查近邻误读与系列一致性。
+
+原版协调且要表现真实材质的模型贴图，按[风格化写实像素纹理](blockbench-modeling.md#原版兼容的风格化写实像素纹理)优先校准 16X 面密度，按实际 UV 岛取舍细节，贴回模型做远近与多面验收。
+
+## 装备与伤害
+
+- 手持装备按[手持动作与切换](encounter-review.md#手持动作与切换)分视角检查握持、机构、声音和切槽。原版玩家第三人称每臂保持单段，只绕肩旋转，禁止新增肘关节或拉伸手臂。射击与多段伤害另按[逐次击发与伤害](encounter-review.md#逐次击发与伤害)分开验证可见轨迹、视线和实际结算。只做资源时列明缺少的运行证据。
+
+## 模型与动作
+
+造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点，二者不可相互替代。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
+
+For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset.
+
+- 动画按实际驱动和约束[选择运动](animation-authoring.md#按部位和受力阶段选择运动)，灰模与最终导出都要检查[运动连续性与支撑变化](animation-authoring.md#惯性与承重检查)。检索命中不能证明某种结构或动力存在。
+- 贴图按最终装配在各视角、状态与动作中**可能看见的面**制作，不能只画默认姿态的外表。展开前找出遮挡会变化的区域，按真实 UV 试画，交付前用最新导出逐项做[显露面验收](blockbench-modeling.md#显露面验收)。有动作时结合[完整时域回看](animation-authoring.md#动作清单与完整时域关卡)检查每段、交接和末键后保持区。只修贴图时保留已认可的动作。
+
+立体模型按结构、比例和用途选择检查，不依赖用户逐项点名。有活动部件先试行程和交接，按版本区分已认可与已否定的片段。展开后将主面与易漏面贴回试画，样段通过再扩展。
+
+## 导出验收
+
+Apply [all seven checks](blockbench-modeling.md#completion-checks) to final model exports. Preserve authored curves. Unsupported interpolation blocks sign-off until equivalent target-backend verification.
+
+- For every model, including Java blocks/items, Blockbench projects and GeckoLib assets, prevent Z-fighting. Unresolved overlaps, flicker or incomplete coverage MUST block delivery. For authorized repairs, run offline `model_audit.py --fix` to a new copy first even without MCP. Only resolve remaining issues manually. Re-export and [scan the final assets](model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](encounter-review.md). Report unavailable evidence, not a pass.
+
+- For Blockbench assets, verify the actual UV layout, texture correspondence, and correct block/weapon display preset under [blockbench-modeling.md](blockbench-modeling.md), including GUI/first-person settings and the scope of any explicit overrides. A correct-looking 3D preview alone does not prove that UV-first authoring was followed. Inspect saved model/UV/texture/display data and available authoring evidence; client launching or interactive testing still requires the explicit [delegation](../SKILL.md#verification-scope), and unavailable visual checks must be reported as unverified.
+
+- For paired asset evaluations, follow the [controlled comparison](blockbench-modeling.md#controlled-comparison) before generation and after export. Keep reference fidelity, creative preference and delivery readiness separate. A mixed-variable comparison cannot establish the effect of the Skill.

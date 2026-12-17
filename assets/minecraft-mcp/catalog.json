@@ -1,0 +1,10 @@
+{
+  "artifacts": [
+    {
+      "gameVersion": "1.21.1",
+      "loader": "fabric",
+      "file": "minecraftmcpmod-fabric-1.21.1-1.0-SNAPSHOT.jar",
+      "sha256": "6fd372111ed791c4df6138b9941d7a6ae3a0965a2d5be32b81c45903f3cf5979"
+    }
+  ]
+}

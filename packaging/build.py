@@ -34,8 +34,8 @@ def build(output):
     if name != 'minecraft-modding-guide':
         raise ValueError('非预期的插件 ID')
     skill = (ROOT / 'SKILL.md').read_text(encoding='utf8')
-    version = re.search(r'^Skill version: `([0-9]+\.[0-9]+)`\.', skill, re.M)[1]
-    if f'\nname: {name}\n' not in skill or package['version'] != version + '.0':
+    version = re.search(r'^Skill version: `(\d+\.\d+\.\d+)`\.', skill, re.M)[1]
+    if f'\nname: {name}\n' not in skill or package['version'] != version:
         raise ValueError('Skill 与插件版本或名称不一致')
     if package.keys() & {'scripts', 'dependencies', 'optionalDependencies', 'devDependencies', 'peerDependencies', 'bin'}:
         raise ValueError('插件不允许安装脚本、依赖或命令入口')
@@ -49,6 +49,7 @@ def build(output):
     plugin = f'plugins/{name}'
     runtime = f'{plugin}/skills/{name}'
     files = {f'{runtime}/{path}': ROOT / path for path in runtime_files()}
+    files[f'{plugin}/client.js'] = ROOT / 'scripts/dsh/client.js'
     files.update({f'{plugin}/{path}': GUIDE / path for path in
                   ('package.json', 'index.js', 'cordis.patch.yml', 'locale/en.json', 'locale/zh.json')})
     files[f'{plugin}/LICENSE'] = ROOT / 'LICENSE'
@@ -56,6 +57,8 @@ def build(output):
         if source.resolve(strict=True) != source:
             raise ValueError(f'拒绝链接 {target}')
         data = source.read_bytes()
+        if target == f'{plugin}/client.js':
+            data = data.replace(b'@local/minecraft-modding-context', name.encode())
         if source.suffix != '.sqlite':
             if data.startswith(b'\xef\xbb\xbf'):
                 raise ValueError(f'不允许 BOM {target}')

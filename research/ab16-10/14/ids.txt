@@ -1,0 +1,1 @@
+echo_shard netherite_upgrade_smithing_template purple_dye resin_clump resin_brick nether_star rabbit cooked_rabbit diamond_axe stone_hoe golden_pickaxe charcoal copper_nugget iron_ingot pumpkin_pie flower_pot

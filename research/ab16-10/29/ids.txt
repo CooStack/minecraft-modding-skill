@@ -1,0 +1,1 @@
+wolf_spawn_egg enderman_spawn_egg copper_pickaxe iron_hoe diamond_horse_armor spruce_sign oak_door tube_coral dead_horn_coral acacia_sapling red_harness purple_cushion green_stained_glass_pane snowy_village_map oxidized_copper_bars soul_torch

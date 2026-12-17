@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第五轮 · Minecraft 物品评分</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1280px;padding:18px;background:#101620;color:#f5f8fc;font:16px/1.5 system-ui,'Microsoft YaHei',sans-serif}h1{font-size:24px;margin:8px 0}p,small,label{color:#bfccdb}header{position:sticky;top:0;background:#101620f8;display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 0;z-index:2}button,input,select,textarea{font:inherit;color:inherit;border-radius:6px;background:#151f2e;border:1px solid #54627a;padding:7px;min-width:0}button{background:#99e5ce;color:#14382f;font-weight:bold;cursor:pointer}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:14px}article{border-radius:12px;background:#283240;padding:14px;text-align:center}h2{font-size:19px;color:#99e5ce;margin:0}h3{margin:4px 0 8px;font-size:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair>div{min-width:0}img.big{display:block;image-rendering:pixelated;width:128px;max-width:100%;margin:8px auto}img.mini{margin-left:6px;vertical-align:middle}label{display:grid;align-items:center;text-align:left;grid-template-columns:1fr 50%;font-size:14px;margin-top:6px}input[type=text]{margin:8px 0;width:100%;font-size:14px}input:invalid{border-color:#ff9586}textarea{width:100%;height:150px}#msg{color:#facb89}dialog{border:1px solid #536476;background:#253044;color:#fff;width:min(560px,94%);border-radius:10px}dialog::backdrop{background:#101620cc}
+</style>
+<h1>第五轮 · Minecraft 物品评分</h1>
+<p>每项 1–5 分，可填小数。放大图旁附原尺寸图。可按分类分批评分，离开前复制结果。</p>
+<header><select id="category" aria-label="分类"><option value="">全部分类</option></select><span id="count"></span><button id="copy">复制已评分项</button><small id="msg" aria-live="polite"></small></header>
+<main></main><dialog><p>请手动复制下方内容。</p><textarea readonly></textarea><button onclick="this.parentElement.close()">关闭</button></dialog>
+<script>
+const cards=/*CARDS*/[];
+const find=s=>document.querySelector(s),category=find('#category'),msg=find('#msg');
+const key='mc-art-49-v1';let saved={};
+try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const entries=[];
+for(const group of new Set(cards.map(c=>c[0]))){
+ category.add(new Option(group,group));
+ const area=document.createElement('div');area.dataset.group=group;
+ area.innerHTML=`<h3>${group}</h3><section></section>`;find('main').append(area);
+ cards.forEach(([g,title,feature,labels,images],index)=>{
+  if(g!==group)return;
+  const article=document.createElement('article');article.innerHTML=`<h2>${title}</h2><small>对照项 / ${feature}</small><div class="pair"></div>`;
+  labels.forEach((label,i)=>{
+   const tag=String(index+1).padStart(2,'0')+'AB'[i],src='data:image/png;base64,'+images[i];
+   const side=document.createElement('div');
+   side.innerHTML=`<img class="big" src="${src}" alt="${title} ${tag}"><b>${tag} ${label}</b><img class="mini" src="${src}" alt=""><label>MC 画风<input type="number" step="any" min="1" max="5" inputmode="decimal"></label><label>美观度<input type="number" step="any" min="1" max="5" inputmode="decimal"></label><input type="text" placeholder="选填评语" aria-label="${tag}评语">`;
+   const inputs=[...side.querySelectorAll('input')];inputs.forEach((box,j)=>box.value=saved[tag]?.[j]??'');
+   article.querySelector('.pair').append(side);entries.push({tag,inputs});
+  });area.querySelector('section').append(article);
+ });
+}
+function results(){return entries.filter(({inputs:[a,b]})=>[a,b].every(x=>x.value!==''&&x.validity.valid)).map(({tag,inputs})=>[tag,...inputs.map(x=>x.value.trim())].join(' ').trim())}
+function count(){find('#count').textContent=`已完成 ${results().length} / ${entries.length}`}
+count();category.onchange=()=>{for(const area of document.querySelectorAll('[data-group]'))area.hidden=!!category.value&&category.value!==area.dataset.group;window.scrollTo(0,0)};
+find('main').oninput=()=>{count();try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(entries.map(({tag,inputs})=>[tag,inputs.map(x=>x.value)]))));msg.textContent='已在本机暂存'}catch{msg.textContent='浏览器未允许暂存，请及时复制'}};
+find('#copy').onclick=async()=>{
+ const rows=results();if(!rows.length){msg.textContent='请至少填完一张图的两个分数';return}
+ const output=rows.join('\n');try{await navigator.clipboard.writeText(output);msg.textContent=`已复制 ${rows.length} 项`}
+ catch{find('textarea').value=output;find('dialog').showModal();find('textarea').select()}
+};
+</script></html>

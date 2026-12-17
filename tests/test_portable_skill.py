@@ -64,7 +64,7 @@ def test_shareable_text():
     local = re.compile(r'(?<![\w])(?:[A-Za-z]:[\\/]|file:///|/(?:home|Users|mnt|opt|tmp|root)/)', re.I)
     files = [root / name for name in ('SKILL.md', 'README.md', 'AGENTS.md')]
     for folder in ['agents', 'scripts', 'assets', 'references', 'research/one-line-demo/src', 'research/one-line-demo/art']:
-        files.extend(p for p in (root / folder).rglob('*') if p.is_file() and p.suffix not in ('.sqlite', '.pyc', '.ogg', '.png'))
+        files.extend(p for p in (root / folder).rglob('*') if p.is_file() and p.suffix not in ('.sqlite', '.pyc', '.ogg', '.png', '.jar'))
     for path in files:
         assert not local.search(path.read_text(encoding='utf8')), path.relative_to(root)
 
@@ -76,7 +76,7 @@ def test_skill_metadata():
     assert match, '缺少 Skill 版本'
     version = match.group(1)
     package = json.loads((root/'packaging/guide/package.json').read_bytes())
-    assert package['version'] == version + '.0'
+    assert package['version'] == version
     assert f"name: {package['name']}\n" in skill and '$' + package['name'] in activation
     assert skill.count(f'我已知道这是一个MC项目 ({version})') == 1
     assert activation.count(f'我已知道这是一个MC项目 ({version})') == 1
@@ -84,10 +84,43 @@ def test_skill_metadata():
         assert not path.read_bytes().startswith(b'\xef\xbb\xbf'), path.relative_to(root)
 
 
+def test_skill_entry_routes():
+    entry = root / 'SKILL.md'
+    text = entry.read_text(encoding='utf8')
+    assert len(text.encode('utf8')) <= 10 * 1024
+    exclusions, routes = text.split('## Outcome-driven task routing')
+    assert '纯建模到此停止' in exclusions and 'pixel-art-no-reference.md' in exclusions
+    assert '混合任务分阶段取全部适用项' in routes
+    assert '## Verification Scope' in routes and '### Mandatory creative inventory inclusion' in routes
+    assert {p.name for p in (root / 'references').glob('agent-*.md')} <= set(re.findall(r'references/(agent-[\w-]+\.md)', routes))
+    for trigger, targets in [
+        ('API、Yarn', ['agent-lookup-guide.md#精确查询']),
+        ('Java/Kotlin', ['agent-declarations-docs.md', 'agent-kotlin-rules.md']),
+        ('每个新增物品', ['#mandatory-creative-inventory-inclusion']),
+        ('建模、UV', ['agent-art.md#模型与动作']),
+        ('GUI 离线查询', ['#coostackminecraft-mcp', 'agent-client.md#实操']),
+        ('未明确委托客户端测试', ['agent-client.md#启动测试端', 'readyToRun=true']),
+    ]:
+        row = next(line for line in routes.splitlines() if trigger in line)
+        assert all(target in row for target in targets), row
+
+
+def test_skill_route_links():
+    for source in [root / 'SKILL.md', *(root / 'references').glob('agent-*.md')]:
+        text = source.read_text(encoding='utf8')
+        for link in re.findall(r'\]\(((?!https?://)(?:[^()\s#]+\.md(?:#[^()\s]+)?|#[^()\s]+))\)', text):
+            path, _, anchor = link.partition('#')
+            target = (source.parent / path).resolve() if path else source
+            assert target.is_relative_to(root) and target.is_file(), (source, link)
+            if anchor:
+                titles = re.findall(r'^#+ (.+)$', target.read_text(encoding='utf8'), re.M)
+                assert anchor in {re.sub(r'[^\w -]', '', title.lower()).replace(' ', '-') for title in titles}, (source, link)
+
+
 @pytest.mark.parametrize('suffix', ['.zip', '.zip.sha256'])
 def test_build_preserves_existing_release_files(tmp_path, suffix):
     package = json.loads((root/'packaging/guide/package.json').read_bytes())
-    version = package['version'].removesuffix('.0')
+    version = package['version']
     existing = tmp_path / f'Minecraft-Modding-Guide-{version}{suffix}'
     existing.write_bytes(b'previous release')
     result = subprocess.run([sys.executable, '-B', '-X', 'utf8', root/'packaging/build.py', '--out', tmp_path],
@@ -104,6 +137,7 @@ def test_dsh_skill_registration_without_hook(tmp_path):
     skill = plugin/'skills/minecraft-modding-guide'
     skill.mkdir(parents=True)
     shutil.copyfile(root/'SKILL.md', skill/'SKILL.md')
+    shutil.copytree(root/'scripts/dsh', skill/'scripts/dsh')
     subprocess.run(['node', '--input-type=module', '-e', '''
         import assert from 'node:assert/strict'
         import { readFileSync } from 'node:fs'
@@ -111,13 +145,22 @@ def test_dsh_skill_registration_without_hook(tmp_path):
         import { apply, inject } from './index.js'
         assert.deepEqual(inject, ['skills'])
         const rows = []
-        apply({skills: {register: value => rows.push(value)}})
+        let update, pixel = '偏写实'
+        apply({on: (name, fn) => { update = fn }, skills: {register: value => {
+            rows.push(value)
+            return () => rows.pop()
+        }}}, {pixelStyle: {get: () => pixel}})
         assert.equal(rows.length, 1)
         const [row] = rows
         assert.equal(row.resourceBase.path, resolve('skills', row.name))
         assert.equal(row.path, resolve(row.resourceBase.path, 'SKILL.md'))
         assert.ok(readFileSync(row.path, 'utf8').includes(row.description))
         assert.ok(row.content.startsWith('# Minecraft-Modding-Guide'))
+        assert.ok(row.content.includes('像素画画风=偏写实'))
+        pixel = '自动'
+        update()
+        assert.equal(rows.length, 1)
+        assert.ok(!rows[0].content.includes('像素画画风=偏写实'))
     '''], check=True, cwd=plugin)
 
 

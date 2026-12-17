@@ -1,0 +1,1 @@
+quartz flint raw_iron raw_gold raw_copper blaze_rod echo_shard prismarine_shard prismarine_crystals glowstone_dust redstone lapis_lazuli gold_nugget iron_nugget netherite_scrap netherite_ingot

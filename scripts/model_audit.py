@@ -353,20 +353,43 @@ def schedule(rig, animation, fps, hits):
     return tracks, samples, sorted(render), sorted(rounded(keys))
 
 
-def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=()):
+def probe_positions(pose, probes):
+    centers, axes = pose
+    with np.errstate(over='ignore', invalid='ignore'):
+        return np.array([centers[index] + axes[index] @ offset for index, offset in probes])
+
+
+def point_motion(path, seam, dt):
+    def number(value):
+        return round(float(value), 6) if math.isfinite(value) else None
+
+    with np.errstate(over='ignore', invalid='ignore'):
+        result = dict(positions=[list(map(number, row)) for row in path],
+                      span=list(map(number, np.ptp(path, axis=0))),
+                      distance=number(sum(math.dist(a, b) for a, b in zip(path, path[1:]))))
+        if dt:
+            start, after, before, end = seam
+            incoming, outgoing = (end-before)/dt, (after-start)/dt
+            result['seam'] = dict(dt=dt, gap=number(math.dist(start, end)),
+                                  velocity_in=list(map(number, incoming)), velocity_out=list(map(number, outgoing)),
+                                  velocity_delta=number(math.dist(incoming, outgoing)))
+    return result
+
+
+def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relative_to=None):
     tracks, times, frames, keys = schedule(rig, animation, fps, hits)
     events, active, surfaces = [], {}, {}
-    positions = [[] for _ in points]
-    for t in times:
+    probes = [*points, relative_to] if relative_to else points
+    paths = np.empty((len(probes), len(times), 3))
+    for sample, t in enumerate(times):
         current = {}
         pose = rig.pose(tracks,t)
-        centers, axes = pose
-        for (index, offset), path in zip(points, positions):
-            with np.errstate(over='ignore', invalid='ignore'):
-                point = centers[index] + axes[index] @ offset
-            if not np.isfinite(point).all():
+        if probes:
+            paths[:, sample] = probe_positions(pose, probes)
+            valid = np.isfinite(paths[:, sample]).all(axis=1)
+            if not valid.all():
+                index, _ = probes[valid.argmin()]
                 raise ValueError(f'测点 {rig.names[index]} 变换后超出数值范围')
-            path.append([round(value, 6) for value in point.tolist()])
         for face in rig.faces(near, pose):
             if face['kind'] in SURFACE_RISKS:
                 key = (*face['pair'],*face['faces'],face['kind'])
@@ -399,8 +422,24 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=()):
                   hold_on_last_frame=loop=='hold_on_last_frame',
                   samples=times, frames=frames, keys=keys, hits=hits, curves=curves, risks=events, faces=list(surfaces.values()))
     if points:
-        result['points'] = [dict(part=rig.names[index], offset=offset.tolist(), positions=path)
-                            for (index, offset), path in zip(points, positions)]
+        end = result['animation_length']
+        dt = min(1/fps, end/2) if result['loop'] else 0
+        # 自适应采样和 --hit 会改变首尾采样间隔；测速单独取等距姿态，不能改变几何审计帧。
+        edges = (0, dt, end-dt, end) if dt else ()
+        seams = np.empty((len(probes), len(edges), 3))
+        for sample, t in enumerate(edges):
+            seams[:, sample] = probe_positions(rig.pose(tracks, t), probes)
+        if relative_to:
+            index, offset = relative_to
+            result['relative_to'] = dict(part=rig.names[index], offset=offset.tolist())
+        result['points'] = []
+        for n, (index, offset) in enumerate(points):
+            path, seam = paths[n], seams[n]
+            point = dict(part=rig.names[index], offset=offset.tolist(), **point_motion(path, seam, dt))
+            if relative_to:
+                with np.errstate(over='ignore', invalid='ignore'):
+                    point['relative'] = point_motion(path-paths[-1], seam-seams[-1], dt)
+            result['points'].append(point)
     return result
 
 
@@ -447,17 +486,19 @@ def inspect_model(args, data):
         clips = json.loads(args.animations.read_bytes())['animations']
         if not isinstance(clips,dict) or not clips or args.clip and args.clip not in clips:
             raise ValueError('动画为空或找不到片段')
-        points = []
-        for part, *xyz in args.point or ():
+        def probe(part, *xyz):
             if part not in rig.parts:
                 raise ValueError(f'未知测点方盒 {part}')
-            points.append((rig.names.index(part), vector([float(value) for value in xyz])))
+            return rig.names.index(part), vector([float(value) for value in xyz])
+
+        points = [probe(*entry) for entry in args.point or ()]
+        relative_to = probe(*args.relative_to) if getattr(args, 'relative_to', None) else None
         rest = rig.intersections(rig.rest)
         for name, animation in clips.items():
             if args.clip and args.clip != name:
                 continue
             try:
-                report['clips'][name] = scan_clip(rig, animation, args.fps, args.hit, rest, args.near, points)
+                report['clips'][name] = scan_clip(rig, animation, args.fps, args.hit, rest, args.near, points, relative_to)
             except (KeyError,TypeError,ValueError,AttributeError,OverflowError,IndexError) as exc:
                 report['skipped'][name] = str(exc)
     report['format'] = 'geo' if geo else 'bbmodel' if bb else 'java'
@@ -585,6 +626,8 @@ def main():
     parser.add_argument('--hit', type=float, action='append', default=[], help='秒，指定单一片段')
     parser.add_argument('--point', action='append', nargs=4, metavar=('PART', 'X', 'Y', 'Z'),
                         help='方盒中心与局部轴上的偏移，模型单位，可重复，需指定单一片段')
+    parser.add_argument('--relative-to', nargs=4, metavar=('PART', 'X', 'Y', 'Z'),
+                        help='另算各测点减去同一参照点的轨迹，保留模型轴向，需要 --point')
     parser.add_argument('--fps', type=int, default=20)
     parser.add_argument('--near', type=float, default=MIN_NEAR, help=f'近共面距离，模型单位，最低 {MIN_NEAR}')
     parser.add_argument('--out', type=Path, required=True)
@@ -598,6 +641,8 @@ def main():
         parser.error('--hit 需要 --clip 和 --animations')
     if args.point and (not args.clip or args.fix or args.suggest):
         parser.error('--point 需要 --clip 和 --animations，只用于检查')
+    if args.relative_to and not args.point:
+        parser.error('--relative-to 需要 --point')
     try:
         report = run(args)
         with args.out.open('x',encoding='utf8') as out:

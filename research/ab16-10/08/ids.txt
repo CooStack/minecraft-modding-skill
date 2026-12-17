@@ -1,0 +1,1 @@
+cooked_cod cooked_salmon mutton cooked_mutton porkchop cooked_porkchop rabbit_stew rabbit_foot rabbit_hide rotten_flesh poisonous_potato potato mushroom_stew beetroot_soup cookie pumpkin_pie

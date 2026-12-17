@@ -1,0 +1,1 @@
+miner_pottery_sherd brush coast_armor_trim_smithing_template sentry_armor_trim_smithing_template netherite_upgrade_smithing_template echo_shard disc_fragment_5 bone bone_meal honeycomb fire_charge clay_ball prismarine_crystals fermented_spider_eye ghast_tear ender_eye
