@@ -42,6 +42,8 @@ DOMAINS = {
     'breakage': '开裂 破裂 断口 保持帧 壳片 破壳 孵化 孵育 破板 破损 碎片 松脱 hold_on_last_frame hatch fracture',
     'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 blink',
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
+    'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 叶片 花瓣 翼膜 膜面 帆布 收尖',
+    'detail_focus': '可选细节 装饰抢焦 细节取舍 多余装饰 花蕊 花丝 抢焦',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
     'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour',
     'surface': '显露面 遮挡面 隐藏面 接合面 露出 显露 漏画 内侧 内壁 内腔 端面 背面 底面 断纹 色带 看不见 看不到 遮住 遮挡 反面 底部 脚底 足底 掌心 腹部 腹侧 仰视',
@@ -96,7 +98,8 @@ BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surfa
 FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
-                    'motion', 'response', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material'}
+                    'motion', 'response', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material',
+                    'thin_form', 'detail_focus'}
 EXCLUDE = re.compile(r'(?:不(?:要|用|需要|涉及|修改|改动?|做|使用|碰|动|考虑|包含)|无需|排除|忽略|without\b|do not (?:change|touch)|no\b)(?:(?!只做|只要|仅做|仅需)[^，。；,;\n]){0,40}', re.I)
 MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')

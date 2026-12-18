@@ -111,6 +111,19 @@ def test_asset_briefs_in_manual_search():
                            for h in read_cases(phrase, '-v', mode))
 
 
+def test_local_thickness_and_optional_detail_are_separate():
+    for mode in ('guide', 'experience'):
+        for prompt in ('花瓣和叶子太厚', '风帆的帆布厚薄比例', '肉质叶片的截面比例'):
+            hits = read_cases(prompt, '-v', mode, '--limit', '4')
+            card = next(h for h in hits if '#局部厚薄比例' in h.get('evidence', ''))
+            assert '同截面片宽' in card['decision'] and '肉质叶' in card['boundary']
+            assert '尖端' in card['check'] and '退回' in card['check']
+        for prompt in ('花蕊不如没有', '面甲装饰抢焦'):
+            hits = read_cases(prompt, '-v', mode, '--limit', '4')
+            card = next(h for h in hits if '#焦点附近的细节取舍' in h.get('evidence', ''))
+            assert '有无对照' in card['decision'] and '功能标识不能省略' in card['boundary']
+
+
 def test_grouped_forms_and_painted_surfaces():
     for mode in ('guide', 'experience'):
         def lookup(prompt):

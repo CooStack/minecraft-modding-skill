@@ -51,7 +51,8 @@ class HookTest(unittest.TestCase):
         for subject, expected in [('驮兽灰模', '承力路径'), ('负重步态', '支撑足'),
                                   ('飞鸟振翅', '翼尖轨迹'), ('加工进度', '空行程'),
                                   ('覆漆金属', '代表面'), ('交叉图案', '主辅线'),
-                                  ('模型验收', '玩家距离可读性')]:
+                                  ('花瓣模型', '单片厚度'), ('翼膜厚薄比例', '同截面片宽'),
+                                  ('雕像装饰抢焦', '有无对照'), ('模型验收', '玩家距离可读性')]:
             with self.subTest(subject=subject):
                 text, _ = self.run_prompt('Minecraft 模组 ' + subject)
                 self.assertIn(expected, text)

@@ -23,7 +23,7 @@
 
 ## 模型与动作
 
-造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点，二者不可相互替代。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
+造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点，二者不可相互替代。薄片及收尖部位在复制前先过[局部厚薄比例](blockbench-modeling.md#局部厚薄比例)，焦点附近的可选细节先做[有无对照](blockbench-modeling.md#焦点附近的细节取舍)。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
 
 For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset.
 

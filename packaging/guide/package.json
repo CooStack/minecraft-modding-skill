@@ -1,6 +1,6 @@
 {
   "name": "minecraft-modding-guide",
-  "version": "4.14.46",
+  "version": "4.14.47",
   "description": "Minecraft Java 模组开发、社区案例检索与代码规范向导",
   "license": "AGPL-3.0-only",
   "type": "module",
