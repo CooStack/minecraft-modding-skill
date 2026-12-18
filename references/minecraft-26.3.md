@@ -78,4 +78,4 @@ The attached 26.3 Iris artifacts expose `OuterWrappedRenderType.wrapExactlyOnce(
 - A draw bridge should report whether a callback actually executed. Do not mark a batch submitted when target/program lookup failed, and do not silently consume an effect that did not draw.
 - Iris can extend a pipeline's vertex format. When bypassing only shader replacement to preserve a custom native shader, the compiled pipeline and staged mesh must agree on the actual stride. Restore program/VAO/buffer/texture/sampler/raster state and check the native encoder's cache/dirty behavior before executing another draw.
 
-No Minecraft client test is implied by these static checks. Client launch, shader-pack, resize, reload, and world-transition validation remain pending until explicitly delegated and observed.
+Static checks cannot replace [shader effect tests](agent-render-rules.md#着色器效果测试). Attempt relevant shader-pack, resize, reload and world-transition checks under [client authorization](agent-client.md#启动测试端); report unobserved states as unverified.

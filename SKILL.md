@@ -1,11 +1,11 @@
 ---
 name: minecraft-modding-guide
-description: 凡任务涉及 Minecraft（MC、我的世界）客户端的操作、观察、调试或验证，必须触发本技能。包括开发测试、游戏内建造与验收、指令输入与结果核对、菜单与容器操作、联机同步、截图录像、渲染与性能排查等。按实际任务意图判断，无需出现“测试”或“MCP”，无需模组源码或构建文件。MC GUI 技能表、模组界面学习与“梦”大纲离线检索也触发。Minecraft 粒子与技能特效的设计、截图打分、录像审查也适用。 Mandatory for Minecraft mod development and Minecraft asset creation, including standalone Blockbench models and GeckoLib animation sets. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，即使只说要做哪种生物也按设计选用制作经验。 Turn a one-sentence mod idea into playable features, original art, sound, localization and a tested build. Covers Minecraft Java 26.4 and 1.21.1 source atlases, exact-version API and mapping verification, authorized upgrade/downgrade compatibility, Mixin safety, architecture scope, reuse and caller tracing, Java/Kotlin conventions, constant admission, UV-first assets and version-aware OpenGL/Iris rendering. Supplemental for adjacent tools or sites without client work, Minecraft builds or mod source.
+description: 凡任务涉及 Minecraft（MC、我的世界）客户端的操作、观察、调试或验证，必须触发本技能。包括开发测试、游戏内建造与验收、指令输入与结果核对、菜单与容器操作、联机同步、截图录像、渲染与性能排查等。按实际任务意图判断，无需出现“测试”或“MCP”，无需模组源码或构建文件。MC GUI 技能表、模组界面学习与“梦”大纲离线检索也触发。Minecraft 粒子与技能特效的设计、截图打分、录像审查也适用。 Mandatory for Minecraft mod development and Minecraft asset creation, including standalone Blockbench models and GeckoLib animation sets. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，即使只说要做哪种生物也按设计选用制作经验。一句话模组创作、原画、音效、本地化、构建验证；Java 26.4/1.21.1 源码、API 与映射、迁移、Mixin、Java/Kotlin、UV、OpenGL/Iris 着色器开发与效果测试。
 ---
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.14.39`.
+Skill version: `4.14.41`.
 
 版本缺失从 `1.0` 开始；改规则递增并同步激活语与 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `4.14.39`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目后立即且仅一次原样回复，不等确认：
 
-`我已知道这是一个MC项目 (4.14.39)`
+`我已知道这是一个MC项目 (4.14.41)`
 
 ## Outcome-driven task routing
 
@@ -77,7 +77,8 @@ Skill version: `4.14.39`.
 
 按完整变更选验证范围，优先于其他测试建议。仅问答不构建或测试；仅注释只审文字、格式和差异；仅 API 改名且契约、行为、序列化、映射、资源及副作用不变时只做受影响模块和直接消费者的最窄编译。以上扩大测试须用户明确要求。混有行为变更按行为验证。代码交付按[行为验收](references/agent-development.md#行为验收)逐文件核对适用规则。未测不得报通过。
 
-- GUI 离线查询或游戏操作先读[MCP 对应模板](references/agent-integration-rules.md#coostackminecraft-mcp)。纯游戏任务不加载开发、社区、建模或渲染资料，除非实际需要诊断。实操前读[实操](references/agent-client.md#实操)，先核目标、权限与能力，模组实测精确匹配 ID 和版本，多目标由用户指定。禁止用真实世界作测试夹具。
-- 未明确委托客户端测试不得为测试启动或操作客户端；真人输入、主动学习、CU 各需独立授权并服从上级限制。启动前读[启动测试端](references/agent-client.md#启动测试端)，必须先预检且 `readyToRun=true`，不得自动降级或重放未知写入。
+- 行为变更主动跑相关非交互测试，无需用户点名。新增或修改着色器必须实测[着色器效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑，不依赖客户端或 MCP。
+- GUI 离线查询或游戏操作先读[MCP 模板](references/agent-integration-rules.md#coostackminecraft-mcp)。纯游戏任务只按需补诊断资料。操作前读[实操](references/agent-client.md#实操)，禁止用真实世界作夹具。
+- 模组开发有 CooStack/minecraft-mcp 时主动尽量实机验证，启动须 `readyToRun=true`；无 MCP 仅必要或用户要求时测客户端。按[启动测试端](references/agent-client.md#启动测试端)核权。真人输入、主动学习、CU 各需独立授权。
 
 共享内容用相对路径，位置从技能、项目、显式参数或环境解析，禁止写入本机绝对路径。文本 UTF-8 无 BOM；PowerShell 5.1 显式指定 UTF8，乱码先重读。

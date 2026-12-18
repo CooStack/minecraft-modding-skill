@@ -99,10 +99,25 @@ def test_skill_entry_routes():
         ('每个新增物品', ['#mandatory-creative-inventory-inclusion']),
         ('建模、UV', ['agent-art.md#模型与动作']),
         ('GUI 离线查询', ['#coostackminecraft-mcp', 'agent-client.md#实操']),
-        ('未明确委托客户端测试', ['agent-client.md#启动测试端', 'readyToRun=true']),
+        ('主动尽量实机验证', ['agent-client.md#启动测试端', 'readyToRun=true', '独立授权', '无 MCP 仅必要或用户要求时测客户端']),
+        ('新增或修改着色器必须实测', ['agent-render-rules.md#着色器效果测试', '能离屏就必须跑']),
     ]:
         row = next(line for line in routes.splitlines() if trigger in line)
         assert all(target in row for target in targets), row
+
+
+def test_shader_verification_scope():
+    for file in ['SKILL.md', 'agents/openai.yaml']:
+        text = (root / file).read_text(encoding='utf8')
+        assert '非交互测试' in text and '能离屏就必须跑' in text
+        assert '无 MCP 仅必要或用户要求时测客户端' in text
+        assert '未明确委托客户端测试' not in text and '未获明确委托不得启动' not in text
+    client = (root / 'references/agent-client.md').read_text(encoding='utf8')
+    assert '两种环境都必须主动跑适用的独立 OpenGL' in client
+    assert '不得切换到无 MCP 分支' in client
+    rules = (root / 'references/agent-render-rules.md').read_text(encoding='utf8')
+    for evidence in ['执行绘制并回读', '同条件对照', '没有效果证据不得宣称验收完成']:
+        assert evidence in rules
 
 
 def test_skill_route_links():

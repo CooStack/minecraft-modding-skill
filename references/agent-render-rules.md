@@ -16,12 +16,12 @@ Perform a quick Iris impact check for every shader or render-path change. Requir
 
 Reuse an existing Iris-compatible project path when one exists; do not add a parallel integration layer merely because the new code has a different name. Read [references/shader-compatibility.md](shader-compatibility.md) before implementing any triggered case.
 
-For rendering-heavy tasks:
+### 着色器效果测试
 
-- Prefer deterministic offscreen regression tests around the lowest standalone OpenGL boundary.
-- Add narrow Minecraft smoke checks for lifecycle, resource reload, render-hook integration, and required Iris compatibility states.
-- Emit machine-readable artifacts such as metadata, manifests, metrics, actual images, and diffs when visual output matters.
+新增、修改着色器或改变其实际输出的接线都必须在交付前主动执行效果测试，包括内嵌、生成源码和共享 include，不限改动大小。用户没提测试、没有 Minecraft MCP、未启动游戏或缺少现成测试套件都不能免测。
 
-Use the bundled templates and references in this skill directory when the target project needs shader capture, baseline comparison, or smoke-test scaffolding.
+1. **实际执行。** 能独立运行的部分必须先做非交互测试。复用项目测试入口，缺失时补最小夹具。OpenGL 用符合目标约束的隐藏上下文和 FBO，加载本次实际着色器及依赖，按真实绑定传入固定场景、纹理和参数，执行绘制并回读；计算着色器派发后同步读回结果。其他后端用对应执行路径。不得用替代实现、空模板或只编译链接充数。
+2. **判定效果。** 预先说明应当变化与应保持的区域或数值。检查实际出图或数据，与已审基线或同条件对照（如关闭效果、改变输入）比较；动态效果采多个关键时刻。排除未执行、意外空白、输出不随输入变化等假通过。无基线也要断言目标特征，不能把首次输出直接当正确答案。失败修复后重跑。按需用[离屏流程](workflow.md#4-write-offscreen-tests-first)。
+3. **区分证据。** 尽量另测游戏挂接、重载及相关兼容状态。确实依赖游戏帧状态而无法独立复现的效果，说明依赖，按[客户端规则](agent-client.md#启动测试端)在获准测试端触发并核对画面，启动成功不算效果通过。报告实际命令、输入、预期与观察、图像或读回指标。缺权限、上下文不可用或测试跳过时继续可做的检查，明确阻塞和恢复条件；没有效果证据不得宣称验收完成。
 
 For brightness, emissive layers, combat cues or visual comparisons, follow [同条件画面与预警核对](visual-evidence.md). Isolate builds, match the camera and check the fallback against authoritative gameplay. Without [client testing permission](../SKILL.md#verification-scope), use existing evidence and offline fixtures only; record missing observations.

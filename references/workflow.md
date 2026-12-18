@@ -42,7 +42,7 @@ Use the matching language only (`.kt.template` below or its `.java.template` cou
 - `assets/templates/ShaderCaptureCli.kt.template`
 - `assets/templates/shader-scene.sample.json`
 
-Include the separate same-package templates referenced by the selected tests: `ShaderTestRuntime`, `ShaderSceneManifest`, `ShaderRenderResult`, `ShaderPassCaptureResult`, `ShaderProbeResult`, `ShaderCompareResult` for the offscreen suite and `SmokeClientHarness` for client smoke tests. Keep each in its own source file under the project package. Do not instantiate a client harness without explicit client-test delegation.
+Include the separate same-package templates referenced by the selected tests: `ShaderTestRuntime`, `ShaderSceneManifest`, `ShaderRenderResult`, `ShaderPassCaptureResult`, `ShaderProbeResult`, `ShaderCompareResult` for the offscreen suite and `SmokeClientHarness` for client smoke tests. Keep each in its own source file under the project package. Follow [client authorization](agent-client.md#启动测试端) for the client harness only.
 
 ## 3. Create the deterministic scene manifests
 
@@ -60,7 +60,7 @@ Keep manifest validation in the chosen JVM language so the same scene model powe
 
 ## 4. Write offscreen tests first
 
-For each effect:
+Run each effect and [check its output](agent-render-rules.md#着色器效果测试). A generated template or a capture with no assertion is not a passing test.
 
 1. Create a scene manifest.
 2. Render it through a hidden context and FBO.
