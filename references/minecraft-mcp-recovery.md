@@ -2,17 +2,9 @@
 
 ## 启动客户端
 
-**适用与能力**　消费项目 Java 1.21.1 Fabric 有受管安装和启动记录。其他版本与加载器以当前精确包为准，升级与回滚需服务单独支持。分别核对在线、配对授权和工程归属。仅当项目标识、运行目录与目标实例对应且授权有效时复用连接。别的工程在线或已配对不能代替本工程，归属不明时先核实，禁止自动换目标。仅在获准启动测试客户端后按 [启动规则](../SKILL.md#verification-scope) 操作。
+**只读预检**　先按[客户端授权](agent-client.md#启动测试端)区分检测与实测。获准实测、没有匹配的在线实例且确认原测试端未在启动时，按外部 MCP 当前契约检查项目、版本、加载器与实际运行目录。仅使用只读检查。缺包、归属不明或需要写入时停下报告，不自行部署，不换目标。
 
-**首次安装**　无已装包时，`operation=install` 的预检省略 `expectedCurrentSha256` 和 `expectedSha256`，核对返回的项目、目标路径、包状态、候选摘要和 `readyToRun`。首次写入只固定候选摘要。若工具在预检前强制要求不存在的摘要，核对同项目可用的原生接口与包装接口契约。没有可用预检时报告具体必填字段与接口版本，停止安装和启动，不传空串、占位摘要或其他工程的摘要。升级与回滚仍按下文校验双摘要。
-
-**最短路径与判据**　`list_instances` 核对项目，再用 `request_mod` 或当前包装工具 `install=false` 预览。根据项目核对 `gameVersion`、`loader` 和 Gradle 任务实际工作目录 `runDir`。`runDir` 相对项目根，指向运行目录本身。原生接口使用返回的项目标识作 `expectedProjectId`。已有匹配安装可直接检查 `readyToRun`。缺包或版本不明时停在预检。收到 `available` 后依据本次授权或 `autoInstallRunClient=true` 固定预览的 `sha256` 为 `expectedSha256`，新建动作提交 `install=true`。使用原生自动授权时按 Schema 传 `automatic=true`。仅 `readyToRun=true` 后运行带校验脚本的准确任务。用 `list_instances` 对照实际加载器、版本、连接和配对。
-
-**窗口模式**　将最新 `request_mod` 回执中 `testPlan.minecraftMcpBackground` 的布尔值以小写传给 `-PminecraftMcpBackground`。旧服务缺少该字段时核对同项目 `session_prepare` 的 `testPlan`，仅 `testDisturbance=offscreen` 传 `true`，隐藏静音启动。`auto`、`player`、`fakePlayer` 或无此设置均传 `false`，可见启动。后台任务和独立机位不要求隐藏窗口。字段冲突时先重新预检。不要自动切换已有窗口，也不能凭可见状态接管玩家。
-
-**渲染帧率**　仅用户明确要求测试帧率时，在获准的 `runClient` 命令中追加 `-PminecraftMcpFpsTest=true`。此时无论窗口可见还是隐藏，均解除帧率上限并关闭垂直同步（VSync）。常规启动省略该参数，离屏时上限为 10 FPS，显示窗口时为 30 FPS。保留玩家偏好和录像采样帧率。
-
-**恢复与清理**　核对 `paths` 的工作区、模组工程、MCP 项目、服务目录、Gradle 工作目录、安装目标、MCP Home、Broker Home 与 Skill 资源来源。路径未知或不一致时先查构建配置，按契约传 `gradleRunDir` 重新预览。目标在线、重复加载、未知来源、用户修改或摘要变化时停止写入。仅在受管、授权且目标客户端正常退出时，按预览操作 `upgrade` 或 `rollback`，提交 `expectedCurrentSha256`、`expectedSha256`、新动作和 `install=true`。核验备份、当前摘要及配置保留。清理任务后仅按授权正常退出本次启动的测试端。
+**已有环境启动**　外部 MCP 预检确认 `readyToRun=true` 后，按其最新 `testPlan` 与项目配置启动获准的唯一任务。只有 `offscreen` 隐藏静音；仅明确测帧率时启用专用参数，保留玩家偏好。用 `list_instances` 和 `session_prepare` 核实原目标、实际加载与权限，超时不重复启动。只按授权退出本次启动的测试端。
 
 ## 创建或进入世界
 

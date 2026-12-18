@@ -111,6 +111,23 @@ def test_asset_briefs_in_manual_search():
                            for h in read_cases(phrase, '-v', mode))
 
 
+def test_visual_counterexamples_reach_their_checks():
+    for prompt, section, check in (
+        ('穿过光束时柱身翻面', '世界锚定与观察者反馈', '穿越'),
+        ('穿过护盾时边界跟着镜头', '世界锚定与观察者反馈', '绕行'),
+        ('冲击源离屏后全局反馈消失', '世界锚定与观察者反馈', '转身'),
+        ('第三人称前推时手在后撤', '双手持物与切槽过渡', '只看手臂'),
+        ('火灭后余烟瞬间消失', '动画的节奏与爆发力', '有效寿命'),
+        ('原速录像漏帧', '动画的节奏与爆发力', '补采样'),
+        ('紧握时的材质辨识', '在相邻面试画不同材质', '实际尺寸'),
+    ):
+        hits = read_cases(prompt, '-v', 'guide', '--limit', '4')
+        assert any(h.get('section') == section and check in h['check'] for h in hits), prompt
+    for prompt in ('屏幕准星跟着镜头', '转身时切换物品栏', '持盾格挡'):
+        assert not any(h.get('section') == '世界锚定与观察者反馈'
+                       for h in read_cases(prompt, '-v', 'guide', '--limit', '4'))
+
+
 def test_impact_style_routes():
     title = '瞬时画风突变与冲击帧设计'
     for phrase in ('红黑爆发', '黑白斩击', '保留原色的高速拉伸', '破盾瞬间局部空间错位', '画风突变'):

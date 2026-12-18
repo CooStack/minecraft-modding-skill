@@ -106,6 +106,16 @@ def test_skill_entry_routes():
         assert all(target in row for target in targets), row
 
 
+def test_minecraft_mcp_is_external():
+    tracked = subprocess.check_output(['git', 'ls-files', '--', 'assets/minecraft-mcp'], cwd=root)
+    assert not tracked, tracked
+    for file in ['SKILL.md', 'agents/openai.yaml', 'references/agent-client.md', 'references/minecraft-mcp-recovery.md']:
+        text = (root / file).read_text(encoding='utf8')
+        assert not any(s in text for s in ('assets/minecraft-mcp', 'install=true', 'minecraftMcpExpectedJar')), file
+    client = (root / 'references/agent-client.md').read_text(encoding='utf8')
+    assert '只读预检' in client and '不启动、不配对、不操作游戏' in client
+
+
 def test_shader_verification_scope():
     for file in ['SKILL.md', 'agents/openai.yaml']:
         text = (root / file).read_text(encoding='utf8')

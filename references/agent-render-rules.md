@@ -2,6 +2,8 @@
 
 This skill also covers shader, framebuffer, render-pass, and RenderEntity workflows in Minecraft-adjacent JVM projects.
 
+涉及世界定位或观察者反馈，选渲染方案前按[世界锚定与观察者反馈](vfx-review.md#世界锚定与观察者反馈)区分坐标参照、局部可见性与事件影响。把对应反例作为测试输入：固定事件并改变相机或深度，分别核对世界参照的投影和反馈触发。只读回整屏亮度不能证明二者正确。
+
 ### OpenGL and Iris compatibility
 
 Do not hard-code GLSL `150`, `330`, or another shader version as a universal Minecraft baseline. Verify the OpenGL context version that the target Minecraft version and its active render backend actually request or guarantee, then choose a GLSL `#version` supported by that context. The declared GLSL version and every required shader or host-side OpenGL feature must not exceed that verified ceiling, even when the development GPU exposes a newer OpenGL version. If the target ceiling is unclear, inspect the exact game, loader, backend, and context-creation sources before selecting the shader version.
