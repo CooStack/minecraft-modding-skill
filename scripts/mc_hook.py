@@ -43,6 +43,7 @@ DOMAINS = {
     'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 blink',
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
     'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 叶片 花瓣 翼膜 膜面 帆布 收尖',
+    'attachment': '附着位置 连接突兀 根部过渡 像纸片 像贴上去 硬插 接点 叶柄 叶基 无柄叶 翼根 鳍根 嵌板 直插榫',
     'detail_focus': '可选细节 装饰抢焦 细节取舍 多余装饰 花蕊 花丝 抢焦',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
     'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour',
@@ -94,7 +95,7 @@ RELATED = {'machine': 'block save', 'storage': 'save', 'gui': 'sync side', 'sync
 CONDITIONS = [('machine storage', 'gui interaction sync side'), ('machine tick', 'sync'),
               ('machine energy', 'save'), ('side gui', 'sync'), ('side sync', 'interaction'),
               ('chunk storage', 'save'), ('item model', 'resource'), ('entity interaction', 'ai')]
-BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface', 'one_sentence_art')}
+BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface', 'one_sentence_art', 'attachment')}
 FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
@@ -126,8 +127,20 @@ def asset_briefs(positive):
     create = draw or re.search(r'制作|创作|设计|做一|做个|\b(?:design|create)\b', positive, re.I)
     if art and (create or re.search(r'气质|气势|风格', positive)):
         result['asset_review'] = ['视觉目标']
-    if not LOCAL_EDIT.search(positive) and not re.search(r'报错|缺图|不显示|看不见|加载失败|只写|仅写', positive):
-        technical = re.search(r'注册|路径|配置|加载器|接口|渲染器|代码|\b(?:register|path|loader|renderer)\b', positive, re.I)
+    local = LOCAL_EDIT.search(positive)
+    troubleshooting = re.search(r'报错|缺图|不显示|看不见|加载失败|只写|仅写', positive)
+    technical = re.search(r'注册|路径|配置|加载器|接口|渲染器|代码|\b(?:register|path|loader|renderer)\b', positive, re.I)
+    if not (flat or technical or troubleshooting or re.search('数据建模|数学建模', positive)):
+        # 创作时主动检查；局部改形也要复查，但不把只换色当作改形。
+        joint = matches(positive, {'attachment': DOMAINS['attachment']})
+        shaping = re.search(r'建模|造型|\bmodeling\b', positive, re.I) or (
+            create and re.search(r'模型|\bmodels?\b', positive, re.I))
+        if not local or re.search(r'位置|角度|朝向|接法|形状|造型|几何', positive):
+            if joint:
+                result.update(joint)
+            elif shaping:
+                result['attachment'] = [shaping[0]]
+    if not local and not troubleshooting:
         brief = flat if draw or not technical else None
         if not brief and create and not technical and not re.search(r'建模|模型|骨骼|动画|流程图|架构图|示意图|\bmodels?\b', positive, re.I):
             brief = re.search(r'贴图|纹理|\btextures?\b', positive, re.I) or draw

@@ -111,6 +111,17 @@ def test_asset_briefs_in_manual_search():
                            for h in read_cases(phrase, '-v', mode))
 
 
+def test_attachment_in_design_and_critique():
+    for mode in ('guide', 'experience'):
+        for prompt in ('制作花杖模型', '叶子像纸片插在根茎上面', '机械翼根部过渡', '无柄叶', '直插榫'):
+            hits = read_cases(prompt, '-v', mode, '--limit', '4')
+            card = next((h for h in hits if '#附着位置与过渡' in h.get('evidence', '')), None)
+            assert card, (mode, prompt, hits)
+            assert '落点' in card['decision'] and '转向' in card['decision']
+            assert '无柄叶可贴生' in card['boundary'] and '直插榫允许硬转折' in card['boundary']
+            assert '侧角' in card['check'] and '裁切' in card['check']
+
+
 def test_local_thickness_and_optional_detail_are_separate():
     for mode in ('guide', 'experience'):
         for prompt in ('花瓣和叶子太厚', '风帆的帆布厚薄比例', '肉质叶片的截面比例'):

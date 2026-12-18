@@ -101,6 +101,9 @@ def experience_hits(folder, phrase):
             score = sum(4+min(len(t),6) for t in set(matched))+2*len(hints)
             if domain == 'surface' and matched[0] not in terms:
                 score = 1
+            elif domain == 'attachment':
+                # 起稿时把接点带进候选，不挤掉生物、材质等专门委托的首项。
+                score += 12 if matched[0] not in terms else 24
             elif (domain in ('surface','one_sentence_art') or
                   terms[0] == DOMAINS['material'].split()[0] and LOCAL_EDIT.search(positive) or
                   domain == 'creature_art' and re.search(r'制作|建模|模型|做一|全套|成套|整套',positive)):

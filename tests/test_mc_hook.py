@@ -57,6 +57,17 @@ class HookTest(unittest.TestCase):
                 text, _ = self.run_prompt('Minecraft 模组 ' + subject)
                 self.assertIn(expected, text)
 
+    def test_attachment_before_feedback_and_after_local_revision(self):
+        for prompt in ('制作一把花杖模型', '建模，做有叶片的花盆', '叶子像纸片插在根茎上面',
+                       '模型的翅膀像贴上去的', '设计折叠风车模型与启停动画', '只改叶柄的位置'):
+            text, _ = self.run_prompt('Minecraft ' + prompt)
+            self.assertIn('单件比例不代替接点', text, prompt)
+            if '叶片' in prompt:
+                self.assertIn('单片厚度', text)
+        for prompt in ('给叶柄模型只改色', '画一个叶柄图标', '注册嵌板模型加载器', '插在槽里的物品配方', '数据建模'):
+            _, trace = self.run_prompt('Minecraft ' + prompt)
+            self.assertNotIn('attachment', trace.get('direct', {}), prompt)
+
     def test_mixed_asset_request_keeps_both_subjects(self):
         text, _ = self.run_prompt('Minecraft 机械动画和跨面衔接')
         self.assertIn('工作行程', text)
