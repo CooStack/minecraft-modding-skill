@@ -1,11 +1,11 @@
 ---
 name: minecraft-modding-guide
-description: 凡任务涉及 Minecraft（MC、我的世界）客户端的操作、观察、调试或验证，必须触发本技能。包括开发测试、游戏内建造与验收、指令输入与结果核对、菜单与容器操作、联机同步、截图录像、渲染与性能排查等。按实际任务意图判断，无需出现“测试”或“MCP”，无需模组源码或构建文件。MC GUI 技能表、模组界面学习与“梦”大纲离线检索也触发。 Mandatory for Minecraft mod development and Minecraft asset creation, including standalone Blockbench models and GeckoLib animation sets. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，即使只说要做哪种生物也按设计选用制作经验。 Turn a one-sentence mod idea into playable features, original art, sound, localization and a tested build. Covers Minecraft Java 26.4 and 1.21.1 source atlases, exact-version API and mapping verification, authorized upgrade/downgrade compatibility, Mixin safety, architecture scope, reuse and caller tracing, Java/Kotlin conventions, constant admission, UV-first assets and version-aware OpenGL/Iris rendering. Supplemental for adjacent tools or sites without client work, Minecraft builds or mod source.
+description: 凡任务涉及 Minecraft（MC、我的世界）客户端的操作、观察、调试或验证，必须触发本技能。包括开发测试、游戏内建造与验收、指令输入与结果核对、菜单与容器操作、联机同步、截图录像、渲染与性能排查等。按实际任务意图判断，无需出现“测试”或“MCP”，无需模组源码或构建文件。MC GUI 技能表、模组界面学习与“梦”大纲离线检索也触发。Minecraft 粒子与技能特效的设计、截图打分、录像审查也适用。 Mandatory for Minecraft mod development and Minecraft asset creation, including standalone Blockbench models and GeckoLib animation sets. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，即使只说要做哪种生物也按设计选用制作经验。 Turn a one-sentence mod idea into playable features, original art, sound, localization and a tested build. Covers Minecraft Java 26.4 and 1.21.1 source atlases, exact-version API and mapping verification, authorized upgrade/downgrade compatibility, Mixin safety, architecture scope, reuse and caller tracing, Java/Kotlin conventions, constant admission, UV-first assets and version-aware OpenGL/Iris rendering. Supplemental for adjacent tools or sites without client work, Minecraft builds or mod source.
 ---
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.14.38`.
+Skill version: `4.14.39`.
 
 版本缺失从 `1.0` 开始；改规则递增并同步激活语与 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `4.14.38`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目后立即且仅一次原样回复，不等确认：
 
-`我已知道这是一个MC项目 (4.14.38)`
+`我已知道这是一个MC项目 (4.14.39)`
 
 ## Outcome-driven task routing
 
@@ -71,7 +71,7 @@ Skill version: `4.14.38`.
 - 建模、UV、显示、动画先读[模型与动作](references/agent-art.md#模型与动作)。Blockbench 优先 MCP，展开后先[清理灰模占位](references/blockbench-modeling.md#灰模转正式贴图)，再按真实 UV 画，禁止堆叠取色。
 - 模型交付、修复及对照生成前读[导出验收](references/agent-art.md#导出验收)。闪面或覆盖不全不得交付。核心装备与遭遇读[反馈与恢复](references/encounter-review.md)。
 - 玩家手持物品动画先在 Blockbench [校准预览手臂和握姿](references/encounter-review.md#手持动作与切换)，再打动作键。手持装备、射击或多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。
-- 动画与特效需要速度、重量、冲击或爆破感时，制作前和验收时核对[节奏与爆发力](references/animation-authoring.md#节奏与爆发力)。
+- 特效设计、看图打分、动效审查和验收先读[特效评审](references/vfx-review.md#判断目标与完成度)，按表现问题查[社区对照](references/vfx-review.md#社区对照)。动画与特效涉及速度、重量、冲击或爆破时另核[节奏与爆发力](references/animation-authoring.md#节奏与爆发力)。
 
 ## Verification Scope
 
