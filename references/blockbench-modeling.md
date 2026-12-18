@@ -15,7 +15,7 @@ Every model must pass the [surface audit](model-audit.md) before delivery. Check
 
 ### Texture creation
 
-Start `create_texture` with only the fields the task needs. For a plain filled bitmap use `{"name":"atlas.png","width":128,"height":128,"fill_color":"#161329"}`. For image input use `data` instead of `fill_color`. Omit unused fields entirely. Only pass `group` for an existing target group and `pbr_channel` for a verified PBR material in a PBR-capable format.
+Start `create_texture` with only the fields the task needs. For a temporary blockout use `{"name":"blockout.png","width":128,"height":128,"fill_color":"#161329"}`. Start the [production atlas](#灰模转正式贴图) on transparent pixels. For image input use `data` instead of `fill_color`. Omit unused fields entirely. Only pass `group` for an existing target group and `pbr_channel` for a verified PBR material in a PBR-capable format.
 
 `width` and `height` specify bitmap pixels. Preserve the current logical UV canvas by default. Only supply `uv_width` and `uv_height` together for an intentional override when `get_capabilities` confirms `per_texture_uv_size` is true for the active format. For false or unknown support omit both keys, even if the schema lists them. If the project canvas itself must change, use the authorized native project workflow and verify `texture_width` and `texture_height` with `get_project_info` before unwrapping. If unavailable, report the pending resize. Never resize the project just to create a bitmap.
 
@@ -224,6 +224,12 @@ For every asset with authored motion, use the [animation authoring guide](animat
 
 若要求四态，关机待机要能看出停机；开机让动力从底座传到主体；运行保留稳定主节奏与局部变化；关机体现能量消退和机构归位。逐对比对停机→开机→运行→关机→停机的边界姿态、可见性与两段循环首尾。若运行可从任意相位停下，还要检查非零相位切出，不能只对齐第零帧。
 
+## 灰模转正式贴图
+
+读回真实展开后、试画前，必须清掉灰模占位。新图从透明底开始。沿用旧图时按图层、临时绑定和原展开定位占位，清除整张图上的临时底色、测试色块和烘进位图的辅助线，包括岛间空隙和重排后废弃的区域。禁止按颜色全图抠除。保留有效 UV、正式材质、其他部件和必要的防渗色留边。
+
+逐岛画足应覆盖的面，保留设计透明区。若另建正式贴图，须把相关面改绑到正式图，确认无引用后从交付工程移除临时贴图。重排 UV 后复查新旧位置。
+
 ## Mandatory Authoring Order
 
 先按[视觉目标与取舍](#视觉目标与取舍)和[建模提示词](#建模提示词)完成参考、剪影或灰盒及细化复查。第 2 至 5 步先在真实代表部件上走通，确认运动空间、轮廓和材质后再扩展。
@@ -231,7 +237,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 1. Inspect the model format, geometry, existing textures, UV data, and target bitmap and logical UV resolutions. Follow [Texture creation](#texture-creation) for new textures. Preserve valid UVs and unaffected artwork. Do not repack the whole atlas merely to edit one part.
 2. Establish the affected geometry and [identify surfaces exposed in use](#显露面验收). Unwrap every face that requires texturing before painting it. Cube/box UV or per-face UV may be used when supported by the format; each region needs usable area and a clear correspondence to the model. Preserve valid existing unwraps.
 3. Inspect the actual UV layout before painting. Use a UV template/overlay when available, or read the face coordinates and texture dimensions to construct an equivalent drawing guide. Identify which UV region belongs to each affected part/face, including its orientation and boundaries. Do not substitute an imagined layout, another model's UVs, or a generic swatch sheet.
-4. Paint the model-specific texture against that guide. Place base colors, material boundaries, and any requested surface details inside the corresponding UV regions, respecting face orientation and seams. A face intended to be uniformly colored may remain flat-colored, but must still have a properly unwrapped region painted for that face; this is not permission to collapse it onto a palette texel.
+4. [清理灰模占位](#灰模转正式贴图)后按展开逐岛绘制底色、材质边界和细节，核对朝向与接缝。纯色面也要在自己的有效展开区域内绘制，禁止缩到色板取色。
 5. If geometry, texture dimensions, or UV placement changes during iteration, update the affected UV layout and its corresponding artwork together, then repeat the relevant correspondence checks. Never move UVs to arbitrary existing color patches merely to avoid repainting.
 6. Apply the required display preset and any explicitly requested overrides under Default Display Presets below. Save the editable model and its texture dependencies, and export only the asset formats the task requires. Keep saved UV coordinates, texture dimensions, assignments, display transforms, and exported resource references consistent. Verify from read-back data rather than treating a successful write response as proof of correctness.
 
@@ -279,6 +285,7 @@ Unless the user explicitly specifies a different presentation, the preset select
 - Confirm that the affected textured faces have valid, non-degenerate UV regions within their assigned texture bounds, with intended orientation and no accidental overlap or stretching. Check the actual model format and saved data rather than assuming one universal UV representation.
 - Compare the UV layout/template with the resulting texture: each affected part must map to its intended painted surface region, and the work must not reduce to mapping arbitrary faces onto a prepainted palette. Retain available authoring evidence of the UV-before-paint order; final pixels or a visually acceptable preview alone do not establish how the asset was authored.
 - Check texture dimensions, assignments, file references, and consistency between the editable model and required exports. After UV or geometry edits, confirm that no affected face still uses stale artwork or coordinates.
+- 关闭 UV 叠加，回读交付工程和导出的整张贴图，检查 Alpha 通道并贴回模型。无用途的空白区必须全透明。发现[灰模占位](#灰模转正式贴图)残留、临时引用或应覆盖面被清空时，修正并重新导出复查，未通过不得交付。
 - Check that blocks use the default block preset and weapons use the weapon preset, including the saved/exported GUI and applicable first-person transforms. Verify the scope of explicit overrides; a correct UV layout does not establish correct display settings.
 - Inspect available model previews and UV/texture views for seams, unintended mirroring, bleeding, or misplaced detail. Respect `SKILL.md` Verification Scope: a modeling request does not itself delegate client launching or interactive testing. Use permitted saved-data checks and already available evidence; leave undelegated client tests to the user and explicitly report missing visual evidence.
 - Report the MCP operations actually used or the fallback limitation, the saved model/texture locations, the selected display preset and explicit overrides, and which UV, texture, display, export, and visual checks were verified. Do not mark the asset complete when its required unwrap, UV-guided texture, or required display preset is missing.
