@@ -57,6 +57,12 @@ class HookTest(unittest.TestCase):
                 text, _ = self.run_prompt('Minecraft 模组 ' + subject)
                 self.assertIn(expected, text)
 
+    def test_visible_clipping_is_separate_from_parallel_faces(self):
+        for prompt in ('模型审查', '花瓣互穿', '施法时护甲穿模，完全内藏的部分不改'):
+            text, _ = self.run_prompt('Minecraft ' + prompt)
+            self.assertIn('零重面不能排除斜穿', text, prompt)
+            self.assertIn('始终完全不可见可保留', text, prompt)
+
     def test_attachment_before_feedback_and_after_local_revision(self):
         for prompt in ('制作一把花杖模型', '建模，做有叶片的花盆', '叶子像纸片插在根茎上面',
                        '模型的翅膀像贴上去的', '设计折叠风车模型与启停动画', '只改叶柄的位置'):

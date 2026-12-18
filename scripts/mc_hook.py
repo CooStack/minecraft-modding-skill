@@ -44,6 +44,7 @@ DOMAINS = {
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
     'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 叶片 花瓣 翼膜 膜面 帆布 收尖',
     'attachment': '附着位置 连接突兀 根部过渡 像纸片 像贴上去 硬插 接点 叶柄 叶基 无柄叶 翼根 鳍根 嵌板 直插榫',
+    'clipping': '可见穿模 穿模 互穿 斜穿 穿帮 穿出 露尖 模型审查 模型验收 模型审计',
     'detail_focus': '可选细节 装饰抢焦 细节取舍 多余装饰 花蕊 花丝 抢焦',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
     'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour',
@@ -100,7 +101,7 @@ FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b'
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
                     'motion', 'response', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material',
-                    'thin_form', 'detail_focus'}
+                    'thin_form', 'detail_focus', 'clipping'}
 EXCLUDE = re.compile(r'(?:不(?:要|用|需要|涉及|修改|改动?|做|使用|碰|动|考虑|包含)|无需|排除|忽略|without\b|do not (?:change|touch)|no\b)(?:(?!只做|只要|仅做|仅需)[^，。；,;\n]){0,40}', re.I)
 MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')

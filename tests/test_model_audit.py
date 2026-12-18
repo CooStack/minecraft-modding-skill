@@ -292,6 +292,44 @@ def resources(tmp_path, panels):
     return geo, animations, out
 
 
+def test_oblique_same_bone_crossing_is_a_review_candidate_not_a_flicker_error(resources):
+    geo, _, out = resources
+    base = cube([-1,-1,-1], [2,2,2])
+    blade = cube([-2,-.05,-.4], [4,.1,.8], rotation=[0,0,37])
+    body = geometry(dict(name='body', cubes=[base,blade,cube([1,1,1],[1,1,1])]))
+    write_json(geo, {'minecraft:geometry':[body]})
+    text = invoke(geo, out)
+    report = json.loads(out.read_bytes())
+    assert not report['faces'] and not report['blocked']
+    assert [s for s in report['manual'] if '候选' in s] == ['静止相交候选 body#1 / body#2']
+    assert '原件穿模待复核 1' in text and '所查几何通过' not in text
+
+
+def test_nested_part_emerges_as_depth_decreases_and_returns(resources, atlas):
+    geo, animations, out = resources
+    shell = cube([-2]*3,[4]*3)
+    pin = cube([-.5]*3,[1]*3,rotation=[0,0,45])
+    body = geometry(dict(name='shell',cubes=[shell]),dict(name='pin',parent='shell',cubes=[pin]))
+    write_json(geo, {'minecraft:geometry':[body]})
+    texture = geo.with_name('atlas.png')
+    atlas.convert('RGBA').save(texture)
+    slide = dict(animation_length=1,bones=dict(pin=dict(position={'0':[0,0,0],'.5':[1.45,0,0],'1':[0,0,0]})))
+    write_json(animations, dict(animations=dict(slide=slide, idle=dict(animation_length=1,bones={}))))
+    invoke(geo,out,'--texture',texture.name,'--animations',animations.name,'--fps',2)
+    report = json.loads(out.read_bytes())
+    assert not report['clips']['slide']['risks'] and not report['blocked']
+    assert [s for s in report['manual'] if '候选' in s] == ['失去包覆候选 slide 0.5s pin#1 / shell#1']
+    # 不提供材质或在外壳开透明孔，均不能仅凭内件尺寸豁免。
+    atlas.putpixel((5,5),0)
+    perforated = atlas.convert('RGBA')
+    perforated.putalpha(atlas)
+    perforated.save(texture)
+    for n, opts in enumerate([[],['--texture',texture.name]]):
+        target = out.with_name(f'review{n}.json')
+        invoke(geo,target,*opts)
+        assert '静止相交候选 shell#1 / pin#1' in json.loads(target.read_bytes())['manual']
+
+
 def test_cli_selects_clip_hashes_inputs_and_keeps_hit_times(resources, atlas):
     geo, animations, out = resources
     texture = geo.with_name('贴图.png')

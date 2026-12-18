@@ -21,6 +21,7 @@ else:
 
 SURFACE_RISKS = ('coplanar','near')
 MIN_NEAR = 0.01
+MANUAL_CHECKS = ('可见穿模与闪烁分别复核；相交不等于外露','局部透明、镜像或多个物体遮挡','控制器混合、运行时代码、帧间漏检')
 
 
 def vector(value):
@@ -270,6 +271,25 @@ class Rig:
                            gap=round(distance,8), area=round(common.area,8), polygon=corners.round(7).tolist(),
                            alpha=alpha, cover=cover)
 
+    def _inside(self, pose, inner, outer):
+        # 将内盒投影到外盒的三根局部轴。必须连最远的角都严格在内，不能只看中心。
+        centers, axes = pose
+        basis = axes[outer].T
+        radius = abs(basis @ axes[inner]) @ self.half[inner]
+        return (abs(basis @ (centers[inner]-centers[outer])) + radius < self.half[outer]-1e-8).all()
+
+    def _review_rest(self, pairs, manual):
+        nested = []
+        for i,j in pairs:
+            for inner,outer in ((i,j),(j,i)):
+                if set(self.alpha[outer]) == {'opaque'} and self._inside(self.rest,inner,outer):
+                    if self.owners[inner] != self.owners[outer]:
+                        nested.append((inner,outer))
+                    break
+            else:
+                manual.append(f'静止相交候选 {self.names[i]} / {self.names[j]}')
+        return nested
+
     def intersections(self, pose, all_pairs=False):
         centers, axes = pose
         i, j = self.nearby(pose)
@@ -376,14 +396,21 @@ def point_motion(path, seam, dt):
     return result
 
 
-def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relative_to=None):
+def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relative_to=None,
+              *, _nested=(), _review=None):
     tracks, times, frames, keys = schedule(rig, animation, fps, hits)
     events, active, surfaces = [], {}, {}
     probes = [*points, relative_to] if relative_to else points
     paths = np.empty((len(probes), len(times), 3))
+    hidden = list(_nested) if _review is not None else []
     for sample, t in enumerate(times):
         current = {}
         pose = rig.pose(tracks,t)
+        # 抽出时重叠通常变浅，不能依靠下方的新增/加深事件。只定位首次失去包覆的采样。
+        for i,j in hidden.copy():
+            if not rig._inside(pose,i,j):
+                _review.append(f'{t:g}s {rig.names[i]} / {rig.names[j]}')
+                hidden.remove((i,j))
         if probes:
             paths[:, sample] = probe_positions(pose, probes)
             valid = np.isfinite(paths[:, sample]).all(axis=1)
@@ -481,7 +508,9 @@ def inspect_model(args, data):
     results = sorted(rig.faces(args.near),key=lambda f:-f['area'])
     report = dict(model=rig.name, parts=rig.parts, sha256={k:sha256(v) for k,v in vars(args).items() if k in ('geo','texture','animations') and v},
                   near=args.near, fps=args.fps, faces=results, clips={}, skipped={}, notes=sorted(rig.notes),
-                  manual=['可见性及闪烁','局部透明、镜像或多个物体遮挡','控制器混合、运行时代码、帧间漏检'])
+                  manual=list(MANUAL_CHECKS))
+    rest = rig.intersections(rig.rest,all_pairs=True)
+    nested = rig._review_rest(rest,report['manual'])
     if args.animations:
         clips = json.loads(args.animations.read_bytes())['animations']
         if not isinstance(clips,dict) or not clips or args.clip and args.clip not in clips:
@@ -493,12 +522,14 @@ def inspect_model(args, data):
 
         points = [probe(*entry) for entry in args.point or ()]
         relative_to = probe(*args.relative_to) if getattr(args, 'relative_to', None) else None
-        rest = rig.intersections(rig.rest)
         for name, animation in clips.items():
             if args.clip and args.clip != name:
                 continue
             try:
-                report['clips'][name] = scan_clip(rig, animation, args.fps, args.hit, rest, args.near, points, relative_to)
+                review = []
+                report['clips'][name] = scan_clip(rig, animation, args.fps, args.hit, rest, args.near, points, relative_to,
+                                                  _nested=nested, _review=review)
+                report['manual'].extend(f'失去包覆候选 {name} {item}' for item in review)
             except (KeyError,TypeError,ValueError,AttributeError,OverflowError,IndexError) as exc:
                 report['skipped'][name] = str(exc)
     report['format'] = 'geo' if geo else 'bbmodel' if bb else 'java'
@@ -579,6 +610,8 @@ def repair(args, data, report, rig):
                 continue
             if set(candidate.intersections(candidate.rest,all_pairs=True))!=contacts:
                 continue
+            if not set(trial['manual']).issubset(report['manual']):
+                continue  # 不允许消除重面时让原本内藏的部件失去包覆。
             if opposed_keys(trial)!=opposed_keys(report):
                 continue
             if any(c['risks']!=report['clips'][n]['risks'] for n,c in trial['clips'].items()):
@@ -674,7 +707,12 @@ def main():
     if plan:
         print('试修',len(plan['steps']),plan.get('reason','已模拟消除全部重面'), '副本',args.fix if plan['written'] else '未写入')
     blocked = report['blocked'] and not plan.get('verified')
-    print('阻断' if blocked else '副本几何通过' if plan.get('verified') else '所查几何通过','需复核',*report['manual'])
+    print('阻断' if blocked else '副本重面复扫通过' if plan.get('verified') else '未发现阻断性重面','需复核',*MANUAL_CHECKS)
+    candidates = report['manual'][len(MANUAL_CHECKS):]
+    if candidates:
+        print('原件穿模待复核',len(candidates),'项，详见 manual；非可见缺陷计数')
+        for item in candidates[:3]:
+            print(item)
     return int(blocked)
 
 

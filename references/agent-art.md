@@ -36,6 +36,8 @@ For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-m
 
 Apply [all seven checks](blockbench-modeling.md#completion-checks) to final model exports. Preserve authored curves. Unsupported interpolation blocks sign-off until equivalent target-backend verification.
 
+- 每个模型独立审查[可见穿模](model-audit.md#可见穿模)。静态装配与动作都要查，不能拿零重面或无新增碰撞代替。非设计的穿出只要在适用视角或状态可见就返工；穿入部分始终完全不可见可保留，证据不足不得按内藏放行。
+
 - For every model, including Java blocks/items, Blockbench projects and GeckoLib assets, prevent Z-fighting. Unresolved overlaps, flicker or incomplete coverage MUST block delivery. For authorized repairs, run offline `model_audit.py --fix` to a new copy first even without MCP. Only resolve remaining issues manually. Re-export and [scan the final assets](model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](encounter-review.md). Report unavailable evidence, not a pass.
 
 - For Blockbench assets, verify the actual UV layout, texture correspondence, and correct block/weapon display preset under [blockbench-modeling.md](blockbench-modeling.md), including GUI/first-person settings and the scope of any explicit overrides. A correct-looking 3D preview alone does not prove that UV-first authoring was followed. Inspect saved model/UV/texture/display data and available authoring evidence; client launching or interactive testing still requires the explicit [delegation](../SKILL.md#verification-scope), and unavailable visual checks must be reported as unverified.
