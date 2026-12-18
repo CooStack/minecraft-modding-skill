@@ -111,6 +111,16 @@ def test_asset_briefs_in_manual_search():
                            for h in read_cases(phrase, '-v', mode))
 
 
+def test_camera_feedback_routes():
+    for phrase in ('第一人称特效附带摄像头震动', '冲刺变焦', '爆炸震屏怎么减震'):
+        hits = read_cases(phrase, '-v', 'guide', '--limit', '4')
+        card = next(h for h in hits if h.get('section') == '第一人称镜头反馈')
+        assert '击发' in card['decision'] and '到达' in card['decision']
+        assert '挥空' in card['boundary'] and '关闭' in card['boundary']
+    assert not any(h.get('section') == '第一人称镜头反馈'
+                   for h in read_cases('第一人称手臂握姿', '-v', 'guide', '--limit', '4'))
+
+
 def test_experience_sources_and_sections():
     folder = root/'references/experience'
     for path in folder.glob('*.md'):
