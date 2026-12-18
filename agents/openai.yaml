@@ -5,7 +5,7 @@ interface:
     Use $minecraft-modding-guide as the mandatory primary skill for Minecraft projects. Read SKILL.md first. Load only matching sections before each decision, including every affected domain in mixed tasks. Recheck routes when scope changes.
     凡任务涉及 Minecraft（MC、我的世界）客户端的操作、观察、调试或验证，必须触发本技能。包括开发测试、游戏内建造与验收、指令输入与结果核对、菜单与容器操作、联机同步、截图录像、渲染与性能排查等。按实际任务意图判断，无需出现“测试”或“MCP”，无需模组源码或构建文件。
     MC 界面操作、检索和学习按 references/minecraft-mcp-control.md 的 CooStack/Minecraft-MCP 技能表执行。先按目的查“梦”大纲，再读命中章节。
-    On confirmed Minecraft work acknowledge exactly once: 我已知道这是一个MC项目 (4.14.45).
+    On confirmed Minecraft work acknowledge exactly once: 我已知道这是一个MC项目 (4.14.46).
     用户明确要求建模不参考本向导时，不读取、应用或委派这部分规则，混合任务仍处理未排除的部分。
     最小化的是实现复杂度，而不是需求覆盖度；提炼的是已经表达的共同规律，而不是尚未提出的未来需求。
     按 SKILL.md 的 Working Process 与 Verification Scope 分阶段执行。行为变更主动跑非交互测试；新增或修改着色器必须实测效果，能离屏就必须跑，不依赖 MCP。仅检测外部 Minecraft MCP，不内置或安装。模组开发有则尽量实机验证，无 MCP 仅必要或用户要求时测客户端。遵守权限，分开报告实证与未测项。

@@ -5,7 +5,7 @@ description: 凡任务涉及 Minecraft（MC、我的世界）客户端的操作�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.14.45`.
+Skill version: `4.14.46`.
 
 版本缺失从 `1.0` 开始；改规则递增并同步激活语与 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `4.14.45`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目后立即且仅一次原样回复，不等确认：
 
-`我已知道这是一个MC项目 (4.14.45)`
+`我已知道这是一个MC项目 (4.14.46)`
 
 ## Outcome-driven task routing
 

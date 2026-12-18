@@ -111,6 +111,24 @@ def test_asset_briefs_in_manual_search():
                            for h in read_cases(phrase, '-v', mode))
 
 
+def test_grouped_forms_and_painted_surfaces():
+    for mode in ('guide', 'experience'):
+        def lookup(prompt):
+            return {h.get('section'): h for h in read_cases(prompt, '-v', mode, '--limit', '4')}
+
+        form = '成组造型与层间支撑'
+        paint = '同色涂装如何分层'
+        for prompt in ('花冠的疏密关系', '起重桁架斜撑的层间支撑', '多层薄板轮廓粘连'):
+            card = lookup(prompt)[form]
+            assert '支点' in card['decision'] and '悬浮' in card['boundary'] and '斜角' in card['check']
+        assert {form, paint} <= lookup('飞机的翼间支柱，机身纹理').keys()
+        for prompt in ('机械甲虫同色涂装，面板接缝太抢眼', '无缝外壳的同色分层'):
+            card = lookup(prompt)[paint]
+            assert '搭接' in card['decision'] and '不加假缝' in card['boundary'] and '换光' in card['check']
+        for prompt in ('单片玻璃只换色', '只改库存数量'):
+            assert not {form, paint}.intersection(lookup(prompt))
+
+
 def test_visual_counterexamples_reach_their_checks():
     for prompt, section, check in (
         ('穿过光束时柱身翻面', '世界锚定与观察者反馈', '穿越'),
