@@ -5,7 +5,7 @@ description: 凡任务涉及 Minecraft（MC、我的世界）客户端的操作�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.14.36`.
+Skill version: `4.14.38`.
 
 版本缺失从 `1.0` 开始；改规则递增并同步激活语与 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `4.14.36`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目后立即且仅一次原样回复，不等确认：
 
-`我已知道这是一个MC项目 (4.14.36)`
+`我已知道这是一个MC项目 (4.14.38)`
 
 ## Outcome-driven task routing
 
@@ -70,7 +70,8 @@ Skill version: `4.14.36`.
 - 制作、修改、委派、评审先读[视觉目标](references/agent-art.md#创作与评审)。像素画、图标、平铺和模型贴图读[像素与贴图](references/agent-art.md#像素与贴图)。
 - 建模、UV、显示、动画先读[模型与动作](references/agent-art.md#模型与动作)。Blockbench 优先 MCP，展开后先[清理灰模占位](references/blockbench-modeling.md#灰模转正式贴图)，再按真实 UV 画，禁止堆叠取色。
 - 模型交付、修复及对照生成前读[导出验收](references/agent-art.md#导出验收)。闪面或覆盖不全不得交付。核心装备与遭遇读[反馈与恢复](references/encounter-review.md)。
-- 手持装备、射击或多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。
+- 玩家手持物品动画先在 Blockbench [校准预览手臂和握姿](references/encounter-review.md#手持动作与切换)，再打动作键。手持装备、射击或多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。
+- 动画与特效需要速度、重量、冲击或爆破感时，制作前和验收时核对[节奏与爆发力](references/animation-authoring.md#节奏与爆发力)。
 
 ## Verification Scope
 

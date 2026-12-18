@@ -24,7 +24,7 @@
 
 For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset.
 
-- 动画按实际驱动和约束[选择运动](animation-authoring.md#按部位和受力阶段选择运动)，灰模与最终导出都要检查[运动连续性与支撑变化](animation-authoring.md#惯性与承重检查)。检索命中不能证明某种结构或动力存在。
+- 动画起稿和修订先按[姿态与定拍](animation-authoring.md#姿态与定拍)试演，按实际驱动和约束[选择运动](animation-authoring.md#按部位和受力阶段选择运动)。插值和混合后做[速度与轮廓对照](animation-authoring.md#速度与轮廓对照)，灰模与最终导出都要检查[运动连续性与支撑变化](animation-authoring.md#惯性与承重检查)。检索命中不能证明某种结构或动力存在。
 - 贴图按最终装配在各视角、状态与动作中**可能看见的面**制作，不能只画默认姿态的外表。展开前找出遮挡会变化的区域，按真实 UV 试画，交付前用最新导出逐项做[显露面验收](blockbench-modeling.md#显露面验收)。有动作时结合[完整时域回看](animation-authoring.md#动作清单与完整时域关卡)检查每段、交接和末键后保持区。只修贴图时保留已认可的动作。
 
 立体模型按结构、比例和用途选择检查，不依赖用户逐项点名。有活动部件先试行程和交接，按版本区分已认可与已否定的片段。展开后将主面与易漏面贴回试画，样段通过再扩展。
