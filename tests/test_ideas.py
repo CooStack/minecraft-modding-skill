@@ -111,6 +111,17 @@ def test_asset_briefs_in_manual_search():
                            for h in read_cases(phrase, '-v', mode))
 
 
+def test_impact_style_routes():
+    title = '瞬时画风突变与冲击帧设计'
+    for phrase in ('红黑爆发', '黑白斩击', '保留原色的高速拉伸', '破盾瞬间局部空间错位', '画风突变'):
+        hits = read_cases(phrase, '-v', 'guide', '--limit', '4')
+        card = next(h for h in hits if h.get('section') == title)
+        assert '保留原色' in card['decision'] and '常驻' in card['boundary']
+        assert 'vfx-review.md#' + title in card['evidence']
+    for phrase in ('常驻水墨材质', '给盔甲换成红色'):
+        assert all(h.get('section') != title for h in read_cases(phrase, '-v', 'guide', '--limit', '4'))
+
+
 def test_camera_feedback_routes():
     for phrase in ('第一人称特效附带摄像头震动', '冲刺变焦', '爆炸震屏怎么减震'):
         hits = read_cases(phrase, '-v', 'guide', '--limit', '4')
