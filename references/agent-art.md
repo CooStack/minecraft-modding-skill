@@ -23,6 +23,12 @@
 
 ## 模型与动作
 
+建模和返工先判断[形态为什么成立](blockbench-modeling.md#形态为什么成立)。用目标与近邻的差异决定先试哪段整体关系，不从名称直接拆零件开做。委派和验收沿用同一反例。
+
+返工按[逐件基准](blockbench-modeling.md#返工先保住什么)分别说明问题、保留项及可观察的退步迹象。验收同时看修复效果和保留项，不跨对象套用同一技法。
+
+薄片复制前连邻件试[边缘表达](blockbench-modeling.md#边缘表达)。花瓣默认先画整朵花冠，浅展花优先用连续透明纹理与浅折面，按真实包合、遮挡或运动需要分件。加层、填缝或改裁边后，先在完整装配近看改动处和邻件，再缩看全形；[同骨相交也须逐对交代](model-audit.md#可见穿模)。已指出的缺陷按原观察方向和放大程度复验，不能拿总览代替。
+
 造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点，二者不可相互替代。薄片及收尖部位在复制前先过[局部厚薄比例](blockbench-modeling.md#局部厚薄比例)，焦点附近的可选细节先做[有无对照](blockbench-modeling.md#焦点附近的细节取舍)。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
 
 For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset.

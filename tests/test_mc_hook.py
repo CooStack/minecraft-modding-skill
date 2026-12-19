@@ -62,6 +62,44 @@ class HookTest(unittest.TestCase):
             text, _ = self.run_prompt('Minecraft ' + prompt)
             self.assertIn('零重面不能排除斜穿', text, prompt)
             self.assertIn('始终完全不可见可保留', text, prompt)
+            self.assertIn('同骨邻件不能跳过', text, prompt)
+
+    def test_cutout_is_not_a_replacement_for_depth_or_clipping_checks(self):
+        for subject in ('花瓣边缘像方齿', '披风破口用透明裁边', '翼膜收尖'):
+            text, _ = self.run_prompt('Minecraft ' + subject)
+            self.assertIn('面内收尖先试透明裁边', text, subject)
+            self.assertIn('离面翻折保留几何', text, subject)
+        text, _ = self.run_prompt('Minecraft 调整屏幕抗锯齿')
+        self.assertNotIn('面内收尖', text)
+
+    def test_form_context_is_about_shape_not_object_names(self):
+        for prompt in ('Minecraft 盆栽建模', 'Blockbench 制作提起来的布袋模型', 'Minecraft 屋檐模型太有拼装感'):
+            text, _ = self.run_prompt(prompt)
+            self.assertIn('部件齐全也可能读错状态', text, prompt)
+            self.assertIn('保留该有的刚性', text, prompt)
+        for prompt in ('Minecraft 只改硬箱模型贴图颜色', 'Minecraft 配置模型路径', 'Minecraft 写植物生长代码',
+                       'Minecraft 画一张盆栽图标', 'Minecraft 数据建模'):
+            _, trace = self.run_prompt(prompt)
+            self.assertNotIn('form_context', trace.get('direct', {}), prompt)
+
+    def test_revision_preserves_each_objects_strengths(self):
+        for prompt in ('花瓣越做越丑了', '返工披风模型', '机械甲造型退步'):
+            text, _ = self.run_prompt('Minecraft ' + prompt)
+            self.assertIn('逐件选基准', text, prompt)
+            self.assertIn('同镜位对照缺陷与原有优点', text, prompt)
+        for prompt in ('返工机器接口代码', '模型加载失败需要返工', '返工数据建模'):
+            _, trace = self.run_prompt('Minecraft ' + prompt)
+            self.assertNotIn('form_context', trace.get('direct', {}), prompt)
+
+    def test_select_surface_scope_before_splitting(self):
+        for prompt in ('盛开的花如何建模', '制作花冠模型', '花瓣太碎', '做一丛花丛模型', '绘制花朵贴图', '花卉建模'):
+            text, _ = self.run_prompt('Minecraft ' + prompt)
+            self.assertIn('连续色面先试整面表达', text, prompt)
+            self.assertIn('花瓣默认先画整朵花冠', text, prompt)
+            self.assertIn('浅展花优先用连续透明纹理', text, prompt)
+            self.assertIn('杯状包合或独立运动仍分件', text, prompt)
+        text, _ = self.run_prompt('Minecraft 圆盘合成配方')
+        self.assertNotIn('盘状裁切', text)
 
     def test_attachment_before_feedback_and_after_local_revision(self):
         for prompt in ('制作一把花杖模型', '建模，做有叶片的花盆', '叶子像纸片插在根茎上面',

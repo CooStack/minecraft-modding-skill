@@ -42,8 +42,9 @@ DOMAINS = {
     'breakage': '开裂 破裂 断口 保持帧 壳片 破壳 孵化 孵育 破板 破损 碎片 松脱 hold_on_last_frame hatch fracture',
     'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 blink',
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
-    'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 叶片 花瓣 翼膜 膜面 帆布 收尖',
+    'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 叶片 花瓣 翼膜 膜面 帆布 收尖 透明裁边 像素裁边 方齿 花冠 盛开的花 盘状花 花丛 花朵 花卉',
     'attachment': '附着位置 连接突兀 根部过渡 像纸片 像贴上去 硬插 接点 叶柄 叶基 无柄叶 翼根 鳍根 嵌板 直插榫',
+    'form_context': '形态成因 自然感 生长感 拼装感 造型僵硬 受力不对 返工 改丑了 越做越丑 造型退步 不如原版',
     'clipping': '可见穿模 穿模 互穿 斜穿 穿帮 穿出 露尖 模型审查 模型验收 模型审计',
     'detail_focus': '可选细节 装饰抢焦 细节取舍 多余装饰 花蕊 花丝 抢焦',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
@@ -96,7 +97,7 @@ RELATED = {'machine': 'block save', 'storage': 'save', 'gui': 'sync side', 'sync
 CONDITIONS = [('machine storage', 'gui interaction sync side'), ('machine tick', 'sync'),
               ('machine energy', 'save'), ('side gui', 'sync'), ('side sync', 'interaction'),
               ('chunk storage', 'save'), ('item model', 'resource'), ('entity interaction', 'ai')]
-BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface', 'one_sentence_art', 'attachment')}
+BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context')}
 FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
@@ -141,6 +142,13 @@ def asset_briefs(positive):
                 result.update(joint)
             elif shaping:
                 result['attachment'] = [shaping[0]]
+            # 整体静态姿态也要成立；只换色、接入资源和数值问题不推断造型需求。
+            if shaping or joint or matches(positive, {'thin_form': DOMAINS['thin_form']}) or re.search(r'模型|blockbench|bbmodel|\bmodels?\b', positive, re.I):
+                context = matches(positive, {'form_context': DOMAINS['form_context']})
+                if context:
+                    result.update(context)
+                elif shaping:
+                    result['form_context'] = [shaping[0]]
     if not local and not troubleshooting:
         brief = flat if draw or not technical else None
         if not brief and create and not technical and not re.search(r'建模|模型|骨骼|动画|流程图|架构图|示意图|\bmodels?\b', positive, re.I):
