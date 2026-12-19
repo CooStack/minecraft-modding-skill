@@ -2,6 +2,8 @@
 
 ## 多机位录像
 
+审查特效穿帮按[多机位要求](vfx-review.md#实机与逐项验收)布置机位。验证流畅性时 `camera_record_start` 显式传 `fps`，优先 60，按[连续运动](visual-evidence.md#连续运动)核实每路关键段实际至少 24 FPS。查原始归档，不能用 GIF 播放速度、每游戏刻一帧或多路帧数之和推断。多路抢占渲染时间时改为同条件分别录制。交付格式不降低内部验收要求。
+
 **交付图**　先读 `testPlan.deliveryImages`。`auto` 按验收需要选择，`images` 只交付少量关键截图，`none` 仅用文字交付，必要时仍可内部取图验收。`gif` 要求用独立机位沿路径记录全过程。改动前先确认 `camera.record`、`camera_path_start` 和 `read_media_preview(format=gif)` 可用，缺少能力先报告，不擅自改成截图或文字。首帧就绪后再启动路径和目标动作，录至结果稳定。归档后凭 `mediaId` 读取 GIF，核对抽帧后各阶段是否可见，缺失时说明缺口，不把片段当作全过程。
 
 **适用与能力**　Java 1.21.1 Fabric 同任务双机位、独立菜单和最近帧对照有实测。预检 `camera.capture`、`camera.record`、`read_archived_frames`，另按目的查路径、跟随或菜单适配。跨版本核实当前公开的图像参数。

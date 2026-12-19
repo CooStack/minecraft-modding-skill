@@ -191,6 +191,9 @@ def test_visual_intent_and_probe_coverage():
     assert probe in routes('着色器画面验收 有没有穿帮')
     assert probe not in routes('只给界面按钮换色')
     assert '特效交付与连续性' in routes('特效验收 跨刻抖动')
+    for query in ('特效穿帮 多机位审查', '检查飘带运动流畅性'):
+        assert '特效交付与连续性' in routes(query)
+    assert '特效交付与连续性' not in routes('静态图标换色')
     assert '瞬时画风突变与冲击帧设计' in routes('风格化爆炸')
     assert '世界锚定与观察者反馈' in routes('泛光硬切 半透明穿透')
     assert {'特效力度与焦点', '瞬时画风突变与冲击帧设计'} <= routes('爆炸特效 风格化突变')
