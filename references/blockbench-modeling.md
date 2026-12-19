@@ -4,7 +4,7 @@ Use this reference when creating or modifying Minecraft models, UVs, textures, o
 
 ## Zero flickering faces
 
-Every model must pass the [surface audit](model-audit.md) before delivery. Check the saved project and final exports, including assembled variants and motion. Use offline `--fix` on a new copy first for authorized repairs, even without MCP. Only handle unresolved cases manually. Re-export and rescan. Never sign off on flicker, unresolved risks or missing coverage.
+Every model must pass the [surface audit](model-audit.md) before delivery. Check the saved project and final exports, including assembled variants and motion. Start read-only, repair in the native editor and rescan the exports. Only try `--fix` on a new copy when authorized and the environment permits it. For unsupported geometry use [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染). Do not change topology or thickness to satisfy a scanner. Never sign off on flicker, unresolved risks or missing coverage.
 
 ## Prioritize The Available Blockbench MCP
 
@@ -15,11 +15,11 @@ Every model must pass the [surface audit](model-audit.md) before delivery. Check
 
 ### Texture creation
 
-Start `create_texture` with only the fields the task needs. For a temporary blockout use `{"name":"blockout.png","width":128,"height":128,"fill_color":"#161329"}`. Start the [production atlas](#灰模转正式贴图) on transparent pixels. For image input use `data` instead of `fill_color`. Omit unused fields entirely. Only pass `group` for an existing target group and `pbr_channel` for a verified PBR material in a PBR-capable format.
+先查当前桥接工具的创建、列举、替换与回读能力，不能把另一套接口的操作名或参数当成前置条件。使用 `bb_*` 时，新建可用 `bb_create` 的 `plan.texture`，已有工程按当前 revision 用 `bb_edit` 的 `texture`；按契约传 `name`、`width`、`height` 和需要的 `fill`。灰模可用临时纯色，[正式图集](#灰模转正式贴图)从透明底开始。替换已有贴图先查 `bb_catalog` 的 `replace_texture` 契约。
 
-`width` and `height` specify bitmap pixels. Preserve the current logical UV canvas by default. Only supply `uv_width` and `uv_height` together for an intentional override when `get_capabilities` confirms `per_texture_uv_size` is true for the active format. For false or unknown support omit both keys, even if the schema lists them. If the project canvas itself must change, use the authorized native project workflow and verify `texture_width` and `texture_height` with `get_project_info` before unwrapping. If unavailable, report the pending resize. Never resize the project just to create a bitmap.
+位图像素尺寸与逻辑 UV 画布分开核对。保留已有画布；`bb_edit` 的 `uvSize` 仅在未放置元素时设置。只有格式和接口明确支持独立贴图 UV 尺寸才覆盖它。不要为创建位图重置项目尺寸。确需调整而接口不支持时，报告具体限制。
 
-On `project-wide UV dimensions`, check `list_textures` for an existing result before retrying once without both UV keys if the project canvas is suitable. Do not bypass validation with `risky_eval`. Read back `bitmap_size` and `uv_size` independently before painting.
+创建结果不明时先核回执与现有贴图，不重复创建。可按目录用 `bb_call` 的 `texture` 操作传 `list:true` 查列表，用 `bb_inspect` 查项目摘要和实际 UV，核实两种尺寸与映射后再画。禁止绕过工具校验。
 
 ## Minecraft Art Direction
 
@@ -135,7 +135,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 **单片的肉厚、弯折的起伏、整组的体积要分开看。** 先沿参考中的自由边找能同时看到正反转折和窄边的一片。分清侧壁、倾斜露出的宽面、背后的下一片和投影。只见一个角度可判断视觉轻重，不从屏幕量出模型厚度。普通柔薄花瓣、叶面应读成舒展的面，边缘转过去只剩窄线；花托、叶脉或枝柄有体积，不代表整片跟着加厚。
 
 1. **先量一片。** 沿局部法线量厚度 `t`，在同一截面量横跨片面的宽度 `w`，比较 `t/w` 和相邻支承件的粗细。计入膨胀、最终缩放与叠层实际外露边，不拿世界包围盒、全长或整朵直径作分母。分别查根、中段、收窄前和末端；追到新增的小盒，不能只查最大面。尖点宽度趋零时改看侧影是否收束。
-2. **先试薄，再找需要增厚的理由。** 对轻薄目标，后端允许且能正确显示两面时先试单面几何双面显示，否则试薄实体。没有可量参考时可从局部宽度的约 1/20 试起，与更薄一档并排，按参考、材质和目标距离修正，不作通用阈值。例：宽 3 厚 1 的瓣身厚达宽的三分之一，宽 2 厚 1 的瓣尖反而更重。固定宽面和角度，试厚 0.125，收窄到宽 1 时相应减薄或直接用轮廓收尖。不要因网格步长或纹素宽度把法向凑到 1；全向收缩也会改坏宽面和接点。
+2. **按截面选表达。** 需要可见侧壁、传力或厚重材质时保留实体与厚度变化。对确实轻薄且无需侧壁的目标，后端能正确显示两面时可试单面几何双面显示，否则试薄实体。没有可量参考时固定宽面、角度和接点，并排比较不同厚度，按材质和目标距离修正。不要因网格步长或纹素宽度把法向凑到 1；全向收缩也会改坏宽面和接点。
 3. **再装回去。** 用无纹理侧视看截面、斜视看遮挡、正视看展开。若边缘形成醒目厚墙、尖端像方帽、叶面与叶柄一样粗，按严重比例错误退回，不复制、不靠配色过关。薄片若变平板，改根部倾角、折面、翻边、内外层开合和错位，靠片间空间撑出体量。单片合格但重叠成厚圈，调叠压与间隙。若特定角度消失，先区分恰好侧对视线、背面剔除、采样或导出取整，再决定是否局部补厚。改后复查连接、UV 和显露面。
 
 原版 Java 1.21.1 `BeeModel#createBodyLayer` 的翼面名义厚度为零，另有微小膨胀；[Create 6.0.10 的帆面与框架](https://github.com/Creators-of-Create/Create/blob/ac0c444d9828da3453ae8cc65338e8de063286fb/src/main/resources/assets/create/models/block/white_sail.json#L58-L100)用不同截面。共同点是面与支撑分工，不是固定数值。肉质叶、铸造花饰、承压板或明确要求厚重的设计按各自截面校准，不能看到花形就一律压薄。
@@ -144,13 +144,15 @@ For every asset with authored motion, use the [animation authoring guide](animat
 
 **先选一张面该表达多大的形。** 缩看参考：若相邻单元连成完整色面，分界主要靠明暗，先用整面或分区试样，不默认一单元一盒。比如纹章的放射纹可以共面绘制，转动的风扇叶片要保留真实间隙与扭角。
 
-**花瓣默认先画整朵花冠，再按侧影决定怎样拆面。** 盛开、浅展的花优先用连续透明裁切纹理画出盘状花冠，不从单片花瓣绕轴复制起稿。按实际 UV 和目标像素密度先铺相连的瓣根与主色块，再用长短瓣、瓣肩和外沿凹口分出瓣形，用明暗表现前后层次。花心占比随花种变化。圆盘指整体读形，不要求正圆、固定瓣数或单张平面。
-
-把同一幅图案铺到一个薄面或几段相接的浅折面，按侧影需要抬起瓣缘、托起花心。缩看应先认出完整花冠，再读出瓣间区别；转侧查贴纸感，翻面查折线两侧断纹和透明边。若目标依赖杯状包合、独立翻动、明显层间遮挡或真实透空，保留这些结构，按层或按瓣绘制，不为共用一张面压平它们。目标材质不支持裁切时改用可用的轮廓表达。
-
 先判形状来自**面内轮廓**还是**离面体积**。正看有缺口、转侧几乎没有厚度的部分，若目标渲染支持透明裁切，先在真实 UV 上试不透明像素与全透明留白。把一片、相邻片和层间搭接放在一起，与几何方案同尺度、同视角比较，再决定是否复制。窄瓣的尖、撕裂布边、羽片间隙可以裁出；卷起的布角、拱起的主脉、厚刃缺口要在侧影或遮挡中成立，保留必要的几何。两者可以并用。
 
 沿根部到末梢安排像素簇的宽窄和转折。正反面形状须对齐，薄盒另查侧壁、端盖会不会在挖空处留下悬线。带实际材质正看、斜看、翻到背面，再缩到使用尺寸。若单片尚可、绕一圈却读成一排等宽方齿，先改收束长度、片间空隙和叠压，不能用更多小盒、滤镜或模糊掩盖。像素阶梯本身不是错误，刻意齿形也不磨平。缺少裁切、背面或采样支持时换可用表达；编辑器效果不替运行时验证。
+
+#### 花冠的分件判断
+
+只用于花卉。先看整朵的轮廓、瓣间透空和侧影。杯状包合、层间遮挡、独立翻动或近景起伏明显时，按层或按瓣保留真实几何。铸造花饰按金属截面和造型建模，不套用柔薄花瓣。
+
+浅展且视觉上连成一片、材质支持裁切时，可在相接的浅折面上试连续透明纹理。沿实际 UV 铺相连的瓣根与主色块，用长短瓣、瓣肩和凹口分出瓣形。转侧查贴纸感，翻面查断纹和透明边；与分件方案同尺度比较，丢失体积或动作就恢复分件。
 
 ### 体块连线与空隙
 
@@ -190,14 +192,14 @@ For every asset with authored motion, use the [animation authoring guide](animat
 
 对比技能或创作方法前，先固定同一目标尺寸、占格、姿态、参考、必要字样、逻辑 UV 宽高、位图宽高、两轴纹素密度与例外区域，给两组完全相同的输入。固定投影、相机、画面占比、光照、纹理过滤、背景、导出后端和取样时刻；动作另锁定负载、路径端点、接触时刻、周期和播放速度，不锁死中间姿态或插值。只改变待测变量。若专测分辨率，单独开组，不冒充技能对照。
 
-导出后从技能根运行 `python -X utf8 scripts/model_density.py A.json B.json --texture-a A.png --texture-b B.png`。输入实际对应的静态单图方盒，需 Pillow、NumPy、Shapely。0 表示逻辑画布、位图和启用面等权 U/V 联合密度分布一致；1 表示条件不同；2 表示不可测。新实验非零时修正共同条件再测。即使同分布也可能交换了重点部位的密度，仍须核对对应焦点、遮挡和显示比例。多材质按已核实的材质分开比，不可拆分则明确缺证。不要把工具对等同于审美对等。
+导出后从技能根运行 `python -X utf8 scripts/model_density.py A.json B.json --texture-a A.png --texture-b B.png`。输入实际对应的静态单图方盒或矩形面，需 Pillow、NumPy、Shapely。0 表示逻辑画布、位图和启用面等权 U/V 联合密度分布一致；1 表示条件不同；2 表示不可测。条件不同时修正实验条件再测；工具不支持时按实际拓扑和 UV 补等效测量，不能为比较改造型。即使同分布也可能交换了重点部位的密度，仍须核对对应焦点、遮挡和显示比例。多材质分开比，不可拆分则明确缺证。不要把工具对等同于审美对等。
 
 新对照先隐藏组名、成本和数量，看玩家距离与完整循环，写下第一眼的气质、视线落点、动作意图及画面依据，再查局部、轨道与成本。按[七项验收](#completion-checks)分列判断，不用总分抵消缺陷。既有样本只读，条件不齐记录差异，不改作品凑齐条件；周期不同时同时注明真实秒数和对应相位。区分文件事实、可见结果、用户偏好与推测。偏好、参考接近度、交付门槛和成本分列；混合变量或缺证不作因果归因。
 
 ### 动手前：先确定成品在哪里看
 
 - Minecraft 方块按目标游戏资源设计，不能把通用体素摆件当成默认成品。先查项目同类资产、加载方式、占格与动画要求。以 16 模型单位为一格，分别标出静态占地、高度和运动包络；“两格高”只确定高度基准为 32，不自动确定底面积、碰撞或渲染器。
-- 区分静态方块、带骨骼动画的方块和纯展示稿。遇到开关机、持续旋转等独立运动，先核实目标导出链能保留哪些几何、枢轴、轨道、透明与发光效果。未指定库不等于已选 GeckoLib。独立建模且未定后端时，用可分骨的立方体和普通贴图做可读主体，单独保留表现层，说明适配未验证；若要求直接接入且缺少决定格式的信息，按 §11 澄清。不得把 `free` 工程、预览发光或分组名称当成运行时支持的证据。
+- 区分静态方块、带骨骼动画的方块和纯展示稿。遇到开关机、持续旋转等独立运动，先核实目标导出链能保留哪些几何、枢轴、轨道、透明与发光效果。未指定库不等于已选 GeckoLib。独立建模且未定后端时，按造型和动作选择可编辑的方盒、薄面或网格，保留分件和表现层，说明适配未验证；若要求直接接入且缺少决定格式的信息，按 §11 澄清。不得把 `free` 工程、预览发光或分组名称当成运行时支持的证据。
 - 衔接项目已有画风。按主技能的图集流程各找一个材质或功能相近的原版和社区实例。看实际可用的贴图与模型，提取一条可应用的规律，例如炉口如何由暗槽包住亮面、铜板接缝如何跨面收口。只有路径或槽位时明确缺图，不臆测像素；只借规律，不复制素材。
 - 先在常用玩家视角决定远看轮廓、中看功能焦点、近看材质细节。若核心是视觉重点，检查环带运动中是否持续遮挡它。按设计检查有意揭示的时刻。
 
@@ -321,6 +323,8 @@ A palette may be used as a color-selection aid while painting the actual unwrapp
 
 ## Default Display Presets
 
+区分预设来源与展示位读写。若 `display` 只暴露 `slots`，仍可读取和设置展示位，但这不证明能枚举或套用预设。先核对当前环境中可验证的预设或等效继承值；缺少依据时只标明未确认的基准，不阻断独立的造型和贴图工作，也不为凑默认姿势缩短武器或移动握把。基准与指定握姿冲突时指出具体视角并确认要调整的展示位。
+
 Unless the user explicitly specifies a different presentation, the preset selection is mandatory:
 
 | Asset category | Required display baseline |
@@ -359,5 +363,5 @@ Unless the user explicitly specifies a different presentation, the preset select
 - Check texture dimensions, assignments, file references, and consistency between the editable model and required exports. After UV or geometry edits, confirm that no affected face still uses stale artwork or coordinates.
 - 关闭 UV 叠加，回读交付工程和导出的整张贴图，检查 Alpha 通道并贴回模型。无用途的空白区必须全透明。发现[灰模占位](#灰模转正式贴图)残留、临时引用或应覆盖面被清空时，修正并重新导出复查，未通过不得交付。
 - Check that blocks use the default block preset and weapons use the weapon preset, including the saved/exported GUI and applicable first-person transforms. Verify the scope of explicit overrides; a correct UV layout does not establish correct display settings.
-- Inspect available model previews and UV/texture views for seams, unintended mirroring, bleeding, or misplaced detail. Respect `SKILL.md` Verification Scope: a modeling request does not itself delegate client launching or interactive testing. Use permitted saved-data checks and already available evidence; leave undelegated client tests to the user and explicitly report missing visual evidence.
+- Inspect previews and UV/texture views for seams, unintended mirroring, bleeding or misplaced detail. Standalone modeling does not itself authorize a game launch. For mod integration follow [client verification](agent-client.md#启动测试端) within existing permissions. Report missing visual evidence.
 - Report the MCP operations actually used or the fallback limitation, the saved model/texture locations, the selected display preset and explicit overrides, and which UV, texture, display, export, and visual checks were verified. Do not mark the asset complete when its required unwrap, UV-guided texture, or required display preset is missing.

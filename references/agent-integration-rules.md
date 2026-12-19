@@ -12,6 +12,8 @@ Treat IDEA MCP as an existing external IDE bridge. Never implement, recreate, or
 
 ## CooStack/Minecraft-MCP
 
+模组客户端验收先按[授权范围](agent-client.md#启动测试端)与[启动客户端](minecraft-mcp-recovery.md#启动客户端)主动核实并复用或准备原工程测试端。外部服务安装、服务发行包准备、受管测试目录安装与项目启动是四件事，不相互授权。只读预览不是终点，已有授权的步骤不重复询问。技能不分发 JAR，不另建安装器。
+
 按 [任务入口](minecraft-mcp-control.md#快速开始) 核对当前实例、权限及能力，只加载命中模板。GUI 经验按 [技能表](minecraft-mcp-control.md#gui-技能表) 离线检索。优先结构化批量执行，截图用于视觉验收或控件缺失时诊断。只在明确使用 Laya 且服务公开对应工具时进入下节的专用流程。
 
 ## End-To-End Minecraft Agent Workflows

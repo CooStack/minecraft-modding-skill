@@ -12,7 +12,7 @@ import java.nio.file.Path
 class MinecraftShaderSmokeTest {
 
     /** 当前项目提供的客户端冒烟测试入口。 */
-    private val client = SmokeClientHarness.attachOrLaunch()
+    private val client = SmokeClientHarness.attachVerified()
 
     /** 验证世界渲染阶段的着色器在资源重载后仍能正常输出。 */
     @Test

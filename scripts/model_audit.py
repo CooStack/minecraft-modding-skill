@@ -1,4 +1,4 @@
-"""检查 Java 模型、Blockbench 工程及 GeckoLib 方盒，重面或覆盖不全时阻断验收。"""
+"""检查 Java、Blockbench 和 Geo 的方盒与矩形面；重面或未覆盖时阻断，不判定画面通过。"""
 
 import argparse
 from bisect import bisect_right
@@ -20,6 +20,7 @@ else:
 
 
 SURFACE_RISKS = ('coplanar','near')
+SIDES = ('-X','+X','-Y','+Y','-Z','+Z')
 MIN_NEAR = 0.01
 MANUAL_CHECKS = ('可见穿模与闪烁分别复核；相交不等于外露','局部透明、镜像或多个物体遮挡','控制器混合、运行时代码、帧间漏检')
 
@@ -64,8 +65,34 @@ def face_alpha(cube, atlas, face):
     return 'opaque' if low == 255 else 'mixed' if high else 'transparent'
 
 
+def face_states(cube, atlas, half, geo, mirror):
+    # 只有切向两轴都有长度的面才送入裁剪，保留正反两种朝向，不伪造厚度。
+    flat = not half.all()
+    surface = dict(cube,mirror=mirror)
+    x = ('east','west') if geo else ('west','east')
+    alpha = [face_alpha(surface,atlas,f) if not flat or half[k//2]==0 else 'absent'
+             for k,f in enumerate((*x,'down','up','north','south'))]
+    if geo and mirror and isinstance(cube.get('uv'),dict):
+        # GeckoLib 的 verticesForQuad 对镜像逐面 UV 交换东西、上下顶点。
+        # 只有骨级 mirror 时不同版本的继承行为不同，缺一面的轴不能据此漏查另一侧。
+        for k in (0,2):
+            if alpha[k]!=alpha[k+1]:
+                alpha[k:k+2] = alpha[k:k+2][::-1] if 'mirror' in cube else ['unknown','unknown']
+    if all(a=='absent' for a in alpha):
+        return None
+    # Geo 实体保留缺面诊断；薄片与编辑器禁用面不产生候选。两者均不能证明封闭包覆。
+    if flat or not geo:
+        return [None if a=='absent' else a for a in alpha]
+    return alpha
+
+
 def element_geometry(data, name, bb):
-    elements = data['elements']
+    notes = set()
+    if data.get('loader') or data.get('neoforge:loader'):
+        notes.add('自定义加载器的最终几何未展开')
+        elements = data.get('elements', [])
+    else:
+        elements = data['elements']
     bones = [dict(name='root', cubes=[])]
     owners = {}
     groups = {g['uuid']:g for g in data.get('groups', [])} if bb else {}
@@ -91,7 +118,8 @@ def element_geometry(data, name, bb):
     for index, element in enumerate(elements, 1):
         owner = owners.pop(element['uuid']) if bb and data.get('outliner') else bones[0]
         if element.get('type','cube') != 'cube' or not element.get('export',True):
-            raise ValueError(f'元素 {index} 不是可导出的方盒，请检查最终几何')
+            notes.add(f"/elements/{index-1} {element.get('type','cube')} 非方盒或未导出")
+            continue
         start, end = vector(element['from']), vector(element['to'])
         pivot = vector(element.get('origin',[0]*3))
         angles = np.zeros(3)
@@ -124,7 +152,7 @@ def element_geometry(data, name, bb):
                                    element=index, name=element.get('name')))
     if owners:
         raise ValueError('大纲存在未解析元素')
-    return dict(description=dict(identifier=name),bones=bones)
+    return dict(description=dict(identifier=name),bones=bones,notes=notes)
 
 
 def eased(u, easing):
@@ -144,7 +172,7 @@ class Rig:
         self.geo = geo
         self.name = geometry['description']['identifier']
         self.bones = {}
-        self.notes = set()
+        self.notes = set() if geo else set(geometry.get('notes', ()))
         self.names, self.owners, self.alpha = [], [], []
         self.parts = {}
         centers, axes, halves = [], [], []
@@ -160,16 +188,25 @@ class Rig:
                 raise ValueError(f'空骨名或重名 {name}')
             self.bones[name] = (bone.get('parent'), vector(bone.get('pivot', [0]*3)),
                                 vector(bone.get('rotation', [0]*3)))
-            if any(bone.get(k) for k in ('poly_mesh', 'texture_meshes', 'neverRender', 'bind_pose_rotation')):
-                self.notes.add(f'{name} 含非方盒、显隐或绑定姿态，需复核')
+            for key in ('poly_mesh', 'texture_meshes', 'neverRender', 'bind_pose_rotation'):
+                if bone.get(key) or (key=='poly_mesh' and bone.get(key) is not None):
+                    self.notes.add(f'{name} /minecraft:geometry/0/bones/{bone_ids[id(bone)]}/{key}')
             for index, cube in enumerate(bone.get('cubes', []), 1):
                 label = f'{name}#{index}'
                 size = vector(cube['size'])
-                half = size/2 + float(cube.get('inflate', bone.get('inflate', 0)))
+                inflate = cube.get('inflate', bone.get('inflate', 0))
+                if type(inflate) not in (int,float):
+                    raise ValueError(f'{label} 膨胀量无效')
+                half = size/2 + float(inflate)
                 if not np.isfinite(half).all() or (size < 0).any() or (half < 0).any():
                     raise ValueError(f'{label} 尺寸或膨胀量无效')
-                if not half.all() and (geo or np.count_nonzero(half)<2):
-                    self.notes.add(f'{label} 零厚度面未覆盖')
+                if np.count_nonzero(half) < 2:
+                    self.notes.add(f'{label} 退化为线或点，无有效矩形')
+                    continue
+                mirror = cube.get('mirror',bone.get('mirror',False))
+                alpha = face_states(cube,atlas,half,geo,mirror)
+                if alpha is None:
+                    self.notes.add(f'{label} 未启用任何有面积的面')
                     continue
                 rot, offset = around(vector(cube.get('pivot', [0]*3)), vector(cube.get('rotation', [0]*3)), geo)
                 centers.append(rot @ (vector(cube['origin']) + size/2) + offset)
@@ -177,26 +214,28 @@ class Rig:
                 halves.append(half)
                 self.names.append(label)
                 self.owners.append(name)
-                mirror = cube.get('mirror',bone.get('mirror',False))
-                surface = dict(cube,mirror=mirror)
-                directions = ('east','west') if geo else ('west','east')
-                self.alpha.append([face_alpha(surface, atlas, f) for f in (*directions,'down','up','north','south')])
+                self.alpha.append(alpha)
                 self.parts[label] = dict(uv=cube.get('uv'),mirror=mirror,half=half.tolist())
+                if not half.all():
+                    self.parts[label]['plane'] = {side:a for side,a in zip(SIDES,alpha) if a}
                 if geo:
                     path = f"/minecraft:geometry/0/bones/{bone_ids[id(bone)]}/cubes/{index-1}"
                 else:
                     path = f"/elements/{cube['element']-1}"
                     self.parts[label].update(element=cube['element'])
                 self.parts[label].update(path=path,locked=bool(bone.get('locked')))
-        if not centers:
-            raise ValueError('没有可检查的方盒')
-        self.centers, self.axes, self.half = map(np.array, (centers, axes, halves))
+        if not centers and not self.notes:
+            raise ValueError('没有可检查的方盒或矩形面')
+        self.centers, self.axes = np.array(centers), np.array(axes)
+        self.half = np.array(halves).reshape(-1,3)
         self.i, self.j = np.triu_indices(len(centers), 1)
         self.rest = self.pose({})
         for label,center,axes in zip(self.names,*self.rest):
             self.parts[label].update(center=center.tolist(),axes=axes.tolist())
 
     def pose(self, tracks, time=0):
+        if not self.owners:
+            return np.empty((0,3)), np.empty((0,3,3))
         world = {None: (np.eye(3), np.zeros(3))}
         for name, (parent, pivot, initial) in self.bones.items():
             values = {}
@@ -233,14 +272,12 @@ class Rig:
         for i, j in zip(*self.nearby(pose, near+1e-8)):
             dots = normals[i] @ normals[j].T
             for f, g in zip(*np.where(abs(dots) > 1-1e-10)):
-                if not self.geo and 'absent' in (self.alpha[i][f],self.alpha[j][g]):
+                if self.alpha[i][f] is None or self.alpha[j][g] is None:
                     continue
                 normal, start = normals[i,f], points[i,f]
                 delta = points[j,g]-start
                 distance = abs(normal @ delta)
                 if distance > near+1e-8:
-                    continue
-                if not self.geo and (not np.delete(self.half[i],f//2).all() or not np.delete(self.half[j],g//2).all()):
                     continue
                 def tangents(k, face):
                     return np.delete(axes[k]*self.half[k], face//2, axis=1)
@@ -267,7 +304,7 @@ class Rig:
                 else:
                     kind = 'near' if distance > 1e-8 else 'coplanar'
                 yield dict(kind=kind, pair=[self.names[i],self.names[j]],
-                           faces=['-X +X -Y +Y -Z +Z'.split()[q] for q in (f,g)], normal=normal.round(8).tolist(),
+                           faces=[SIDES[f],SIDES[g]], normal=normal.round(8).tolist(),
                            gap=round(distance,8), area=round(common.area,8), polygon=corners.round(7).tolist(),
                            alpha=alpha, cover=cover)
 
@@ -398,8 +435,10 @@ def point_motion(path, seam, dt):
 
 def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relative_to=None,
               *, _nested=(), _review=None):
+    if not rig.names:
+        raise ValueError('没有可扫描的几何，须用实际几何复核动作')
     tracks, times, frames, keys = schedule(rig, animation, fps, hits)
-    events, active, surfaces = [], {}, {}
+    events, active, surfaces, opposed = [], {}, {}, {}
     probes = [*points, relative_to] if relative_to else points
     paths = np.empty((len(probes), len(times), 3))
     hidden = list(_nested) if _review is not None else []
@@ -421,6 +460,10 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relativ
             if face['kind'] in SURFACE_RISKS:
                 key = (*face['pair'],*face['faces'],face['kind'])
                 surfaces.setdefault(key,dict(**face,times=[]))['times'].append(t)
+            elif face['kind']=='opposed' and any('plane' in rig.parts[k] for k in face['pair']):
+                # 反向接触不是同向重面；若材质双面显示，仍需按实际剔除状态复核。
+                key = (*face['pair'],*face['faces'],face['gap'])
+                opposed.setdefault(key,dict(**face,times=[]))['times'].append(t)
         for pair, (margin, forward, reverse) in rig.intersections(pose).items():
             old = rest.get(pair,(0,0,0))
             for k, depth in enumerate((margin, forward, reverse)):
@@ -447,7 +490,8 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relativ
     loop = animation.get('loop')
     result = dict(animation_length=animation['animation_length'], loop=loop is True or loop in ('loop', 'true'),
                   hold_on_last_frame=loop=='hold_on_last_frame',
-                  samples=times, frames=frames, keys=keys, hits=hits, curves=curves, risks=events, faces=list(surfaces.values()))
+                  samples=times, frames=frames, keys=keys, hits=hits, curves=curves, risks=events,
+                  faces=list(surfaces.values()), opposed=list(opposed.values()))
     if points:
         end = result['animation_length']
         dt = min(1/fps, end/2) if result['loop'] else 0
@@ -482,8 +526,6 @@ def read_geometry(model, data):
     if geo:
         geometry, = data['minecraft:geometry']
     else:
-        if data.get('loader') or data.get('neoforge:loader'):
-            raise ValueError('请先展开自定义加载器')
         geometry = element_geometry(data,model.name,bb)
     return geometry,geo,bb
 
@@ -533,9 +575,12 @@ def inspect_model(args, data):
             except (KeyError,TypeError,ValueError,AttributeError,OverflowError,IndexError) as exc:
                 report['skipped'][name] = str(exc)
     report['format'] = 'geo' if geo else 'bbmodel' if bb else 'java'
-    report['blocked'] = bool(report['notes'] or report['skipped'] or
-                             any(f['kind'] in SURFACE_RISKS for f in results) or
-                             any(c['faces'] for c in report['clips'].values()))
+    report['blockers'] = []
+    if report['notes'] or report['skipped']:
+        report['blockers'].append('coverage')
+    if any(conflicts(report)):
+        report['blockers'].append('surface')
+    report['blocked'] = bool(report['blockers'])
     return report, rig
 
 
@@ -614,7 +659,8 @@ def repair(args, data, report, rig):
                 continue  # 不允许消除重面时让原本内藏的部件失去包覆。
             if opposed_keys(trial)!=opposed_keys(report):
                 continue
-            if any(c['risks']!=report['clips'][n]['risks'] for n,c in trial['clips'].items()):
+            if any(c['risks']!=report['clips'][n]['risks'] or c['opposed']!=report['clips'][n]['opposed']
+                   for n,c in trial['clips'].items()):
                 continue
             item.update(step['after'])
             moved.add(step['target'])
@@ -622,10 +668,10 @@ def repair(args, data, report, rig):
             report,rig,pending = trial,candidate,remaining
             break
         else:
-            plan.update(reason='无可验证的单轴平移，需调整结构或动作',pair=face['pair'],clip=name)
+            plan.update(reason='无可验证的单轴平移，按原设计复核接缝、材质和运动',pair=face['pair'],clip=name)
             return plan
     if not moved:
-        plan['reason'] = '无需修复'
+        plan['reason'] = '未发现需试修的同向重面，另验反向接触和可见穿模'
     elif args.fix:
         with args.fix.open('x',encoding='utf8') as out:
             json.dump(data,out,ensure_ascii=False,allow_nan=False,indent=2)
@@ -652,7 +698,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check',action='store_true',help='仅检查（默认）')
     mode.add_argument('--suggest',action='store_true',help='模拟修复，不写模型')
-    mode.add_argument('--fix',type=Path,metavar='COPY',help='全部消除后写新副本并回读检查')
+    mode.add_argument('--fix',type=Path,metavar='COPY',help='仅限已授权且允许离线改写的副本；不替代原生建模')
     parser.add_argument('--texture', type=Path)
     parser.add_argument('--animations', type=Path)
     parser.add_argument('--clip')
@@ -666,8 +712,9 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     if args.fix and (args.out.exists() or args.fix.resolve()==args.out.resolve() or
+                     args.fix.resolve().parent!=args.geo.resolve().parent or
                      args.fix.suffix.lower()!=args.geo.suffix.lower()):
-        parser.error('副本须与源同扩展名，报告和副本必须使用不同的新路径')
+        parser.error('副本须与源同目录同扩展名，报告和副本必须使用不同的新路径')
     if not 1 <= args.fps <= 240 or not MIN_NEAR <= args.near < math.inf:
         parser.error('检查 fps 或近共面距离')
     if args.hit and not args.clip or args.clip and not args.animations:
@@ -684,6 +731,12 @@ def main():
         parser.error(f'检查未完成 {exc}')
     print(report['model'], dict(Counter(r['kind'] for r in report['faces'])), 'clips',len(report['clips']),
           'skipped', len(report['skipped']), 'notes',len(report['notes']), '→',args.out)
+    for note in report['notes'][:3]:
+        print('未覆盖',note)
+    if 'coverage' in report['blockers']:
+        print('覆盖不全，保留目标造型和动作，补等效检查与独立渲染证据，见 references/model-audit.md')
+    if any('plane' in part for part in report['parts'].values()):
+        print('零厚度矩形已按启用面检查；另核对双面材质、背面剔除及反向接触（opposed）')
     for kind in SURFACE_RISKS:
         for r in [f for f in report['faces'] if f['kind']==kind][:3]:
             print(kind,*r['pair'],*r['faces'],'area',r['area'],'gap',r['gap'])

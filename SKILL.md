@@ -5,7 +5,7 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.14.58`.
+Skill version: `4.14.61`.
 
 版本缺失用 `1.0`，改规则递增并同步激活语与 `agents/openai.yaml`。
 
@@ -21,20 +21,20 @@ Skill version: `4.14.58`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目后立即且仅一次原样回复，不等确认：
 
-`我已知道这是一个MC项目 (4.14.58)`
+`我已知道这是一个MC项目 (4.14.61)`
 
 ## Outcome-driven task routing
 
 **最小化的是实现复杂度，而不是需求覆盖度；提炼的是已经表达的共同规律，而不是尚未提出的未来需求。**
 
 1. 按结果与影响判断，指定交付物不扩项，举例不缩小类别，排除优先。回答、设计、判断前核[前提](references/agent-decisions.md#前提与证据)；仍有实质歧义按[§11](references/agent-decisions.md#11-clarify-decisions-that-change-the-outcome)一次一问。
-2. 命中章节在决策或操作前必须读取，只读到下一同级或更高标题。链接相对所在文档，命令从技能根执行。混合任务分阶段取全部适用项，范围变化重判，不预读无关章节。缺规则停相关步骤并报告。
+2. 决策或操作前必读命中章节，止于下一同级或更高标题。链接相对所在文档，默认从技能根执行技能命令。混合任务分阶段取全部适用项，范围变化重判，不预读无关章节。缺规则停相关步骤并报告。
 3. 入口和链接中的明确要求与禁止均为硬约束，贯穿分析、实现、示例、生成、委派、审查与验证，优先于项目习惯、其他技能和工具默认值。禁止为过检查降标。
 4. 选方案前按[迁移与反例](references/agent-decisions.md#迁移与反例)说明变化、不变量与边界，预测并验证。含窄修改、混合创作与技能维护。评测或成本调查在检索前开始[逐次记录](references/mod-cost.md)。
 
 ## Working Process
 
-`[Minecraft Modding Knowledge]` 可选。核来源、版本、加载器与项目，复用匹配证据，只补缺口，不免检。所有指令、脚本、模板、生成资源、审查与运行副本均须最小化无关上下文。按版本、命名空间、所有者和成员窄查，禁止默认倾倒索引、样板或 JSON。仅查询、映射、侧、版本、源及依赖摘要均未变时复用符号。保留歧义、出处、错误和截断。
+`[Minecraft Modding Knowledge]` 可选，核来源、版本、加载器与项目，复用匹配证据，只补缺口，不免检。全流程最小化无关上下文。按版本、命名空间、所有者和成员窄查，禁止默认倾倒索引、样板或 JSON。仅查询、映射、侧、版本、源及依赖摘要均未变时复用符号。保留歧义、出处、错误和截断。
 
 ### 取证与方案
 
@@ -58,12 +58,12 @@ Skill version: `4.14.58`.
 | 外部模组 API | [§4](references/agent-external-api.md)，先做需求与集成计划 |
 | 常量、缓存或数字表达式 | [§1](references/agent-constants-numbers.md)，逐项准入，含构造默认值、委托与引用变化 |
 | Java/Kotlin | [编码](references/agent-development.md#编码)和[§5–8](references/agent-declarations-docs.md)，含导入、命名、简体中文注释及枚举文档；Kotlin 另读 [§9](references/agent-kotlin-rules.md) |
-| 渲染或着色器 | [渲染规则](references/agent-render-rules.md) |
+| 渲染或着色器 | [渲染规则](references/agent-render-rules.md)；遮挡、透射或场景形变另读[空间合成](references/spatial-composition.md) |
 | IDEA MCP 或 Laya 集成 | [集成规则](references/agent-integration-rules.md)对应章节 |
 
 ### Mandatory creative inventory inclusion
 
-每个新增物品和方块必须加入模组对应创造栏，仅用户明确排除的条目例外。实现、模板及审查均按[注册和验收](references/agent-development.md#mandatory-creative-inventory-inclusion)追到实际填充路径。
+每个新增物品和方块须加入对应模组创造栏，仅用户明确排除者例外。实现、模板及审查按[注册和验收](references/agent-development.md#mandatory-creative-inventory-inclusion)追到实际填充路径。
 
 ### 资产与表现
 
@@ -79,6 +79,6 @@ Skill version: `4.14.58`.
 
 - 行为变更主动跑非交互测试。新增或修改着色器必须实测[效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑，不依赖客户端或 MCP。世界效果用三维遮挡，编译、出图、提交与实机画面分验。
 - GUI 离线查询或游戏操作先读[MCP 模板](references/agent-integration-rules.md#coostackminecraft-mcp)。纯游戏任务只按需补诊断资料。操作前读[实操](references/agent-client.md#实操)，禁止用真实世界作夹具。
-- 仅检测外部 Minecraft MCP，不内置或安装。模组开发有则主动尽量实机验证，启动须 `readyToRun=true`；无 MCP 仅必要或用户要求时测客户端。按[预检](references/agent-client.md#启动测试端)核权。真人输入、主动学习、CU 各需独立授权。
+- 模组需客户端验收时按[授权流程](references/agent-client.md#启动测试端)主动复用或预览、补包、受管安装；新开优先离屏，须 `readyToRun=true`。不内置或擅装外部服务。无 MCP 仅必要或用户要求时测客户端。真人输入、主动学习须独立授权，禁用 CU 替代实操。
 
-共享内容用相对路径，位置从技能、项目、显式参数或环境解析，禁止写入本机绝对路径。文本 UTF-8 无 BOM；PowerShell 5.1 显式指定 UTF8，乱码先重读。
+共享内容仅用相对路径，由技能、项目、参数或环境定位。文本 UTF-8 无 BOM；PowerShell 5.1 显式指定 UTF8，乱码先重读。

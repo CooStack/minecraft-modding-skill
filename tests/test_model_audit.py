@@ -96,6 +96,59 @@ def test_mirror_inheritance_and_explicit_override(panels, atlas):
     assert face['alpha'] == ['unknown', 'opaque'] and face['kind'] == 'coplanar'
 
 
+@pytest.mark.parametrize('size,direction,side,u,v', [
+    ([0,2,2], 'east', '-X', 0,2), ([0,2,2], 'west', '+X', 2,2),
+    ([2,0,2], 'down', '-Y', 4,0), ([2,0,2], 'up', '+Y', 2,0),
+    ([2,2,0], 'north', '-Z', 0,0), ([2,2,0], 'south', '+Z', 2,0),
+])
+def test_geo_plane_keeps_real_sides_separate_and_checks_their_uv(atlas,size,direction,side,u,v):
+    sheet = cube([0]*3,size)
+    one_side = cube([0]*3,size,uv={direction:dict(uv=[10,10],uv_size=[2,2])})
+    atlas.paste(0,(u,v,u+2,v+2))
+    matches = {f['kind']:f for f in faces(sheet,one_side,atlas=atlas)}
+    assert set(matches)=={'transparent','opposed'}
+    assert matches['transparent']['faces']==[side,side] and matches['transparent']['area']==4
+    assert matches['transparent']['alpha']==['transparent','opaque']
+    assert matches['opposed']['alpha']==['opaque','opaque']
+    atlas.putpixel((u,v),255)
+    risk, = [f for f in faces(sheet,one_side,atlas=atlas) if f['kind']=='coplanar']
+    assert risk['faces']==[side,side] and risk['alpha']==['mixed','opaque']
+
+
+def test_rotated_single_sided_geo_planes_use_world_normals():
+    sheet = cube([-1,-1,0],[2,2,0],uv={'north':dict(uv=[0,0],uv_size=[2,2])})
+    flipped = sheet | dict(rotation=[180,0,0])
+    contact, = faces(sheet,flipped)
+    assert contact['kind']=='opposed' and contact['faces']==['-Z','-Z']
+    near, = faces(sheet,flipped | dict(uv={'south':dict(uv=[0,0],uv_size=[2,2])},origin=[-1,-1,.01]))
+    assert near['kind']=='near' and near['faces']==['-Z','+Z'] and near['gap']==.01
+    assert not faces(sheet,sheet | dict(origin=[1,-1,0]))
+
+
+@pytest.mark.parametrize('size,front,back,side', [
+    ([0,2,2],'east','west','+X'), ([2,0,2],'up','down','-Y'), ([2,2,0],'north','north','-Z'),
+])
+def test_mirrored_geo_plane_uses_vertex_side_not_uv_name(atlas,size,front,back,side):
+    atlas.paste(0,(0,0,2,2))
+    a = cube([0]*3,size,mirror=True,uv={front:dict(uv=[0,0],uv_size=[2,2])})
+    b = cube([0]*3,size,mirror=False,uv={back:dict(uv=[4,4],uv_size=[2,2])})
+    hit, = faces(a,b,atlas=atlas)
+    assert hit['kind']=='coplanar' and hit['faces']==[side,side] and hit['alpha']==['unknown','opaque']
+    del a['mirror']
+    rig = model_audit.Rig(geometry(dict(name='body',mirror=True,cubes=[a,b])),atlas)
+    assert any(f['kind']=='coplanar' for f in rig.faces(0))
+
+
+def test_missing_solid_face_cannot_hide_plane_risk(atlas):
+    sheet = cube([0]*3,[2,2,0])
+    shell = cube([-1]*3,[4]*3,uv={side:dict(uv=[0,0],uv_size=[2,2])
+                                   for side in ('east','west','north','south','up')})
+    matches = faces(sheet,sheet,shell,atlas=atlas)
+    assert [f['faces'] for f in matches if f['kind']=='coplanar']==[['-Z','-Z'],['+Z','+Z']]
+    assert not any(f['cover'] for f in matches)
+    assert not faces(sheet,atlas=atlas)
+
+
 def test_only_fully_opaque_enclosure_downgrades_risk(panels, atlas):
     shell = cube([-1, -1, -1], [5, 5, 5], uv=[0, 10])
     face, = faces(*panels, shell, atlas=atlas)
@@ -266,7 +319,8 @@ def test_bad_bone_hierarchy_is_rejected(panels, bones):
 
 @pytest.mark.parametrize('bad', [
     dict(origin=[True, 0, 0]), dict(rotation=[0, math.inf, 0]), dict(pivot=[1, 2]),
-    dict(size=[1, -1, 1]), dict(inflate=-2), dict(inflate=math.nan),
+    dict(size=[1, -1, 1]), dict(inflate=-2), dict(inflate=math.nan), dict(inflate=True),
+    dict(size=[0,1,1],inflate=-.1), dict(size=[0,1,math.inf]),
 ])
 def test_bad_cube_is_rejected(panels, bad):
     with pytest.raises(ValueError):
@@ -498,7 +552,7 @@ def test_cli_skips_unsupported_clips_without_losing_valid_result(resources):
     assert '未覆盖' in text
 
 
-def test_cli_marks_unscanned_flat_cube_and_preserves_existing_report(resources):
+def test_cli_scans_geo_plane_and_other_boxes_and_preserves_existing_report(resources):
     geo, _, out = resources
     data = json.loads(geo.read_bytes())
     data['minecraft:geometry'][0]['bones'][0]['cubes'].insert(0, cube([0, 0, 0], [0, 1, 1]))
@@ -506,10 +560,91 @@ def test_cli_marks_unscanned_flat_cube_and_preserves_existing_report(resources):
     invoke(geo, out, code=1)
     before = out.read_bytes()
     report = json.loads(before)
-    assert any('body#1' in note for note in report['notes'])
-    assert report['faces'][0]['pair'] == ['body#2', 'body#3']
+    assert not report['notes'] and report['blockers']==['surface']
+    assert report['parts']['body#1']['plane']=={'-X':'unknown','+X':'unknown'}
+    assert [r['pair'] for r in report['faces'] if r['kind']=='coplanar']==[
+        ['body#1','body#2'],['body#2','body#3']]
     invoke(geo, out, '--near', 1, code=2)
     assert out.read_bytes() == before
+
+
+def test_crossing_planes_and_solid_require_review_not_thickening(resources):
+    geo, _, out = resources
+    parts = [cube([-1,-1,0],[2,2,0],rotation=[0,35,0]),cube([0,-1,-1],[0,2,2]),cube([-.5]*3,[1]*3)]
+    write_json(geo,{'minecraft:geometry':[geometry(dict(name='body',cubes=parts))]})
+    invoke(geo,out,'--suggest')
+    report = json.loads(out.read_bytes())
+    assert not report['blocked'] and not report['faces'] and not report['repair']['steps']
+    assert [s for s in report['manual'] if '候选' in s]==[
+        f'静止相交候选 body#{a} / body#{b}' for a,b in [(1,2),(1,3),(2,3)]]
+
+
+@pytest.mark.parametrize('direction,code', [('north',1),('south',0)])
+def test_geo_plane_motion_checks_between_frames_and_distinguishes_opposed(resources,direction,code):
+    geo, animations, out = resources
+    sheet = cube([-1,-1,-1],[2,2,0],uv={direction:dict(uv=[0,0],uv_size=[2,2])})
+    body = geometry(dict(name='box',cubes=[cube([-2,-2,0],[4,4,2])]),dict(name='wing',cubes=[sheet]))
+    write_json(geo,{'minecraft:geometry':[body]})
+    clip = dict(animation_length=1,bones=dict(wing=dict(position={'0':[0,0,0],'1':[0,0,2]})))
+    write_json(animations,dict(animations=dict(move=clip)))
+    invoke(geo,out,'--animations',animations.name,'--fps',1,code=code)
+    report = json.loads(out.read_bytes())
+    motion = report['clips']['move']
+    assert not report['faces'] and not report['notes'] and report['blocked']==bool(code)
+    assert bool(motion['faces'])==bool(code) and bool(motion['opposed'])!=bool(code)
+    hit, = motion['faces'] or motion['opposed']
+    assert hit['times']==[.5] and hit['pair']==['box#1','wing#1'] and motion['frames']==[0,1]
+    assert {r['kind'] for r in motion['risks']}=={'center','obb'}
+
+
+def test_ineffective_plane_geometry_does_not_silently_pass(resources):
+    geo, _, out = resources
+    parts = [cube([0]*3,[1,0,0]),cube([0]*3,[0]*3),cube([0]*3,[2,2,0],uv={'up':{}}),
+             cube([0]*3,[1,1,1],inflate=-.5),cube([0]*3,[1,2,2],inflate=-.5),cube([0]*3,[1]*3,uv={})]
+    write_json(geo,{'minecraft:geometry':[geometry(dict(name='body',cubes=parts))]})
+    invoke(geo,out,code=1)
+    report = json.loads(out.read_bytes())
+    assert report['blocked'] and report['blockers']==['coverage'] and len(report['notes'])==5
+    assert list(report['parts'])==['body#5'] and report['parts']['body#5']['half']==[0,.5,.5]
+
+
+@pytest.mark.parametrize('data,source', [
+    (dict(elements=[dict(type='mesh',uuid='a')],outliner=['a']),'/elements/0'),
+    ({'minecraft:geometry':[geometry(dict(name='body',poly_mesh={'polys':[]}))]},'poly_mesh'),
+    ({'minecraft:geometry':[geometry(dict(name='body',poly_mesh={}))]},'poly_mesh'),
+    (dict(loader='example:mesh'),'加载器'),
+])
+def test_uncovered_only_is_blocked_not_a_spurious_clean_scan(tmp_path,data,source):
+    model, out = tmp_path/'model.json',tmp_path/'scan.json'
+    write_json(model,data)
+    text = invoke(model,out,'--suggest',code=1)
+    report = json.loads(out.read_bytes())
+    assert report['blocked'] and report['blockers']==['coverage'] and not report['parts']
+    assert source in report['notes'][0] and source in text and '等效检查与独立渲染' in text
+    assert not report['repair']['steps'] and '未发现阻断性重面' not in text
+
+
+def test_mesh_does_not_hide_other_risks_or_allow_partial_fix(tmp_path):
+    model, out, fixed = tmp_path/'item.bbmodel',tmp_path/'scan.json',tmp_path/'copy.bbmodel'
+    panel = {'from':[0,0,0],'to':[1,1,0],'faces':{'north':{'texture':0}}}
+    data = dict(elements=[panel | dict(uuid='a'),dict(type='mesh',uuid='m'),panel | dict(uuid='b')],
+                outliner=['a','m','b'])
+    write_json(model,data)
+    original = model.read_bytes()
+    invoke(model,out,'--fix',fixed.name,code=1)
+    report = json.loads(out.read_bytes())
+    assert report['blocked'] and set(report['blockers'])=={'coverage','surface'}
+    assert '/elements/1' in report['notes'][0] and report['faces'][0]['kind']=='coplanar'
+    assert {p['path'] for p in report['parts'].values()}=={'/elements/0','/elements/2'}
+    assert not report['repair']['steps'] and model.read_bytes()==original and not fixed.exists()
+
+
+def test_repair_must_not_move_relative_resources_out_of_directory(resources):
+    geo, _, out = resources
+    fixed = geo.parent/'other'/'fixed.json'
+    fixed.parent.mkdir()
+    assert '同目录' in invoke(geo,out,'--fix',fixed,code=2)
+    assert not fixed.exists() and not out.exists()
 
 
 @pytest.mark.parametrize('args', [('--hit', 0.2), ('--clip', 'turn'), ('--fps', 0), ('--near', 'nan'), ('--near',0)])

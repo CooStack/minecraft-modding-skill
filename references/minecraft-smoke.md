@@ -60,10 +60,10 @@ Bad examples:
 
 ## Integration pattern
 
-Prefer a project-local smoke driver abstraction. The test should call a small interface such as:
+Use the [authorized client flow](minecraft-mcp-recovery.md#启动客户端) before running a smoke case. Reuse the project's driver. Test discovery and fixtures must not install or launch a client. Bind only to the verified target; fail closed if unavailable. Run only authorized actions and release the task even on failure:
 
-- launch or attach client
-- load test world
+- attach to the verified client
+- enter the authorized test world, never implicitly create one
 - enable shader or render path
 - wait for one known frame boundary
 - capture a frame

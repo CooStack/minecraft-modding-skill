@@ -116,7 +116,9 @@ def measure(model, texture, report=None):
             w,h,d = sizes
             if min(u,v)<0 or u+2*(w+d)>logical[0] or v+d+h>logical[1]:
                 raise ValueError('盒式 UV 越界')
-            faces = dict.fromkeys(dims,{}) if geo or faces is None else faces
+            if geo or faces is None:
+                # 隐式盒式 UV 会列出六个方向，零厚矩形仅有正反两面可量。
+                faces = {key: {} for key, spans in dims.items() if min(spans)>0}
         if not faces:
             raise ValueError('缺失面 UV')
         for key,face in faces.items():

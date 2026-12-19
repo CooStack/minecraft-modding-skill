@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 import time
 
 from mc_ideas import system_cards
-from mc_hook import BRIEF_DOMAINS
+from mc_hook import card_id
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,8 +28,7 @@ def sources():
 
 def fingerprint(paths):
     digest = sha256()
-    for term in sorted(BRIEF_DOMAINS):
-        digest.update(term.encode() + b'\0')
+    digest.update(card_id('owner', 'section', 2).encode() + b'\0')
     for path in [*paths, ROOT/'scripts/mc_index.py', ROOT/'scripts/mc_ideas.py']:
         digest.update(path.relative_to(ROOT).as_posix().encode() + b'\0')
         digest.update(sha256(path.read_bytes().replace(b'\r\n', b'\n')).digest())
@@ -38,7 +37,8 @@ def fingerprint(paths):
 
 def terms(title, summary, hints, body):
     weights = {}
-    for text, weight in ((body, 1), (summary, 4), (title, 7), (hints, 9)):
+    # 总标题在一本书中反复出现，不能当成下属每一段的专门依据。
+    for text, weight in ((body, 1), (summary, 4), (title.split(' · ')[-1], 7), (hints, 9)):
         for word in WORDS.findall(text.casefold()):
             if word.isascii():
                 weights[word] = weight + 1
@@ -157,7 +157,8 @@ def populate(db, paths):
     db.executescript('''
         create table metadata(fingerprint text);
         create table cards(id text primary key, hash text, source text, line integer, title text,
-                           summary text, priority integer, versions text, loaders text);
+                           summary text, priority integer, versions text, loaders text, hints text);
+        create index cards_by_source on cards(source);
         create table terms(term text, id text, weight integer, primary key(term, weight desc, id)) without rowid;
     ''')
     seen = set()
@@ -174,12 +175,14 @@ def populate(db, paths):
             continue
         seen.add(content)
         digest = sha256(f'{content}\0{hints}\0{body}'.encode()).hexdigest()
-        key = sha256(f'{owner}\0{title}\0{positions[owner, title]}'.encode()).hexdigest()[:12]
-        db.execute('insert into cards values(?,?,?,?,?,?,?,?,?)',
-                   (key, digest, source, line, title, summary, priority, versions, loaders))
-        # 条件卡只用首个线索入索引，避免通用的「模型」「实体」绕过委托范围判断。
-        route = hints.partition(' ')[0]
-        weights = {route: 10} if source.endswith('.md') and route in BRIEF_DOMAINS else terms(title, summary, hints, body)
+        key = card_id(owner, title, positions[owner, title])
+        db.execute('insert into cards values(?,?,?,?,?,?,?,?,?,?)',
+                   (key, digest, source, line, title, summary, priority, versions, loaders, hints.casefold()))
+        # 经验按显式线索召回。系统分片保留词片发现能力，排序时复核完整线索。
+        if hints and source.endswith('.md'):
+            weights = dict.fromkeys(hints.casefold().split(), 10)
+        else:
+            weights = terms(title, summary.partition(' 边界：')[0], hints, body)
         db.executemany('insert into terms values(?,?,?)', ((term, key, weight) for term, weight in weights.items()))
     return len(seen)
 

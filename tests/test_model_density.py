@@ -49,6 +49,16 @@ def test_geo_signed_uv(tmp_path):
     compare(tmp_path,geo(dict(north=dict(uv=[2,4],uv_size=[-2,-4]))),java(2),0)
 
 
+@pytest.mark.parametrize('size', [[2,4,0], [2,0,4], [0,4,2]])
+def test_flat_box_density_uses_only_real_surfaces(tmp_path, size):
+    plane = geo([0,0])
+    plane['minecraft:geometry'][0]['bones'][0]['cubes'][0]['size'] = size
+    assert 'faces=2 U=2/2/2 V=1/1/1' in compare(tmp_path, plane, java(2), 0)
+    # 未展开时不能把密度可算误报为逐面像素已核实。
+    report = face_report(tmp_path, plane, '--texture', tmp_path/'a.png', code=2)
+    assert not report['faces'] and len(report['gaps']) == 2
+
+
 def test_same_median_different_distribution(tmp_path):
     assert '联合分布' in compare(tmp_path,java(1,2,3),java(2),1)
 

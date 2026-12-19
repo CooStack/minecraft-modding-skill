@@ -1,6 +1,6 @@
 # 构建来源与运行端边界证据
 
-按改动只读相关节。先核对[版本基线](agent-compat-baseline.md)和[验证范围](../SKILL.md#verification-scope)。下例针对 Fabric 内容模组，不更换已有加载器、映射、工具链或版本。构建前检查任务依赖，不执行启动游戏、安装或发布任务。
+按改动只读相关节。先核对[版本基线](agent-compat-baseline.md)和[验证范围](../SKILL.md#verification-scope)。下例针对 Fabric 内容模组，不更换已有加载器、映射、工具链或版本。构建取证前检查任务依赖，避免构建隐式启动游戏、安装或发布；客户端验收另按[启动流程](minecraft-mcp-recovery.md#启动客户端)执行。
 
 ## 运行端检查
 

@@ -300,7 +300,7 @@ For gameplay checks driven through a Minecraft MCP shared by multiple agents, fi
 
 - Compile with the project's chosen Gradle path. In this workspace policy, use system `gradle` when Gradle is required.
 - Check dedicated-server classloading for common/server changes that might reference client classes.
-- Check client startup for renderer/resource changes.
+- For renderer/resource changes follow [authorized reuse, preparation and startup](../minecraft-mcp-recovery.md#启动客户端); verify the change in the matching client.
 - Test the actual gameplay path, not only compilation.
 - For serialization/sync, test save/load and reconnect or dimension transition when relevant.
 

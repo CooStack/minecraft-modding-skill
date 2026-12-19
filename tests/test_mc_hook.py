@@ -47,6 +47,189 @@ class HookTest(unittest.TestCase):
                     self.assertEqual(mc_hook.inject(dict(prompt='Minecraft 负重步态，' + limit, host=host, cwd=str(ROOT))), '')
                     detect.assert_not_called()
 
+    def test_skill_maintenance_is_not_mod_development(self):
+        for host in ('codex', 'dsh'):
+            for prompt in ('修改当前工作区的 minecraft-modding-guide 技能，恢复 Minecraft 离屏测试端启动。用例包括 Fabric、NeoForge 和旧服务。',
+                           '我怀疑模型指导，建模指导中混入了降质模型，导致严重误导了智能体，我要求你对MC开发 参考相关，指导相关的内容进行审查',
+                           'MC 建模指南里的贴图和动画规则有问题，检查检索代码',
+                           '请审查 MC 开发参考和特效指导，找出误导性描述',
+                           '修复 Minecraft 建模指导的自动推荐，反例是“制作一把武器模型”',
+                           '审查 Minecraft modding skill 的特效和建模指导，修复自动注入'):
+                trace = {}
+                with patch.object(mc_hook.env, 'detect') as detect:
+                    self.assertEqual(mc_hook.inject(dict(prompt=prompt, host=host, cwd=str(ROOT)), trace), '')
+                    detect.assert_not_called()
+            for prompt in ('根据 minecraft-modding-guide 给 Minecraft 模组做魔法特效',
+                           '按建模指导给 Minecraft 模组制作魔法特效',
+                           '给 Minecraft 模组制作魔法特效，另外审查建模指导',
+                           '更新 minecraft-modding-guide，同时在模组里制作魔法特效'):
+                self.assertIn('独特变化', mc_hook.inject(dict(prompt=prompt, host=host)), prompt)
+
+    def test_model_creation_does_not_imply_attachment_or_form_feedback(self):
+        for phrase in ('建模：做一把华丽的双手战斧', '做一个高精度的怀表模型', '制作精细的望远镜模型',
+                       '不要低模而要做一把立体双手战斧模型', '给模型做一套 UV 展开'):
+            text, trace = self.run_prompt('MC ' + phrase)
+            self.assertTrue(text, phrase)
+            self.assertFalse({'attachment', 'form_context', 'corolla'} & trace['direct'].keys(), phrase)
+            self.assertNotIn('积雪屋顶', text)
+            self.assertNotIn('暂遮花头', text)
+            self.assertFalse(any(c['source'].endswith('.tsv') for c in trace['selected']), phrase)
+
+    def test_decisions_not_medium_or_word_fragments(self):
+        for phrase in ('磨粉机只在有电时保留加工进度', '机器菜单显示库存数量', '玩家悬停显示语言文件的翻译键',
+                       '物品配方的输出数量', '注册动画控制器', '挥击只触发音效，不改动画'):
+            _, trace = self.run_prompt('Minecraft 模组 ' + phrase)
+            media = [c['domain'] for c in trace['selected'] if c['source'].endswith('/media.md')]
+            self.assertFalse(set(media) - {'sound'}, (phrase, media))
+
+    def test_short_game_context_survives_pruning_but_does_not_drive_ranking(self):
+        for host in ('codex', 'dsh'):
+            for phrase, relevant in (('MC 机器菜单显示库存数量', 'gui'), ('MC 药水状态效果持续时间', 'effect')):
+                trace = {}
+                mc_hook.inject(dict(prompt=phrase, host=host), trace)
+                self.assertEqual([c['domain'] for c in trace['selected']], [relevant], (host, phrase))
+            self.assertFalse(mc_hook.inject(dict(prompt='制作普通网页菜单显示库存数量', host=host)))
+
+    def test_specific_mechanisms_beat_neighbouring_subjects(self):
+        for phrase, required, unrelated in (
+            ('制作一个青铜天文仪模型，支架连接很突兀', 'attachment', 'form_context'),
+            ('模型同色涂装，面板接缝太抢眼', 'paint', 'gui'),
+            ('机械模型的表盘匀速旋转', 'transmission', 'gui'),
+            ('挥击动画提前减速，打中像棉花', 'easing', 'effect'),
+            ('手持物品动画切槽后手臂拉伸', 'held_motion', 'storage'),
+            ('机器人待机动画僵硬', 'pose', 'machine'),
+            ('药水状态效果会不会互相覆盖', 'effect', 'particle'),
+            ('给地牢箱子增加随机奖励', 'loot', 'storage'),
+            ('服务端命令怎样区分查询和修改权限', 'command', 'gui'),
+        ):
+            _, trace = self.run_prompt('Minecraft 模组 ' + phrase)
+            domains = {c['domain'] for c in trace['selected']}
+            self.assertIn(required, domains, phrase)
+            self.assertNotIn(unrelated, domains, phrase)
+
+    def test_postposed_exclusions_distinguish_preservation_from_no_edit(self):
+        for suffix in ('动画不要动', '动画先别改', '动画禁止修改', '模型和动画都不用调整'):
+            _, trace = self.run_prompt('MC 模组修改弓箭的伤害倍率，' + suffix)
+            self.assertIn('animation', trace['exclusions'], suffix)
+            self.assertNotIn('animation', trace['direct'], suffix)
+        _, trace = self.run_prompt('MC 制作挥击动画，动画不要简化')
+        self.assertIn('animation', trace['direct'])
+
+    def test_project_does_not_resolve_explicit_comparison_or_merge_migration_endpoints(self):
+        environment = dict(minecraft=True, versions=['1.21.1'], loaders=['fabric'])
+        with patch.object(mc_hook.env, 'detect', return_value=environment):
+            _, trace = self.run_prompt('MC 模组对比 Fabric 1.21.1 和 NeoForge 26.4 的注册', cwd=str(ROOT))
+            self.assertEqual(trace['scope'], {'versions': [], 'loaders': []})
+            _, trace = self.run_prompt('把 Fabric 1.21.1 模组迁移到 26.4', cwd=str(ROOT))
+            self.assertEqual(trace['scope'], {'versions': ['26.4'], 'loaders': []})
+
+    def test_visual_evidence_without_magic_keywords(self):
+        for host in ('codex', 'dsh'):
+            for phrase in ('霜冻光环效果，有冰晶从地面向外蔓延', '霜冻光环特效，有冰晶从地面向外蔓延',
+                           '冰晶护盾，命中时盾面出现一圈扩散的涟漪', '岩壁上浮现一圈向外扩散的光纹'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC 做一个' + phrase), trace)
+                self.assertIn('独特变化', text, (host, phrase))
+                self.assertNotIn('effect', trace['direct'])
+                self.assertFalse(any(c['source'].endswith('.tsv') for c in trace['selected']))
+                if '护盾' in phrase:
+                    self.assertIn('世界锚定与观察者反馈', [c['title'] for c in trace['selected']])
+        for phrase in ('冰晶护盾抵扣伤害', '霜冻光环效果给附近生物减速十秒', '药水效果可叠加', '挥击的伤害判定'):
+            _, trace = self.run_prompt('MC 模组 ' + phrase)
+            self.assertFalse(set(mc_hook.VFX).intersection(trace['direct']), phrase)
+
+    def test_motion_cues_beat_incidental_animation(self):
+        for phrase in ('给长枪做有打击感的挥击动画', '挥击动画怎么做', '设计火铳开火动画，表现明显的后坐力'):
+            _, trace = self.run_prompt('MC ' + phrase)
+            first = trace['selected'][0]
+            self.assertEqual(first['title'], '动画的节奏与爆发力', phrase)
+            self.assertTrue(first['matched'] and all(t in phrase for t in first['matched']))
+            self.assertFalse({'micro_motion', 'particle', 'model'} & {c['domain'] for c in trace['selected']})
+
+    def test_disjoint_decisions_can_share_a_domain(self):
+        _, trace = self.run_prompt('Minecraft 模组优化空闲轮询和缓存失效，减小每刻开销')
+        titles = [c['title'] for c in trace['selected'] if c['domain'] == 'tick']
+        self.assertCountEqual(titles, ['控制空闲开销之前先找唤醒来源', '缓存必须能解释命中和失效'])
+        _, trace = self.run_prompt('Minecraft 模组优化性能')
+        self.assertLessEqual(sum(c['domain'] == 'tick' for c in trace['selected']), 1)
+
+    def test_feedback_is_opt_in_bounded_and_cannot_bypass_scope(self):
+        from mc_ideas import experience_hits
+        prompt = 'MC 建模：做一把华丽的双手战斧'
+        with patch.dict(os.environ, MC_HOOK_FEEDBACK=''):
+            _, plain = self.run_prompt(prompt)
+            _, alternative = self.run_prompt('MC 模型的叶柄连接突兀')
+        model = next(c for c in plain['selected'] if c['domain'] == 'model')
+        self.assertEqual(model['bias'], 0)
+        self.assertEqual(model['score'], model['relevance'])
+        unrelated = next(c['id'] for c in alternative['selected'] if c['domain'] == 'attachment')
+        feedback = {model['id']: [1, 3], unrelated: [100000, 0]}
+        with patch.dict(os.environ, MC_HOOK_FEEDBACK=json.dumps(feedback)):
+            _, trace = self.run_prompt(prompt)
+            manual = [c for _, c in experience_hits(ROOT/'references/experience', prompt)]
+            for cards in (trace['selected'], manual):
+                self.assertNotIn(unrelated, {c['id'] for c in cards})
+                card = next(c for c in cards if c['id'] == model['id'])
+                self.assertAlmostEqual(card['bias'], -1/3, places=4)
+                self.assertEqual(card['score'], round(model['relevance'] - 2/3, 2))
+            self.assertLessEqual(abs(mc_hook.preferences()[unrelated]), 1)
+            self.assertFalse(self.run_prompt('审查 MC 建模指导中的误导案例')[0])
+        for invalid in ('not-json', '[]', '{"k":[true,1]}', '{"k":[2,-1]}', 'x'*17000):
+            with patch.dict(os.environ, MC_HOOK_FEEDBACK=invalid):
+                self.assertEqual(mc_hook.preferences(), {})
+
+    def test_feedback_only_breaks_close_rankings(self):
+        prompt = 'Minecraft 模组分析轮询和缓存'
+        with patch.dict(os.environ, MC_HOOK_FEEDBACK=''):
+            _, trace = self.run_prompt(prompt)
+        close = [c for c in trace['selected'] if c['domain'] == 'tick']
+        self.assertEqual(len(close), 2)
+        feedback = {close[0]['id']: [0, 4], close[1]['id']: [4, 0]}
+        with patch.dict(os.environ, MC_HOOK_FEEDBACK=json.dumps(feedback)):
+            _, trace = self.run_prompt(prompt)
+        self.assertEqual([c['id'] for c in trace['selected'] if c['domain'] == 'tick'], [c['id'] for c in reversed(close)])
+
+    def test_restricting_an_action_does_not_exclude_its_objects(self):
+        for prompt in ('不要简化模型和特效', '不要过度压缩模型，也不要牺牲粒子表现',
+                       '制作一只冰龙模型，不要删掉火焰特效', '模型与特效不要省略细节',
+                       '建模要完整，特效不要简化', 'do not simplify the model and VFX'):
+            _, trace = self.run_prompt('Minecraft ' + prompt)
+            self.assertTrue({'model', 'particle'} <= {c['domain'] for c in trace['selected']}, prompt)
+            self.assertFalse({'model', 'particle'}.intersection(trace['exclusions']), prompt)
+        for prompt, keep, skip in (('不要模型，只做特效', 'particle', 'model'),
+                                   ('不做特效，只改模型', 'model', 'particle'),
+                                   ('建模与动画不要省略细节，特效不做', 'model', 'particle'),
+                                   ('模型和动画都不改，只做特效', 'particle', 'model'),
+                                   ('不要用粒子替代模型', 'model', 'particle'),
+                                   ('做武器特效，不用音效', 'particle', 'sound')):
+            _, trace = self.run_prompt('Minecraft 模组 ' + prompt)
+            self.assertIn(keep, {c['domain'] for c in trace['selected']}, prompt)
+            self.assertIn(skip, trace['exclusions'], prompt)
+            self.assertNotIn(skip, trace['direct'], prompt)
+
+    def test_vfx_selects_the_actual_decision_not_a_shared_word(self):
+        for prompt, section in (
+            ('制作黑洞特效', '着色器试作与效果验证'), ('热浪画面折射', '着色器试作与效果验证'),
+            ('热浪折射保护前景', '着色器试作与效果验证'), ('修复半透明遮挡', '着色器试作与效果验证'),
+            ('黑洞吸积盘特效', '世界锚定与观察者反馈'),
+            ('三维护盾特效', '世界锚定与观察者反馈'), ('穿过光束时柱身翻面', '世界锚定与观察者反馈'),
+            ('设计冲击帧', '瞬时画风突变与冲击帧设计'), ('爆炸后余烟消散', '动画的节奏与爆发力'),
+            ('爆炸特效穿帮', '特效交付与连续性'), ('给武器做粒子特效', '特效力度与焦点'),
+            ('做一只发光水母模型和触须特效', '特效力度与焦点'), ('制作一只冰龙模型和火焰特效', '特效力度与焦点'),
+        ):
+            for host in ('codex', 'dsh'):
+                trace = {}
+                mc_hook.inject(dict(host=host, prompt='Minecraft ' + prompt), trace)
+                cards = trace['selected']
+                self.assertIn(section, [c['title'] for c in cards[:3]], (host, prompt))
+                self.assertFalse(any('迁移时' in c['title'] or '可见穿模' in c['title'] or '寒冷' in c['title']
+                                     for c in cards), (host, prompt))
+        _, trace = self.run_prompt('Minecraft 给武器做粒子特效和击中音效，还需同步到附近玩家')
+        self.assertTrue({'particle', 'sound', 'sync'} <= {c['domain'] for c in trace['selected']})
+        for prompt in ('护盾抵扣伤害', '药水状态效果', '黑洞吞噬物品判定', '风帆模型有纸片感', '火焰只扰动自身纹理'):
+            _, trace = self.run_prompt('Minecraft 模组 ' + prompt)
+            self.assertFalse(set(mc_hook.VFX).intersection(trace['direct']), prompt)
+
     def test_asset_experience_by_subject(self):
         for subject, expected in [('驮兽灰模', '承力路径'), ('负重步态', '支撑足'),
                                   ('飞鸟振翅', '翼尖轨迹'), ('加工进度', '空行程'),
@@ -94,12 +277,18 @@ class HookTest(unittest.TestCase):
     def test_select_surface_scope_before_splitting(self):
         for prompt in ('盛开的花如何建模', '制作花冠模型', '花瓣太碎', '做一丛花丛模型', '绘制花朵贴图', '花卉建模'):
             text, _ = self.run_prompt('Minecraft ' + prompt)
-            self.assertIn('连续色面先试整面表达', text, prompt)
-            self.assertIn('花瓣默认先画整朵花冠', text, prompt)
-            self.assertIn('浅展花优先用连续透明纹理', text, prompt)
-            self.assertIn('杯状包合或独立运动仍分件', text, prompt)
-        text, _ = self.run_prompt('Minecraft 圆盘合成配方')
-        self.assertNotIn('盘状裁切', text)
+            self.assertIn('先看整朵花冠', text, prompt)
+            self.assertIn('侧影、遮挡与动作分件', text, prompt)
+            self.assertIn('杯状包合', text, prompt)
+            self.assertIn('不把整朵花等同于单张平面', text, prompt)
+        for prompt in ('翼膜收尖', '风帆的帆布厚薄比例', '制作带金属风扇叶片的机械模型', '制作厚重的铸铁花瓣模型'):
+            text, trace = self.run_prompt('Minecraft ' + prompt)
+            self.assertIn('单片厚度', text, prompt)
+            self.assertNotIn('整朵花', text, prompt)
+            self.assertNotIn('corolla', trace['direct'], prompt)
+        for prompt in ('圆盘合成配方', '花朵掉落配方'):
+            text, _ = self.run_prompt('Minecraft ' + prompt)
+            self.assertNotIn('整朵花', text)
 
     def test_attachment_before_feedback_and_after_local_revision(self):
         for prompt in ('制作一把花杖模型', '建模，做有叶片的花盆', '叶子像纸片插在根茎上面',
@@ -263,6 +452,16 @@ class HookTest(unittest.TestCase):
             text, trace = self.run_prompt('Minecraft 26.4 NeoForge BlockEntity 注册迁移', cwd=str(ROOT))
         self.assertTrue(text)
         self.assertEqual(trace['environment']['versions'], ['1.21.1'])
+
+    def test_migration_target_does_not_depend_on_last_mention(self):
+        for query in ('从 Fabric 1.21.1 迁移至 26.4 NeoForge，旧工程是 Fabric 1.21.1',
+                      '迁移到 NeoForge 26.4，原工程用 Fabric 1.21.1',
+                      'Fabric 1.21.1 → NeoForge 26.4，保留 Fabric 1.21.1 的行为',
+                      'port to NeoForge 26.4 from Fabric 1.21.1'):
+            _, trace = self.run_prompt('Minecraft 模组迁移 ' + query)
+            self.assertEqual(trace['targets'], {'versions': ['26.4'], 'loaders': ['neoforge']}, query)
+        _, trace = self.run_prompt('Minecraft 模组对比 Fabric 1.21.1 和 NeoForge 26.4 的注册')
+        self.assertEqual(trace['targets'], {'versions': [], 'loaders': []})
 
     def test_actual_jsonl_process_fail_open_and_stdout(self):
         completed = subprocess.run([sys.executable, '-B', '-X', 'utf8', str(ROOT / 'scripts/mc_hook.py')],

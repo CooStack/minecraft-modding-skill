@@ -4,7 +4,7 @@
 
 先写明用户要求的执行者、允许改变的对象和可观察终态。仅查询已有经验可直接跳到 [GUI 技能表](#gui-技能表)。实操按下面三步准备，按需读取表中相应章节。
 
-1. 支持用途筛选时先用 `session_prepare`。模组实测传 `purpose="mod_test"` 和 `requiredMods`，按当前工程模组 ID 和精确版本匹配 `loadedMods`，未命中不得沿用旧绑定。建造传 `build`，可跨工作区。指定窗口传 `target` 和完整 `windowTitle`。用 `list_instances` 核对候选，唯一匹配且已授权才可直接用，多目标按用户指定 `instanceId`。`offline` 或零实例表示服务已响应但目标未连接。受托实测且未指定目标时先排除正在启动的客户端，再按[启动预检](minecraft-mcp-recovery.md#启动客户端)处理。
+1. 先用 `session_prepare`。模组实测传 `purpose="mod_test"` 和 `requiredMods`，按当前工程模组 ID 和精确版本匹配 `loadedMods`，指定目标时附加限制而不省略工程核验。建造传 `build`，可跨工作区。非模组实测指定窗口传 `target` 和完整 `windowTitle`。用 `list_instances` 核对候选，唯一匹配且已授权才可直接用，多目标按用户指定 `instanceId`。筛选无结果不证明离线。模组开发需客户端验收时按[启动客户端](minecraft-mcp-recovery.md#启动客户端)主动复用或在授权内准备新端，不对指定目标另起实例。
 
    同次 `session_prepare` 用 `requirements` 列必需能力，`describe` 同查最多 12 个方法，读 `methods` 的必填项、参数、示例和结果字段。地形编辑查 `["world.survey","world.draw"]`，同时描述 `["edit_query","edit_preview","edit_run"]`。按需追加供给、取证和清理。旧服务用 `list_instances`、`get_permission_status` 和实际目录。
 2. 查看 `status`、`nextAction`、`checks` 和 `targetRevision`。即使 `allAvailable=true`，`resourceReady=null` 仍要查物品、目标实体、可达性与区块。写入前标出受阻阶段，先验证替代路径也可用。只继续已授权且可独立验收的阶段。遇到陌生能力用 `capability_search(query=…)` 筛选，再用 `method` 查看当前 Schema 和可用示例。
@@ -45,7 +45,7 @@
 |---|---|---|
 | 浏览“梦”的压缩大纲 | `gui_presets(outline=true)` | 按 `query` 搜操作意图或结果，已知模组时加 `modId`，用 `limit` 缩小候选。只展开相关章节。 |
 | 查一项技能 | `gui_presets(presetId=…)` | 将大纲 `items[].id` 作为 `presetId`。比较起始页、要求、预期结果、项目和游戏及模组版本。重名时加 `modId`。命中但不适用时检查当前界面。 |
-| 执行已验证路径 | `gui_run(presetId=…)` | 学习章节传对应 `modId` 和 `modVersion`，建档按需传 `worldName`。确认目标、写权限和起始状态，执行后核对终态。离线参考条目只能查阅。若无相符预设，单人创造建档可用 `create_creative_world`。 |
+| 执行已验证路径 | `gui_run(presetId=…)` | 学习章节传对应 `modId` 和 `modVersion`。确认目标、写权限和起始状态，执行后核对终态。离线参考条目只能查阅。进入或新建单人世界先按[世界入口](minecraft-mcp-recovery.md#创建或进入世界)核权，不能因缺预设而擅自建档。 |
 | 首次遇到界面或路径失效 | `get_screen_components` | 核对当前页和可用控件。优先稳定的 `translationKey`，没有键时用精确 `label` 和页面条件缩小范围。重复、禁用或缺失时先确认状态。 |
 | 单步或连续菜单 | `screen_click` 或 `screen_batch` | 单步提供 `translationKey` 或 `label`，可附 `screen`。连续步骤一次提交，每步核对 `screen`，用 `expectScreen` 断言结果页。按暴露的字段类型填写。只有原子控件接口时才用 `screen_component_action`，切页重读 `screenId`、`widgetId`。 |
 | 工作台、机器或容器 | `actor_menu_state` → `actor_menu_click` → `actor_menu_state` | 假玩家已打开独立菜单时，核对容器、状态版本、槽位与物品变化。菜单跳转经验只能覆盖实际可见、可操作的控件。 |

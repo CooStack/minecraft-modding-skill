@@ -82,14 +82,14 @@ interface SmokeClientHarness {
     /** 提供项目测试工具与模板之间的绑定入口。 */
     companion object {
         /**
-         * 连接现有客户端测试工具，或按项目约定创建测试客户端。
+         * 仅连接按启动流程核验过的授权测试端；目标不符时失败，不安装或启动。
          *
-         * 示例：`val client = SmokeClientHarness.attachOrLaunch()`。
+         * 示例：`val client = SmokeClientHarness.attachVerified()`。
          *
          * @return 可执行冒烟测试操作的项目适配器
          */
-        fun attachOrLaunch(): SmokeClientHarness {
-            TODO("请接入 Fabric、Forge、NeoForge 或项目现有的运行时冒烟测试工具")
+        fun attachVerified(): SmokeClientHarness {
+            TODO("请绑定项目已有的已核验测试端")
         }
     }
 }

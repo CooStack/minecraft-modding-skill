@@ -1,3 +1,4 @@
+from collections import defaultdict
 import json
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ CASES = json.loads(Path(__file__).with_name('hook_quality.json').read_text(encod
 
 def evaluate():
     rows = []
-    with TemporaryDirectory() as root, patch.dict(os.environ, MC_HOOK_CACHE=str(Path(root) / 'cache')):
+    with TemporaryDirectory() as root, patch.dict(os.environ, MC_HOOK_CACHE=str(Path(root) / 'cache'), MC_HOOK_FEEDBACK=''):
         with patch.object(sys, 'path', [str(Path(__file__).resolve().parents[1] / 'scripts'), *sys.path]):
             from mc_hook import inject
 
@@ -32,12 +33,24 @@ def evaluate():
                 forbidden = set(case['forbidden'])
                 estimate = (len(text.encode('utf8')) + 2) // 3
                 rows.append(dict(number=number, gold=gold, implicit=implicit, domains=domains,
-                                 allowed=domains & set(case['allowed']), expected=set(case['intents']),
+                                  allowed=set(case['allowed']), expected=set(case['intents']),
                                  banned=injected if '*' in forbidden else injected & forbidden,
                                  tokens=debug.get('tokens', estimate), estimate=estimate, budget=case['budget'],
                                  length=len(text), selected=selected, intents=debug['intents'],
                                  duplicates=len(selected) - len({entry['summary'].strip() for entry in selected})))
     return rows
+
+
+def exposure(rows):
+    """仅汇总固定集上真实选中的卡；领域偏离是待复核信号，不是用户差评。"""
+    by_id = defaultdict(list)
+    for row in rows:
+        for card in row['selected']:
+            by_id[card['id']].append((row, card))
+    for key, items in by_id.items():
+        off_topic = [r['number'] for r,c in items if c['domain'] not in r['gold'] | r['allowed']]
+        yield dict(id=key, title=items[0][1]['title'], count=len(items),
+                   domains=sorted({c['domain'] for _,c in items}), off_topic=off_topic)
 
 
 def report(rows):
@@ -51,7 +64,7 @@ def report(rows):
     lengths = sorted(r['length'] for r in rows if r['length'])
     total = sum(len(r['selected']) for r in rows)
     duplicates = sum(r['duplicates'] for r in rows)
-    extended = hits + sum(len(r['allowed']) for r in positives)
+    extended = hits + sum(len(r['allowed'] & r['domains']) for r in positives)
     intents = sum(len(r['expected'] & set(r['intents'])) for r in positives)
     intent_count = sum(len(set(r['intents'])) for r in positives)
     intent_gold = sum(len(r['expected']) for r in positives)
@@ -72,6 +85,9 @@ def report(rows):
     if lengths:
         print(f'非空注入 {len(lengths)} 次，字符数 mean={mean(lengths):.1f} '
               f'p95={lengths[(95 * len(lengths) - 1) // 100]} max={lengths[-1]}')
+    repeated = [c for c in exposure(rows) if c['count'] > 1]
+    for c in sorted(repeated, key=lambda c: (-len(c['off_topic']), -c['count'], c['id']))[:8]:
+        print(f'复现 {c["id"]} {c["title"]} 次数={c["count"]} 领域={c["domains"]} 偏离题号={c["off_topic"]}')
     for r in rows:
         missing = r['gold'] - r['domains']
         extra = r['domains'] - r['gold']
@@ -85,6 +101,14 @@ def report(rows):
 
 
 class HookQualityTests(unittest.TestCase):
+    def test_exposure_distinguishes_frequent_from_unrelated(self):
+        rows = [dict(number=i, gold={'storage'}, allowed={'sync'},
+                     selected=[dict(id='k', title='同一条目', domain=d)])
+                for i,d in enumerate(('storage', 'sync', 'model'), 1)]
+        card, = exposure(rows)
+        self.assertEqual(card['count'], 3)
+        self.assertEqual(card['off_topic'], [3])
+
     def test_independent_cases(self):
         self.assertGreaterEqual(len(CASES), 60)
         self.assertEqual(len({case['prompt'].strip().casefold() for case in CASES}), len(CASES))

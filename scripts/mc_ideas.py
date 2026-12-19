@@ -9,7 +9,8 @@ import sqlite3
 import zlib
 
 from mc_community import catalog, rank, permalink
-from mc_hook import BRIEF_DOMAINS, DOMAINS, EXCLUDE, LOCAL_EDIT, asset_briefs
+from mc_hook import (DOMAINS, EXCLUDE, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, analyze, card_id, cue_score,
+                     development_request, independent_terms, media_match, preferences, recommendation, system_evidence)
 
 
 def studies(root, version):
@@ -74,43 +75,46 @@ def topic_hits(root, phrase):
 
 
 def experience_hits(folder, phrase):
-    query = phrase.casefold()
-    positive = EXCLUDE.sub(' ', query)
-    briefs = asset_briefs(positive)
+    phrase = development_request(phrase)
+    if not phrase:
+        return
+    positive = EXCLUDE.sub(' ', phrase.casefold())
+    direct = analyze(phrase)[0]
+    scoped = {t for d in direct for t in DOMAINS[d].split()}
+    bias = preferences()
+    words = set(re.findall(r'[a-z0-9_]+|[一-鿿]{2,}', positive))
     for path in sorted(folder.glob('*.md')):
         if path.stem=='index':
             continue
-        search = positive if path.stem=='media' else query
-        words = set(re.findall(r'[a-z0-9_]+|[一-鿿]{2,}',search))
         text = path.read_text(encoding='utf8')
         for section in re.finditer(r'(?ms)^## (.+?)\n(.*?)(?=^## |\Z)',text):
             title,body = section.groups()
             fields = dict(re.findall(r'(?m)^(线索|判断|依据|边界|验证)：(.+)$',body))
             terms = fields['线索'].casefold().split()
-            matched = [t for t in terms if (t in words if t.isascii() else t in search)]
-            domain = BRIEF_DOMAINS.get(terms[0])
-            if domain:
-                if domain not in briefs:
+            if path.stem == 'media':
+                hit = media_match(terms, positive, words, direct)
+                if not hit:
                     continue
-                matched = briefs[domain]
-            # 不按出处名或验证样例召回，避免同名个案挤掉机制相关的经验。
-            concepts = title.casefold()+' '+fields['判断'].casefold()
-            hints = sorted(w for w in words if len(w)>=2 and w in concepts and w not in matched)
-            if not matched and (not hints or (len(words)>1 and len(hints)<2)):
-                continue
-            score = sum(4+min(len(t),6) for t in set(matched))+2*len(hints)
-            if domain == 'surface' and matched[0] not in terms:
-                score = 1
-            elif domain == 'attachment':
-                # 起稿时把接点带进候选，不挤掉生物、材质等专门委托的首项。
-                score += 12 if matched[0] not in terms else 24
-            elif (domain in ('surface','one_sentence_art') or
-                  terms[0] == DOMAINS['material'].split()[0] and LOCAL_EDIT.search(positive) or
-                  domain == 'creature_art' and re.search(r'制作|建模|模型|做一|全套|成套|整套',positive)):
-                score += 24
-            yield score,dict(doc=path.relative_to(folder.parent).as_posix(),line=text.count('\n',0,section.start())+1,
-                             section=title,matched=matched+hints,decision=fields['判断'],boundary=fields['边界'],
-                             check=fields['验证'],evidence=fields['依据'])
+                _, matched, score = hit
+            else:
+                matched = [t for t in terms if (t in words if t.isascii() else t in positive)]
+                # 若上下文分析已排除某个同名领域（如机器菜单、背包图标），不能只凭名词再派一次。
+                if matched and not set(matched) & scoped and all(t in DOMAIN_WORDS for t in matched):
+                    continue
+                # 不按出处名或验证样例召回，避免同名个案挤掉机制相关的经验。
+                concepts = title.casefold()+' '+fields['判断'].casefold()
+                hints = sorted(w for w in words if len(w)>=2 and w in concepts and w not in matched)
+                if not matched and (not hints or (len(words)>1 and len(hints)<2)):
+                    continue
+                if direct.keys() & MEDIA_DOMAINS and set(matched+hints) <= MEDIUM | {'静态'}:
+                    continue
+                score = cue_score(matched)+2*len(hints)
+                matched += hints
+            doc = path.relative_to(folder.parent).as_posix()
+            result = recommendation(card_id('references/'+doc, title), score, bias)
+            yield result['score'],dict(doc=doc,line=text.count('\n',0,section.start())+1, **result,
+                                       section=title,matched=matched,decision=fields['判断'],boundary=fields['边界'],
+                                       check=fields['验证'],evidence=fields['依据'])
 
 
 def system_cards(root):
@@ -153,11 +157,19 @@ def coverage(books,cards):
                unit='项目手册全部二级节，含范围声明；深挖另计，非全部功能')
 
 
+DOMAIN_WORDS = {t for aliases in DOMAINS.values() for t in aliases.split()}
+
+
 def guide_hits(root,phrase,books,cards,mod):
-    query = phrase.casefold()
+    phrase = development_request(phrase)
+    if not phrase:
+        return
+    query = EXCLUDE.sub(' ', phrase.casefold())
+    creative = analyze(phrase)[0].keys() & MEDIA_DOMAINS
+    bias = preferences()
     words = set(re.findall('[a-z0-9_]+',query))
     pairs = {s[i:i+2] for s in re.findall('[一-鿿]+',query) for i in range(len(s)-1)}
-    pairs.difference_update('一个 一起 时候 可以 这个 那个 不能 不要 之后 继续 另一 出来 起来'.split())
+    pairs.difference_update(GENERAL_CUES, '一个 一起 时候 可以 这个 那个 不能 不要 之后 继续 另一 出来 起来 做一 设计 制作 实现 添加 创建 个人 通过 现在'.split())
     projects = {r['id']:rank(r,query) for r in catalog() if r['id']==r['project']}
     counts = Counter(t for variants in cards.values() for terms,*_ in variants for t in set(terms))
     passages = {}
@@ -175,28 +187,37 @@ def guide_hits(root,phrase,books,cards,mod):
         if mod and mod!=project:
             continue
         title = books[project][line]
-        for terms,decision,boundary,check in variants:
+        for ordinal,(terms,decision,boundary,check) in enumerate(variants,1):
             matched = list(dict.fromkeys(t for t in terms if (t in words if t.isascii() else len(t)>1 and t in query)))
+            # 创作中，题材名或媒介名不能单独证明某个玩法/接线案例适用。
+            # 已指定项目则保留项目内查证；混合任务中明确的系统关系仍可独立入选。
+            if creative and not mod and project not in words:
+                keys = set(matched) - GENERAL_CUES
+                if not any(t in title or t in decision for t in keys) or not system_evidence(matched):
+                    continue
             # 标题中的连续词补足用语差异；不能靠项目热度推荐无关小节。
             spans = {s[i:i+n] for s in re.findall('[一-鿿]+',title) for n in (3,4) for i in range(len(s)-n+1)
                      if s[i:i+n] in query and s[i:i+n] not in matched}
-            summary = ' '.join([title,decision,boundary,*terms])
-            anchors = {p for p in pairs if p in summary}
-            overlap = anchors | passages.get((project,line),set())
-            # 相邻字对可能只是同一个三字词，不作两份独立证据。
+            # 字对仅能补证：至少一个来自标注或小节标题，不能靠正文中碰巧跨词的两个字直接推荐。
+            anchors = {p for p in pairs if p in title or any(p in t for t in terms)}
+            overlap = anchors | {p for p in passages.get((project,line),()) if p in counts or p in DOMAIN_WORDS}
             support = sorted(p for p in overlap if frequency[p]<=len(passages)/10 and not any(p in t for t in matched))
             independent = any(abs(query.index(a)-query.index(b))>=2 for a in support for b in anchors if b in support)
+            if not mod and project not in words and not (independent or system_evidence(matched) or
+                    any(len(t) >= 4 and t in title for t in matched + list(spans))):
+                continue
             if not matched and not spans and not independent:
                 continue
-            score = sum((4+min(6,len(t)))/(1+counts[t]/20) for t in matched)
+            score = sum((4+min(6,len(t)))/(1+counts[t]/20) for t in independent_terms(matched)[:3])
             score += min(6,len(spans)*2)
             if independent:
                 score += min(12,sum((6 if p in anchors else 3)/(1+frequency[p]/18) for p in support))
             # 项目路由只在经验内容已经相关时用于打破近似同分，不制造假阳性。
             score += min(1,projects.get(project,0)/20)
-            yield score,dict(doc=f'community/handbook/{project}.md',line=line,section=title,
-                             matched=list(dict.fromkeys(matched+sorted(spans)[:2]+(support[:4] if independent else []))),
-                             decision=decision,boundary=boundary,check=check)
+            result = recommendation(card_id(project, title, ordinal), score, bias)
+            yield result['score'],dict(doc=f'community/handbook/{project}.md',line=line,section=title, **result,
+                                       matched=list(dict.fromkeys(matched+sorted(spans)[:2]+(support[:4] if independent else []))),
+                                       decision=decision,boundary=boundary,check=check)
 
 
 def select_guide(results,phrase,limit):
@@ -324,8 +345,7 @@ def main():
         results = list(guide_hits(root,a.phrase,books,cards,a.mod))
         if not a.mod:
             general = sorted(experience_hits(root.parent/'experience',a.phrase),key=lambda hit:-hit[0])
-            if general:
-                results.extend(general[:max(1,a.limit//2)] if results else general)
+            results.extend(general)
     elif a.version in ('topics','experience'):
         if a.mod or a.focus:
             ap.error('-m 和 --focus 仅用于版本研究卡')

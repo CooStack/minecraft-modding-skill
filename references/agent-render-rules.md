@@ -10,13 +10,7 @@ Do not hard-code GLSL `150`, `330`, or another shader version as a universal Min
 
 For Minecraft `26.3`, apply the backend and Iris notes in [references/minecraft-26.3.md](minecraft-26.3.md); RenderPearl or the presence of a Vulkan backend does not raise the OpenGL backend's guaranteed ceiling.
 
-Perform a quick Iris impact check for every shader or render-path change. Require explicit Iris compatibility design and validation when any of these is true:
-
-1. The user requests Iris compatibility and inspection proves the existing implementation or project framework does not already provide it.
-2. The task creates a shader API or shader framework.
-3. The task creates a RenderType-like rendering mode, render layer, pass type, or equivalent pipeline abstraction.
-
-Reuse an existing Iris-compatible project path when one exists; do not add a parallel integration layer merely because the new code has a different name. Read [references/shader-compatibility.md](shader-compatibility.md) before implementing any triggered case.
+每次改着色器或渲染路径先按[Iris 适用范围](shader-compatibility.md#compatibility-scope)判断，命中则实现前读完整兼容规则。复用已有接入不免验。世界特效涉及遮挡、透射或场景形变时，按[空间合成](spatial-composition.md)查实际读写顺序并设计反例。
 
 ### 着色器效果测试
 

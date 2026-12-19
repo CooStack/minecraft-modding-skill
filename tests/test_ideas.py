@@ -62,6 +62,32 @@ def test_experience_mixed_request_reaches_both_decisions():
         assert lines[hit['line']-1]=='## '+hit['section']
 
 
+def test_scope_and_relevance_are_shared_with_automatic_recall():
+    for mode in ('guide', 'experience'):
+        assert read_cases('审查 MC 建模指导中的误导案例', '-v', mode) == [{'hits': 0}]
+        for prompt, expected in (('做一个精密怀表模型', '先辨认材质变化还是结构变化'),
+                                 ('长枪挥击动画要有打击感', '动画的节奏与爆发力'),
+                                 ('霜冻光环效果，晶体从地面向四周蔓延', '特效力度与焦点'),
+                                 ('命中后盾面出现一圈扩散的涟漪', '特效力度与焦点')):
+            hits = read_cases(prompt, '-v', mode)
+            assert expected in {h.get('section') for h in hits[:2]}, (mode, prompt, hits)
+            assert all(h['doc'] == 'experience/media.md' for h in hits), (mode, prompt, hits)
+            assert not {'附着位置与过渡要连着主体看', '从处境推断整体形态', '同时成立的动作要有归属'} & {h['section'] for h in hits}
+            assert all(t in prompt for h in hits for t in h['matched'])
+        for prompt in ('挥击只改伤害倍率', '调整护盾抵扣伤害', '药水效果持续半分钟', '机器面板显示库存'):
+            assert not any(h.get('doc') == 'experience/media.md' for h in read_cases(prompt, '-v', mode)), prompt
+
+
+def test_guide_does_not_promote_cross_word_fragments_or_incidental_actors():
+    for phrase, section in (('机器菜单显示库存数量', '界面展示和实际操作由谁确认'),
+                            ('物品配方的输出数量', '配方预览不得提前结算'),
+                            ('磨粉机只在有电时保留加工进度', '加工中断后能否沿用旧进度')):
+        hits = read_cases(phrase, '-v', 'guide')
+        assert hits[0]['section'] == section, (phrase, hits)
+        assert not any({'示库', '留加', '的输', '面显'} & set(h['matched']) for h in hits)
+    assert read_cases('长枪的挥击动作只做伤害判定', '-v', 'guide') == [{'hits': 0}]
+
+
 def test_one_sentence_art_guidance_transfers_and_respects_limits():
     for mode in ('guide', 'experience'):
         for prompt in ('Minecraft 做一个会唱歌的风铃模组', '做个轻巧的风筝背包图标，带银杏纹', '画个铜怀表',
@@ -202,6 +228,40 @@ def test_visual_intent_and_probe_coverage():
     main = text.split('## 判断目标与完成度\n', 1)[1].split('\n## ', 1)[0]
     for title in ('第一人称镜头反馈', '瞬时画风突变与冲击帧设计'):
         assert f'](#{title})' in main and f'\n## {title}\n' in text
+
+
+def test_visual_guide_ranks_the_requested_decision_and_keeps_mixed_scopes():
+    for prompt, expected in (
+        ('做一个黑洞特效', {'特效力度与焦点', '着色器试作与效果验证', '世界锚定与观察者反馈'}),
+        ('设计一个三维护盾特效', {'特效力度与焦点', '世界锚定与观察者反馈'}),
+        ('用着色器做一个爆炸特效', {'特效力度与焦点', '着色器试作与效果验证'}),
+        ('做一只发光水母模型和触须特效', {'生物制作从真实部件和动作选样', '特效力度与焦点'}),
+        ('不要简化模型和特效', {'先辨认材质变化还是结构变化', '特效力度与焦点'}),
+        ('给武器做粒子特效', {'特效力度与焦点'}),
+        ('爆炸特效穿帮', {'特效交付与连续性'}),
+    ):
+        hits = read_cases(prompt, '-v', 'guide', '--limit', '4')
+        assert expected <= {h.get('section') for h in hits[:3]}, (prompt,hits)
+        assert all(h['doc'] == 'experience/media.md' and h['section'] not in (
+            '声音要分清尝试与成功', '零重面不等于没有可见穿模') for h in hits), (prompt,hits)
+        assert all(term in prompt for h in hits for term in h['matched']), (prompt,hits)
+    hits = read_cases('着色器关闭后，传送门特效怎样降级', '-v', 'guide')
+    assert any(h.get('section') == '门、天空、粒子与后处理如何降级？' for h in hits)
+    hits = read_cases('给武器做粒子特效和击中音效，还需同步到附近玩家', '-v', 'guide')
+    assert {'特效', '音效', '同步'} <= {t for h in hits for t in h['matched']}
+    for prompt, omitted in (('建模与动画不要省略细节，特效不做', '特效'), ('不要模型，只做特效', '模型')):
+        hits = read_cases(prompt, '-v', 'guide')
+        assert hits and all(omitted not in t for h in hits for t in h['matched']), (prompt,hits)
+
+
+def test_thickness_does_not_assume_floral_parts_or_materials():
+    for mode in ('guide', 'experience'):
+        for prompt in ('翼膜收尖', '风帆的帆布厚薄比例', '制作厚重的铸铁花瓣模型', '机械风车叶片建模'):
+            hits = read_cases(prompt, '-v', mode)
+            assert any('同截面片宽' in h.get('decision','') for h in hits), (prompt,hits)
+            assert all('花冠' not in str(h) for h in hits), (prompt,hits)
+        hits = read_cases('花瓣的厚薄比例和侧影', '-v', mode)
+        assert {'薄片先验局部厚薄比例', '花冠的分件判断'} <= {h['section'] for h in hits}
 
 
 def test_camera_feedback_routes():

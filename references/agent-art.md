@@ -27,7 +27,7 @@
 
 返工按[逐件基准](blockbench-modeling.md#返工先保住什么)分别说明问题、保留项及可观察的退步迹象。验收同时看修复效果和保留项，不跨对象套用同一技法。
 
-薄片复制前连邻件试[边缘表达](blockbench-modeling.md#边缘表达)。花瓣默认先画整朵花冠，浅展花优先用连续透明纹理与浅折面，按真实包合、遮挡或运动需要分件。加层、填缝或改裁边后，先在完整装配近看改动处和邻件，再缩看全形；[同骨相交也须逐对交代](model-audit.md#可见穿模)。已指出的缺陷按原观察方向和放大程度复验，不能拿总览代替。
+按材料、截面、视差和动作选择几何与贴图，不从部件名推断厚度。薄片复制前连邻件试[边缘表达](blockbench-modeling.md#边缘表达)；仅花卉另查[花冠的分件判断](blockbench-modeling.md#花冠的分件判断)。加层、填缝或改裁边后，先在完整装配近看改动处和邻件，再缩看全形；[同骨相交也须逐对交代](model-audit.md#可见穿模)。已指出的缺陷按原观察方向和放大程度复验，不能拿总览代替。
 
 造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点，二者不可相互替代。薄片及收尖部位在复制前先过[局部厚薄比例](blockbench-modeling.md#局部厚薄比例)，焦点附近的可选细节先做[有无对照](blockbench-modeling.md#焦点附近的细节取舍)。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
 
@@ -44,8 +44,8 @@ Apply [all seven checks](blockbench-modeling.md#completion-checks) to final mode
 
 - 每个模型独立审查[可见穿模](model-audit.md#可见穿模)。静态装配与动作都要查，不能拿零重面或无新增碰撞代替。非设计的穿出只要在适用视角或状态可见就返工；穿入部分始终完全不可见可保留，证据不足不得按内藏放行。
 
-- For every model, including Java blocks/items, Blockbench projects and GeckoLib assets, prevent Z-fighting. Unresolved overlaps, flicker or incomplete coverage MUST block delivery. For authorized repairs, run offline `model_audit.py --fix` to a new copy first even without MCP. Only resolve remaining issues manually. Re-export and [scan the final assets](model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](encounter-review.md). Report unavailable evidence, not a pass.
+- For every model, including Java blocks/items, Blockbench projects and GeckoLib assets, prevent Z-fighting. Unresolved overlaps, flicker or incomplete coverage MUST block delivery. Start read-only. Use native Blockbench edits; try offline fixes on a new copy only where authorized and permitted. For unsupported geometry require [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染), never replace geometry for the scanner. Re-export and [scan the final assets](model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](encounter-review.md). Report unavailable evidence, not a pass.
 
-- For Blockbench assets, verify the actual UV layout, texture correspondence, and correct block/weapon display preset under [blockbench-modeling.md](blockbench-modeling.md), including GUI/first-person settings and the scope of any explicit overrides. A correct-looking 3D preview alone does not prove that UV-first authoring was followed. Inspect saved model/UV/texture/display data and available authoring evidence; client launching or interactive testing still requires the explicit [delegation](../SKILL.md#verification-scope), and unavailable visual checks must be reported as unverified.
+- For Blockbench assets, verify the actual UV layout, texture correspondence, and correct block/weapon display preset under [blockbench-modeling.md](blockbench-modeling.md), including GUI/first-person settings and the scope of any explicit overrides. A correct-looking 3D preview alone does not prove that UV-first authoring was followed. Inspect saved data and authoring evidence. Standalone modeling alone does not authorize gameplay. For mod integration proactively apply [client verification](agent-client.md#启动测试端) within existing permissions; report unavailable checks as unverified.
 
 - For paired asset evaluations, follow the [controlled comparison](blockbench-modeling.md#controlled-comparison) before generation and after export. Keep reference fidelity, creative preference and delivery readiness separate. A mixed-variable comparison cannot establish the effect of the Skill.

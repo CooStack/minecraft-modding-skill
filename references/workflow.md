@@ -127,7 +127,7 @@ One smoke scenario should prove one integration path. Record offscreen compilati
 
 ## 8. Reuse existing runtime harnesses
 
-If the mod already contains a runtime test harness, use it as the smoke driver instead of building a new abstraction first.
+Reuse the mod's runtime test harness on the [verified client](minecraft-mcp-recovery.md#启动客户端). Do not let the harness launch a second client. An offscreen GL test does not establish that a game window is hidden.
 
 For CooParticlesAPI-style code:
 

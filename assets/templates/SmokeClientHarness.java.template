@@ -12,7 +12,8 @@ interface SmokeClientHarness {
     void assertNoOpenGlErrors();
     void collectDiagnostics(Path outputDir);
 
-    static SmokeClientHarness attachOrLaunch() {
-        throw new UnsupportedOperationException("Bind this to Fabric, Forge, NeoForge, or the project's runtime smoke harness");
+    /** 仅连接按启动流程核验过的授权测试端；目标不符时失败，不安装或启动。 */
+    static SmokeClientHarness attachVerified() {
+        throw new UnsupportedOperationException("请绑定项目已有的已核验测试端");
     }
 }

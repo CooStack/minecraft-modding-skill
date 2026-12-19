@@ -80,6 +80,7 @@ def test_skill_metadata():
     assert f"name: {package['name']}\n" in skill and '$' + package['name'] in activation
     assert skill.count(f'我已知道这是一个MC项目 ({version})') == 1
     assert activation.count(f'我已知道这是一个MC项目 ({version})') == 1
+    assert f'我已知道这是一个MC项目 ({version})' in (root/'README.md').read_text(encoding='utf8')
     for path in (root / 'SKILL.md', root / 'agents/openai.yaml'):
         assert not path.read_bytes().startswith(b'\xef\xbb\xbf'), path.relative_to(root)
 
@@ -99,21 +100,39 @@ def test_skill_entry_routes():
         ('每个新增物品', ['#mandatory-creative-inventory-inclusion']),
         ('建模、UV', ['agent-art.md#模型与动作']),
         ('GUI 离线查询', ['#coostackminecraft-mcp', 'agent-client.md#实操']),
-        ('主动尽量实机验证', ['agent-client.md#启动测试端', 'readyToRun=true', '独立授权', '无 MCP 仅必要或用户要求时测客户端']),
+        ('模组需客户端验收', ['agent-client.md#启动测试端', '主动复用', '受管安装', '优先离屏', 'readyToRun=true', '独立授权', '无 MCP 仅必要或用户要求时测客户端']),
         ('新增或修改着色器必须实测', ['agent-render-rules.md#着色器效果测试', '能离屏就必须跑']),
     ]:
         row = next(line for line in routes.splitlines() if trigger in line)
         assert all(target in row for target in targets), row
 
 
+def test_art_review_preserves_target_geometry():
+    pixel = (root/'references/pixel-art.md').read_text(encoding='utf8')
+    assert '不设转折数上限' in pixel and '用一两个有方向的大转折概括曲线' not in pixel
+    art = (root/'references/agent-art.md').read_text(encoding='utf8')
+    bb = (root/'references/blockbench-modeling.md').read_text(encoding='utf8')
+    for text in (art, bb):
+        assert 'model-audit.md#等效检查与独立渲染' in text
+        assert '花瓣默认先画整朵花冠' not in text
+    edges, flowers = bb.split('#### 边缘表达\n')[1].split('#### 花冠的分件判断\n')
+    assert '花冠' not in edges and '按层或按瓣保留真实几何' in flowers.split('\n### ')[0]
+
+
 def test_minecraft_mcp_is_external():
-    tracked = subprocess.check_output(['git', 'ls-files', '--', 'assets/minecraft-mcp'], cwd=root)
+    tracked = subprocess.check_output(['git', 'ls-files', '--', 'assets/minecraft-mcp',
+                                       ':(icase)assets/*.jar', ':(icase)scripts/*.jar',
+                                       ':(icase)references/*.jar', ':(icase)agents/*.jar'], cwd=root)
     assert not tracked, tracked
-    for file in ['SKILL.md', 'agents/openai.yaml', 'references/agent-client.md', 'references/minecraft-mcp-recovery.md']:
+    for file in ['SKILL.md', 'agents/openai.yaml', 'references/agent-client.md', 'references/minecraft-mcp-recovery.md',
+                 'references/agent-integration-rules.md', 'references/minecraft-mcp-control.md']:
         text = (root / file).read_text(encoding='utf8')
-        assert not any(s in text for s in ('assets/minecraft-mcp', 'install=true', 'minecraftMcpExpectedJar')), file
-    client = (root / 'references/agent-client.md').read_text(encoding='utf8')
-    assert '只读预检' in client and '不启动、不配对、不操作游戏' in client
+        assert not any(s in text for s in ('assets/minecraft-mcp', 'minecraftMcpExpectedJar', '仅使用只读检查',
+                                           '缺包、归属不明或需要写入时停下', '仅检测外部 Minecraft MCP')), file
+    for lang in ('java', 'kt'):
+        for stem in ('SmokeClientHarness', 'MinecraftShaderSmokeTest'):
+            source = (root / f'assets/templates/{stem}.{lang}.template').read_text(encoding='utf8')
+            assert 'attachVerified()' in source and 'attachOrLaunch' not in source and 'runClient' not in source
 
 
 def test_shader_verification_scope():
@@ -130,8 +149,23 @@ def test_shader_verification_scope():
         assert evidence in rules
 
 
+def test_spatial_review_routes():
+    guide = 'spatial-composition.md'
+    for entry in ['SKILL.md', 'references/agent-render-rules.md', 'references/vfx-review.md',
+                  'references/shader-compatibility.md', 'assets/templates/shader-spatial-plan.md']:
+        source = root / entry
+        links = re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', source.read_text(encoding='utf8'))
+        assert root / 'references' / guide in [(source.parent / link).resolve() for link in links], entry
+    plan = (root/'assets/templates/shader-spatial-plan.md').read_text(encoding='utf8')
+    rows = [line.split('|')[1].strip() for line in plan.splitlines() if line.startswith('|')]
+    assert {'离屏画面', '实机夹具', '真实玩家触发', 'Iris 最终合成'} <= set(rows)
+
+
 def test_skill_route_links():
-    for source in [root / 'SKILL.md', *(root / 'references').glob('agent-*.md')]:
+    for source in [root / 'SKILL.md', *(root / 'references').glob('agent-*.md'),
+                   root / 'references/minecraft-mcp-recovery.md', root / 'references/minecraft-mcp-control.md',
+                   root / 'references/spatial-composition.md', root / 'references/shader-compatibility.md',
+                   root / 'references/vfx-review.md', root / 'assets/templates/shader-spatial-plan.md']:
         text = source.read_text(encoding='utf8')
         for link in re.findall(r'\]\(((?!https?://)(?:[^()\s#]+\.md(?:#[^()\s]+)?|#[^()\s]+))\)', text):
             path, _, anchor = link.partition('#')

@@ -50,7 +50,20 @@ class IndexTest(unittest.TestCase):
         (self.tsv.parent/'a.tsv').touch()
         files = [p.relative_to(self.root).as_posix() for p in mc_index.sources()]
         self.assertEqual(files, ['SKILL.md', *sorted(p for p in files if p.endswith('.md') and p!='SKILL.md'),
-                                 *sorted(p for p in files if p.endswith('.tsv'))])
+                                  *sorted(p for p in files if p.endswith('.tsv'))])
+
+    def test_media_indexes_whole_cues_not_example_fragments(self):
+        (self.tsv.parents[1]/'media.md').write_text(
+            '# 动画\n## 节奏\n线索：打击感 动画平缓 挥击 hitstop\n判断：对比动作。\n依据：案例。\n边界：只看动作。\n验证：启动机器。', encoding='utf8')
+        mc_index.build()
+        with closing(sqlite3.connect(self.index)) as db:
+            terms = {r[0] for r in db.execute("select term from terms join cards using(id) where source like '%/media.md'")}
+        self.assertEqual(terms, {'打击感', '动画平缓', '挥击', 'hitstop'})
+
+    def test_book_heading_is_not_a_cue_for_every_section(self):
+        terms = mc_index.terms('机器人姿态 · 组件同步', '仅在状态变化后发送消息。', '', '')
+        self.assertNotIn('机器', terms)
+        self.assertIn('组件同步', terms)
 
     def test_stale_and_failed_rebuild(self):
         original = self.index.read_bytes()

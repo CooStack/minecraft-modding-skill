@@ -1,5 +1,6 @@
 """提示词路由和本地经验检索。协议适配器只传入本轮文本与会话信息。"""
 from contextlib import closing
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -15,50 +16,63 @@ INDEX = Path(__file__).resolve().parents[1] / 'assets/mc_hook.sqlite'
 # 每行前几个词也用作该概念的检索词。别名与关联只影响召回，正文来自索引。
 DOMAINS = {
     'machine': '机器 加工 设备 machine machines 磨粉机 灌溉器 自动化 烤炉 熔炉 furnace',
-    'storage': '库存 余量 漏斗 容器 背包 存储 储存 存放 箱子 仓储 物品运输 输送管 管道网络 物流网络 inventory mailbox storage hopper chest itemhandler 槽位 slot',
+    'storage': '库存 余量 漏斗 容器 背包 存储 储存 存放 箱子 仓储 物品运输 输送管 管道 管道网络 物流网络 inventory mailbox storage hopper chest itemhandler 槽位 slot',
     'gui': '菜单 界面 面板 gui screen screens menu abstractcontainermenu containerscreen 进度条 窗口',
-    'sync': '同步 快照 发包 网络 数据包传输 tracking payload custompacketpayload packet packets sync broadcast 迟加入 重连 联机 不刷新 不更新 不会更新 不一致',
+    'sync': '同步 快照 发包 网络 数据包传输 tracking payload custompacketpayload packet packets sync broadcast 迟加入 重连 联机 不刷新 不更新 不会更新 不一致 其他玩家',
     'side': '服务端 类加载 客户端 专服 服务器 server dedicated multiplayer client dist 单机 单人 联机 多人 noclassdeffounderror classnotfoundexception',
     'save': '存档 持久化 读档 保存 存盘 序列化 nbt compoundtag saveadditional loadadditional setchanged persistence persist 丢失 清零 重启 重进 重新进入 再进 退出游戏 reopen resets disappears',
     'tick': '轮询 调度 性能 缓存 tick ticks ticker getticker 卡顿 每刻 每帧 扫描 开销 tps mspt lag optimize performance',
-    'block': '方块 方块实体 blockentity block entity tileentity block blocks blockstate blockitem blockentities blockentitytype blockstates 阶梯 楼梯',
+    'block': '方块 方块实体 blockentity tileentity block blocks blockstate blockitem blockentities blockentitytype blockstates 阶梯 楼梯',
     'item': '物品 物品组件 道具 item items itemstack 组件 镐 工具 装备 datacomponenttype 掉落物',
-    'entity': '实体 生物 怪物 entity entities entitytype mob mobs livingentity 动物 怪物生成',
+    'entity': '实体 生物 怪物 entity entities entitytype mob mobs livingentity 动物 怪物生成 宠物',
     'recipe': '配方 合成表 合成 recipe recipes recipeserializer recipetype recipeinput',
     'datagen': '数据生成 生成器 数据包 datagen datagenerator datapack gathereddataevent gatherdataevent provider',
-    'resource': '贴图 资源包 纹理 资源生成 资源 本地化 语言文件 翻译 简体中文 黑紫 缺图 texture textures png lang localization assets',
-    'model': '模型 建模 骨骼 展开 uv blockbench bbmodel geomodel model models 几何 透视 枢轴',
+    'resource': '贴图 资源包 纹理 资源生成 资源 本地化 语言文件 翻译 简体中文 黑紫 紫黑 缺图 texture textures png lang localization assets',
+    'model': '模型 建模 造型 骨骼 展开 uv blockbench bbmodel geomodel model models modeling 几何 透视 枢轴',
     'creature_art': '生物制作 生物建模 生物模型 生物动画',
-    'animation': '动画 控制器 关键帧 geckolib animation animations animationcontroller keyframe 插值 动作衔接 待机 播放 最后一帧',
+    'animation': '动画 动画控制器 关键帧 geckolib animation animations animationcontroller keyframe 插值 动作衔接 待机 最后一帧',
     'proportions': '灰模 体型 承力结构 负空间 成年体 成年 幼体 幼年 年龄比例 发育比例 幻想生物 躯干比例 juvenile',
-    'locomotion': '重心转移 重量感 支撑足 步态 地面接触 脚滑 滑步 关节活动范围 生物力学 奔跑 行走 步行 跑步 爬行 倒退 移动平台 gait footfall',
+    'locomotion': '重心转移 支撑足 步态 地面接触 脚滑 滑步 关节活动范围 生物力学 奔跑 行走 步行 跑步 爬行 倒退 移动平台 gait footfall',
     'limbs': '四肢 肢体姿态 生物姿态 肩胯 攀爬 屈伸 落脚',
     'object_motion': '物体运动 自由落体 抛物线 脱手 抛掷 碰撞反弹 滑动摩擦 摆锤',
-    'transmission': '机械结构 机械传动 连杆 传动比 齿轮 曲柄 啮合 机械臂',
+    'transmission': '机械结构 机械传动 连杆 传动比 齿轮 曲柄 啮合 机械臂 匀速旋转 联动旋转',
+    'pose': '动画僵硬 动作发飘 停姿 蓄势 待机僵硬 动态停顿 定拍 预备姿态',
+    'easing': '动画没力度 自动缓动 曲线平缓 提前减速 运动弧线 轨迹对照 插值降级 击停 拖影 强调帧 smear spline',
+    'held_motion': '手持物品动画 手臂映射 预览手臂 基础握姿 握持控制骨骼 单手持物 双手持物 双手握持 第一人称动画 第三人称手臂 手臂拉伸 手臂过长 切槽 换弹 检视动画 持物动画 握点漂移 手在后撤',
     'motion': '运动轨迹 惯性 支撑转换 速度变化 加速 减速 急停 换向 转向 离地 着陆 起飞 落地',
     'response': '恢复力 弹性 振荡 阻尼 弹簧 回弹 回摆 抖动 震颤 振动 次级运动',
     'wing': '扑翼 上扑 收翼 翼腕 振翅 翼展 翼尖 扇翅 翅膀 下扑 flapping',
     'propulsion': '介质推进 尾鳍 尾推进 划水 游泳 水下推进 飞行动作 滑翔 滑翔机 悬停 倒飞 固定翼 propulsion glider hovering',
     'breakage': '开裂 破裂 断口 保持帧 壳片 破壳 孵化 孵育 破板 破损 碎片 松脱 hold_on_last_frame hatch fracture',
-    'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 blink',
+    'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 待机 动作混合 动作打断 动作优先级 blink',
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
-    'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 叶片 花瓣 翼膜 膜面 帆布 收尖 透明裁边 像素裁边 方齿 花冠 盛开的花 盘状花 花丛 花朵 花卉',
+    'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 薄面 叶片 花瓣 叶子 翼膜 膜面 帆布 收尖 透明裁边 像素裁边 方齿',
+    'corolla': '花冠分件 花冠 花瓣 盛开的花 盘状花 花丛 花朵 花卉 corolla petals petal',
     'attachment': '附着位置 连接突兀 根部过渡 像纸片 像贴上去 硬插 接点 叶柄 叶基 无柄叶 翼根 鳍根 嵌板 直插榫',
     'form_context': '形态成因 自然感 生长感 拼装感 造型僵硬 受力不对 返工 改丑了 越做越丑 造型退步 不如原版',
     'clipping': '可见穿模 穿模 互穿 斜穿 穿帮 穿出 露尖 模型审查 模型验收 模型审计',
     'detail_focus': '可选细节 装饰抢焦 细节取舍 多余装饰 花蕊 花丝 抢焦',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
-    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour',
+    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour 金属质感 金属近景 拉丝金属 硬表面 加工方向 碎亮块 磨损',
     'surface': '显露面 遮挡面 隐藏面 接合面 露出 显露 漏画 内侧 内壁 内腔 端面 背面 底面 断纹 色带 看不见 看不到 遮住 遮挡 反面 底部 脚底 足底 掌心 腹部 腹侧 仰视',
     'pattern': '交叉图案 跨面衔接 图案交点 交叉纹 跨缝 镜像接缝 条纹断裂',
+    'paint': '同色涂装 同色分层 大面单调 色彩呼应 配色呼应 面板接缝 蒙皮 机身纹理 翼面纹理 板缝 分缝 漆面层次 亮簇方向',
+    'density': '风格化写实 写实像素 原版兼容贴图 像素密度 纹素密度 低分辨率重绘 高分辨率参考 贴图降采样 孤立亮点 金属高光',
+    'grouped': '成组造型 主次体量 造型层次 疏密关系 轮廓粘连 层间支撑 架空结构 多层薄板 支柱 斜撑 翼间 翼尖分层',
     'asset_review': '七项独立验收 模型验收 模型交付 视觉验收 观察距离 视觉目标 视觉焦点 过度简化',
     'one_sentence_art': '首稿构图',
-    'render': '渲染 渲染层 绘制 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试',
-    'shader': '着色器 光影 shader shaders iris glsl fsh vsh 后处理 framebuffer opengl',
-    'particle': '粒子 特效 particle particles 尾迹 particleprovider',
-    'sound': '音效 声音 音频 sound sounds soundevent ogg 循环声',
+    'render': '渲染 渲染层 渲染顺序 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试 深度写入 透明排序',
+    'shader': '着色器测试 着色器 光影 shader shaders iris glsl fsh vsh 后处理 framebuffer opengl 场景采样 渲染夹具 离屏渲染 画面折射 空间扭曲 屏幕空间折射 引力透镜 场景偏折 背景折射 热浪折射 场景形变 半透明遮挡',
+    'particle': '特效设计 特效 粒子 视觉效果 光效 particle particles 尾迹 拖尾 光束 冲击波 vfx particleprovider',
+    'vfx_space': '世界锚定 世界空间特效 穿轴 近轴 穿过光束 穿过护盾 穿过结界 边界跟着镜头 特效跟着镜头 光柱漂移 离屏冲击 爆心离屏 冲击源离屏 全局反馈 背向爆炸 深度遮挡 半透明穿透 泛光硬切 面片感 纸片感 billboard',
+    'vfx_review': '特效验收 特效返工 实机特效 特效衔接 阶段衔接 插值倒退 抽搐变大 跨刻抖动 漏验 特效穿帮 多机位审查 多角度验收 运动流畅性 特效流畅性 高帧录像',
+    'impact_frame': '画风突变 风格化突变 风格化爆炸 瞬间变画风 画风切换 冲击帧 打击帧 爆炸画风变化 黑白斩击 水墨撕裂 限色剪影 反色闪屏 瞬间线稿化 局部空间错位 高速拉伸 破盾瞬间 故障失真',
+    'vfx_timing': '动画平缓 线性曲线 冲击感 爆破感 爆发力 打击感 重量感 运动间距 挥击 后坐力 余烟 余波消失 残烟 烟尘消散 录像漏帧 没拍到重音 spacing hitstop',
+    'camera': '第一人称镜头 摄像头震动 镜头震动 镜头抖动 相机震动 摄像机抖动 震屏 屏幕震动 受击倾斜 镜头后坐 冲刺变焦 动态视场 减震 晕动 fov',
+    'sound': '音效 声音 音频 sound sounds soundevent ogg 循环声 音源 听到 听见 音色 音效风格 声音风格 环境音 音画同步 立体声 单声道 距离衰减',
     'registry': '注册 注册表 注册事件 注册名 registry register deferredregister deferredholder registries',
     'build': '构建 打包 依赖 编译 gradle build jar loom forgegradle neogradle runclient runserver classpath toolchain',
+    'client_setup': '测试端 离屏客户端 客户端验收 客户端实测 启动客户端 客户端测试 实机验收 request_mod readytorun autoinstallrunclient minecraftmcpbackground',
     'migration': '迁移 移植 映射 版本升级 升级 降级 迁到 迁至 mappings mojmap yarn parchment port migrate migration upgrade downgrade',
     'mixin': '注入 拦截 mixin mixins inject redirect shadow accessor overwrite invalidinjectionexception 注入点',
     'worldgen': '世界生成 结构 群系 矿脉 地形 生物群系 biome worldgen feature structure jigsaw 维度 矿石',
@@ -69,13 +83,13 @@ DOMAINS = {
     'api': '回调 联动 扩展 接口 兼容 api 集成 附属 addon integration overload 签名 重载 替换',
     'interaction': '交互 右键 右击 操作 interaction interact useon useitemon 放置 朝向 点击',
     'crash': '崩溃 闪退 退出 异常 访问被拒绝 error crash exception errorhandling errored nocrash',
-    'loot': '掉落 战利品 掉落表 loot loottable lootmodifier',
+    'loot': '掉落 战利品 掉落表 宝箱奖励 loot loottable lootmodifier',
     'tag': '标签 物品标签 tag tags tagkey',
-    'ai': '寻路 目标 行为 ai goal pathfinding brain navigation selector 仇恨 躲避',
-    'effect': '效果 状态效果 药水 mobeffect effect potion 增益',
+    'ai': '寻路 导航 行为 ai goal pathfinding brain navigation selector 仇恨 躲避',
+    'effect': '状态效果 药水 增益 减益 状态效应 药效 mobeffect mobeffectinstance potion buff debuff',
     'command': '命令 指令 command commands brigadier dispatcher',
     'config': '配置 配置文件 config configuration toml',
-    'energy': '能量 电容 供电 电量 能源 没电 断电 fe energy',
+    'energy': '能量 电容 供电 电量 能源 没电 有电 断电 受电 充电 放电 fe energy',
 }
 INTENTS = {
     'add': '新增 添加 新建 加入 加个 加 实现 制作 做一个 做个 做个新的 生成 add create implement make',
@@ -91,21 +105,70 @@ INTENTS = {
     'test': DOMAINS['test'], 'design': '设计 方案 架构 design architecture',
     'consult': '如何 怎么 为什么 能否 区别 解释 原理 咨询 怎么办 怎么样 是否 how why explain what',
 }
-RELATED = {'machine': 'block save', 'storage': 'save', 'gui': 'sync side', 'sync': 'side',
-           'tick': 'chunk', 'animation': 'model', 'shader': 'render', 'particle': 'render',
-           'mixin': 'api', 'energy': 'machine', 'ai': 'entity', 'migration': 'api'}
-CONDITIONS = [('machine storage', 'gui interaction sync side'), ('machine tick', 'sync'),
-              ('machine energy', 'save'), ('side gui', 'sync'), ('side sync', 'interaction'),
-              ('chunk storage', 'save'), ('item model', 'resource'), ('entity interaction', 'ai')]
-BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in ('creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context')}
+RELATED = {'sync': 'side', 'recipe': 'item', 'loot': 'item', 'ai': 'entity'}
+CONDITIONS = [('machine storage', 'block save'), ('machine gui', 'sync'), ('chunk storage', 'save'),
+              ('gui storage', 'item'), ('item model', 'resource'), ('entity interaction', 'ai')]
+VFX = ('particle', 'shader', 'vfx_space', 'vfx_review', 'impact_frame', 'vfx_timing', 'camera')
+# 标记只管适用范围，不限制可检索的线索，也不提供排序加分。
+BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in (
+    'creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context', 'corolla', 'asset_review', *VFX)}
 FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
                     'motion', 'response', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material',
-                    'thin_form', 'detail_focus', 'clipping'}
-EXCLUDE = re.compile(r'(?:不(?:要|用|需要|涉及|修改|改动?|做|使用|碰|动|考虑|包含)|无需|排除|忽略|without\b|do not (?:change|touch)|no\b)(?:(?!只做|只要|仅做|仅需)[^，。；,;\n]){0,40}', re.I)
+                    'thin_form', 'detail_focus', 'clipping', 'stroke', 'pattern', 'pose', 'easing', 'held_motion',
+                    'paint', 'density', 'grouped'}
+MEDIA_DOMAINS = ASSET_MECHANISMS | {'model', 'animation', 'resource', 'sound'}
+MEDIA = 'references/experience/media.md'
+MECHANISM_TAGS = {DOMAINS[key].split()[0]: key for key in ASSET_MECHANISMS}
+# 单说媒介可以找到通则，但不能作为推荐具体技术、玩法或项目案例的充分条件。
+MEDIUM = set('模型 建模 造型 几何 图标 像素画 贴图 纹理 材质 动画 动作 渲染 特效 粒子 着色器 发光 音效 声音 物品 实体 方块 model models modeling animation texture particle particles shader vfx'.split())
+# 这些词说明对象、媒介或一般操作，不足以把某个项目的具体解法推广到本次需求。
+GENERAL_CUES = MEDIUM | set('机器 设备 菜单 界面 面板 库存 配方 效果 显示 数量 保留 持续 伤害 判定 生物 行为 注册 玩家 客户端 服务端 目标'.split())
+TECHNICAL = re.compile(r'注册|路径|配置|加载器|接口|渲染器|代码|控制器|数据建模|数学建模|\b(?:register|path|loader|renderer|controller)\b', re.I)
+# 否定退化、删减等操作仍在讨论该对象；只有排除委托范围时才移除整段及其并列项。
+ASSET_NOUN = r'(?:模型|建模|动画|贴图|纹理|特效|粒子|着色器|音效|图标)'
+EXCLUDE = re.compile(
+    rf'{ASSET_NOUN}(?:[、和与及]{ASSET_NOUN})*\s*(?:都|暂时|先|暂时都)?(?:不做|不改动?|不动|不需要|不涉及|不碰|不要|无需|(?:请?不要|别|无需|不能|禁止|不用)(?:再)?(?:做|动|改动?|修改|调整|碰))(?=\s*(?:[，。；！？,;!?\n]|$))|'
+    r'(?:(?:不要|不用|不需要|无需)(?!\s*(?:再|随意|擅自|过度|直接|继续|随便|刻意)*'
+    r'(?:把|将|让|删|减|简化|省|降|丢|损|破坏|压|牺牲|忽略|遗漏|跳过|去掉|砍|弱化|扁平|缩|改成|替换))'
+    r'|不(?:涉及|修改|改动?|做|使用|碰|动|考虑|包含|含)|别(?:做|改|动|碰|用)|排除|(?<!不要)(?<!不得)(?<!别)忽略'
+    r'|\b(?:without|no)\b(?!\s+(?:simplif|reduc|remov|discard|los|degrad|skipp|sacrific))|\bdo not (?:change|touch))'
+    r'(?:(?!只[做要改需]|仅[做需改]|但[要需]|而[是要需做]|改为|代替|替代|取代|\b(?:but|only)\b)[^，。；！？,;!?\n]){0,40}', re.I)
+OPT_OUT = re.compile(r'(?:不许|不允许|不要|禁止|不得|不准|别|不)\s*(?:再)?(?:参考|使用|调用|用|遵循)\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', re.I)
 MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
+
+
+def development_request(prompt):
+    """维护对象是向导或检索系统时，示例不是委托；混合请求只取独立的开发部分。"""
+    guide = (r'minecraft-modding-guide|我的世界模组开发向导|\bskill\b|技能文档|'
+             r'(?:建模|模型|动画|特效|贴图|模组开发|mc\s*开发)\s*(?:相关的?)?(?:指导|指南|参考|规范|教程)|'
+             r'(?:自动)?(?:检索|召回|推荐|注入)(?:代码|逻辑|机制|规则|脚本)')
+    action = r'修改|修复|审查|审计|检查|排查|维护|更新|优化|完善|调整|重构|编辑|评估|清理|纠正'
+    if not re.search(rf'(?:{action})[^，。；,;\n]{{0,32}}(?:{guide})|'
+                     rf'(?:{guide})[\s\S]{{0,80}}?(?:误导|污染|有问题|混入|进行(?:审查|审计|检查)|是否合理|(?:需要|应该|应当|必须)(?:{action}))', prompt, re.I):
+        return prompt
+    tasks = []
+    for part in re.split(r'[；。;\n]|(?:[，,]\s*)?(?:另外|同时|还要|再帮我|并在|以及)', prompt):
+        if (not re.search(guide, part, re.I) and not re.search('用例|示例|反例|举例|例如|比如', part)
+                and re.search(r'制作|绘制|实现|新增|添加|建模|做一|做个|做.{0,16}(?:模型|动画|特效|贴图)|[在给为].{0,20}(?:工程|项目|模组)', part)):
+            tasks.append(part)
+    if tasks and (scope := MC.search(prompt)) and not MC.search(' '.join(tasks)):
+        tasks.insert(0, scope[0])
+    return '，'.join(tasks)
+
+
+def target_stack(text):
+    """迁移只取目标段。比较多个版本但没有方向时，不能拼出一个用户未指定的组合。"""
+    direction = re.search(r'(?:(?:迁移?|移植|升级|降级|切换|转换|适配|改)(?:到|至|为)|目标(?:版本|平台|环境)?[为是：:]|→|->|\b(?:port|migrat\w*|upgrad\w*|downgrad\w*)\b[^,;，；\n]{0,72}?\bto\b)', text, re.I)
+    if direction:
+        target = re.split(r'[，。；,;\n]|\bfrom\b|原(?:来|版本|工程|项目)|旧(?:版|工程|项目)', text[direction.end():], maxsplit=1, flags=re.I)[0]
+        if LOADERS.search(target.casefold()) or re.search(env.VERSION, target):
+            text = target
+    def unique(values):
+        return sorted(set(values)) if len(set(values)) == 1 else []
+    return dict(versions=unique(re.findall(r'(?<![\d.])' + env.VERSION, text)), loaders=unique(LOADERS.findall(text.casefold())))
 
 
 def normalize(text):
@@ -120,35 +183,109 @@ def matches(text, dictionary):
             if (hits := [a for a in aliases.split() if (a in words if a.isascii() else a in text)])}
 
 
+def card_id(owner, title, ordinal=1):
+    return sha256(f'{owner}\0{title}\0{ordinal}'.encode()).hexdigest()[:12]
+
+
+def preferences():
+    """仅使用主动提供的 [有用次数, 无用次数]。无反馈中立，小样本向 0 收缩。"""
+    raw = os.getenv('MC_HOOK_FEEDBACK', '')
+    if not raw or len(raw) > 16384:
+        return {}
+    try:
+        pairs = json.loads(raw)
+    except (ValueError, RecursionError):
+        return {}
+    bias = {}
+    if isinstance(pairs, dict):
+        for key, pair in pairs.items():
+            if (isinstance(pair, list) and len(pair) == 2 and
+                    all(type(n) is int and 0 <= n <= 10**9 for n in pair)):
+                up, down = pair
+                bias[key] = round((up - down) / (up + down + 2), 4)
+    return bias
+
+
+def recommendation(key, relevance, bias):
+    # 反馈只在通过范围、版本和证据门槛后排序，不用展示次数代替喜好。
+    preference = bias.get(key, 0)
+    return dict(id=key, relevance=round(relevance, 2), bias=preference,
+                score=round(relevance + 2 * preference, 2))
+
+
+def independent_terms(terms):
+    """「爆炸特效」和它包含的「特效」只计一次。"""
+    ordered = sorted(set(terms), key=lambda t: (-len(t), t))
+    return [t for i, t in enumerate(ordered) if not any(t in longer for longer in ordered[:i])]
+
+
+def system_evidence(terms):
+    cues = independent_terms(terms)
+    return len(cues) >= 2 and bool(set(cues) - GENERAL_CUES)
+
+
+def cue_score(terms):
+    # 有界计分，避免扩写同义词或堆砌领域词挤掉其他委托。
+    return sum(sorted((3 if t in MEDIUM else 4 + min(6, len(t)) for t in independent_terms(terms)), reverse=True)[:3])
+
+
+def visual_effects(text):
+    """优先找表现机制。题材名本身（护盾物品、黑洞吞噬判定等）不等于特效委托。"""
+    result = matches(text.casefold(), {d: DOMAINS[d] for d in VFX})
+    # 描述可见形态及其变化也算视觉委托；「效果」本身既不代表药水，也不代表特效。
+    for part in re.split(r'[。；;!?！？\n]', text):
+        shape = re.search(r'涟漪|波纹|光纹|光环|光晕|光柱|光带|流光|光斑|火花|冰晶|烟雾|辉光|残影|\b(?:ripples?|glow|aura)\b', part, re.I)
+        change = re.search(r'浮现|闪烁|扩散|蔓延|荡开|泛起|消散|绽放|迸发|喷涌|环绕|折射|扭曲|\b(?:radiat\w+|spread\w*|expand\w*|fade\w*)\b', part, re.I)
+        if shape and change and abs(shape.start() - change.start()) <= 45:
+            result['particle'] = list(dict.fromkeys([*result.get('particle', []), shape[0], change[0]]))
+            break
+    if 'vfx_timing' in result and not re.search(r'动画|动作|运动|挥击|\banimations?\b', text, re.I):
+        if set(result['vfx_timing']) <= {'后坐力', '爆发力', '重量感'} and not result.keys() & {'particle', 'shader'}:
+            result.pop('vfx_timing')
+    if 'particle' in result or 'shader' in result:
+        for domain, pattern in (
+            ('vfx_space', r'三维|立体|空间|体积|穿越|绕行|光束|光柱|护盾|盾面|地面|表面|墙面|岩壁|结界|屏障|黑洞|吸积盘|像纸片|翻面|3d'),
+            ('shader', r'扭曲|折射|透镜|黑洞|吸积盘|热浪'),
+            ('vfx_review', r'穿帮|流畅|连续性|验收|返工'),
+        ):
+            if cue := re.search(pattern, text, re.I):
+                result.setdefault(domain, [cue[0]])
+    elif set(result.get('vfx_space', ())) <= {'纸片感', '面片感'} and re.search('模型|建模|贴图|叶片|翼膜', text):
+        result.pop('vfx_space', None)
+    return result
+
+
 def asset_briefs(positive):
     """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
-    result = {}
+    result = visual_effects(positive)
     flat = FLAT_ART.search(positive)
     art = flat or re.search(r'造型|贴图|纹理|建模|模型|动画|\b(?:model|texture|animation)s?\b', positive, re.I)
     draw = re.search(r'绘制|(?<!动)画一|(?<!动)画个|重画|\bdraw\b', positive, re.I)
     create = draw or re.search(r'制作|创作|设计|做一|做个|\b(?:design|create)\b', positive, re.I)
-    if art and (create or re.search(r'气质|气势|风格', positive)):
-        result['asset_review'] = ['视觉目标']
     local = LOCAL_EDIT.search(positive)
     troubleshooting = re.search(r'报错|缺图|不显示|看不见|加载失败|只写|仅写', positive)
-    technical = re.search(r'注册|路径|配置|加载器|接口|渲染器|代码|\b(?:register|path|loader|renderer)\b', positive, re.I)
-    if not (flat or technical or troubleshooting or re.search('数据建模|数学建模', positive)):
-        # 创作时主动检查；局部改形也要复查，但不把只换色当作改形。
+    technical = TECHNICAL.search(positive)
+    if not (technical or troubleshooting):
+        result.update(matches(positive, {'asset_review': DOMAINS['asset_review']}))
+        if art and not local and (create or re.search(r'气质|气势|风格|建模', positive)):
+            result.setdefault('asset_review', [art[0]])
+    for part in re.split(r'[，。；,;\n]|[和与及](?=盛开|浅展|盘状|自然)', positive.casefold()):
+        if re.search(r'铸造|铸铁|铸铜|金属|锻造|厚重|承压|浮雕|雕刻|机械|装甲|合成|配方|掉落|注册', part):
+            continue
+        result.update(matches(part, {'corolla': DOMAINS['corolla']}))
+    if not (flat or technical or troubleshooting):
+        # 「建模」只说明媒介。接点、受力或形态返工需要另外的结构或问题线索。
         joint = matches(positive, {'attachment': DOMAINS['attachment']})
-        shaping = re.search(r'建模|造型|\bmodeling\b', positive, re.I) or (
-            create and re.search(r'模型|\bmodels?\b', positive, re.I))
+        shaping = re.search(r'建模|模型|造型|blockbench|bbmodel|\bmodel(?:s|ing)?\b', positive, re.I)
         if not local or re.search(r'位置|角度|朝向|接法|形状|造型|几何', positive):
-            if joint:
+            if joint and (shaping or 'vfx_space' not in result or joint['attachment'] != ['像纸片']):
                 result.update(joint)
-            elif shaping:
-                result['attachment'] = [shaping[0]]
-            # 整体静态姿态也要成立；只换色、接入资源和数值问题不推断造型需求。
-            if shaping or joint or matches(positive, {'thin_form': DOMAINS['thin_form']}) or re.search(r'模型|blockbench|bbmodel|\bmodels?\b', positive, re.I):
-                context = matches(positive, {'form_context': DOMAINS['form_context']})
-                if context:
-                    result.update(context)
-                elif shaping:
-                    result['form_context'] = [shaping[0]]
+            elif shaping and (mount := re.search(r'附属件|连接处|(?:连接|衔接|过渡)(?:看起来|显得|很|太|有点|不够)?(?:突兀|生硬|不自然|自然度不足)|接合|铰接|折叠|拼接|镶嵌|叶片|[花藤羽]杖', positive)):
+                result['attachment'] = [mount[0]]
+            if shaping or joint or matches(positive, {'thin_form': DOMAINS['thin_form']}):
+                result.update(matches(positive, {'form_context': DOMAINS['form_context']}))
+                if load := re.search(r'悬挂|提起|下垂|承重|受力|拉伸|挤压|生长|盆栽', positive):
+                    result.setdefault('form_context', [load[0]])
     if not local and not troubleshooting:
         brief = flat if draw or not technical else None
         if not brief and create and not technical and not re.search(r'建模|模型|骨骼|动画|流程图|架构图|示意图|\bmodels?\b', positive, re.I):
@@ -171,8 +308,9 @@ def asset_briefs(positive):
         return result
     if not subject and not re.search(r'机器|设备|方块|载具|物品|建筑', positive):
         subject = re.search(r'一条(?=.{1,20}动[作画])', positive)
-    if subject and (production or re.search(r'制作|设计|创建|做一|动画|动作|成[年体].*幼|幼.*成[年体]|blockbench|bbmodel|animations?', positive, re.I)):
-        result['creature_art'] = [subject[0]]
+    commission = production or re.search(r'制作|设计|创建|做一|动画|动作|成[年体].*幼|幼.*成[年体]|blockbench|bbmodel|animations?', positive, re.I)
+    if subject and commission and (production or not re.search(r'成[年体].*幼|幼.*成[年体]', positive)):
+        result['creature_art'] = [subject[0], commission[0]]
     return result
 
 
@@ -182,10 +320,25 @@ def analyze(prompt):
     positive = EXCLUDE.sub(' ', prompt)
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(text, DOMAINS)
+    # 对象与动作可以共同确认短句的上下文，即使它们最终只对应一个需要解决的问题。
+    # 不把这些辅助词加回推荐分；例如库存是菜单的显示内容，不代表需要实现转运。
+    explicit_game = re.search(r'minecraft|我的世界|(?<![a-z0-9_])mc(?![a-z0-9_])', positive, re.I)
+    scoped_brief = explicit_game and len(independent_terms(t for hits in direct.values() for t in hits)) >= 2
     for domain in BRIEF_DOMAINS.values():
         direct.pop(domain, None)
     briefs = asset_briefs(positive)
     direct.update(briefs)
+    intents = list(matches(text, INTENTS))
+    # 单独提到 runClient 也可能只是在排查依赖或编译，不能据此推断要准备游戏。
+    if 'runclient' in direct.get('build', ()) and re.search(r'离屏|隐藏窗口|启动|实测|验收|offscreen', text):
+        direct.setdefault('client_setup', ['runclient'])
+    if 'client_setup' in direct and 'diagnose' not in intents:
+        # 测试端的名称并不意味着存档回归、逻辑侧隔离或构建故障。
+        for key, incidental in [('test', {'测试', '验收'}), ('side', {'客户端', 'client'}), ('build', {'runclient'})]:
+            if key in direct and set(direct[key]) <= incidental:
+                direct.pop(key)
+    if direct.keys() & {'shader', 'vfx_review'} and direct.get('clipping') == ['穿帮'] and '模型穿帮' not in positive:
+        direct.pop('clipping')
     if FLAT_ART.search(positive) and ('one_sentence_art' in briefs or 'material' in direct):
         # 图标的题材名不代表还要做物品逻辑或库存。保留其他分句中的独立需求。
         other_clauses = ' '.join(s for s in re.split(r'[，。；,;\n]', positive) if not FLAT_ART.search(s))
@@ -193,25 +346,82 @@ def analyze(prompt):
             if domain in direct and set(direct[domain]) <= nouns and not any(t in other_clauses for t in direct[domain]):
                 direct.pop(domain)
     negative = matches(normalize(excluded) + ' ' + excluded.casefold(), DOMAINS).keys() - direct.keys()
-    intents = list(matches(text, INTENTS))
     if re.search('(?:exception|error)\\b', text) and 'diagnose' not in intents:
         intents.append('diagnose')
-    if 'side' in direct and 'diagnose' in intents:
-        direct.setdefault('side', []).append('类加载')
-    if 'side' in direct and 'gui' in direct and 'diagnose' in intents and 'server' in intents:
+    if direct.get('crash') == ['退出'] and '退出游戏' in positive:
+        direct.pop('crash')
+    if direct.get('machine') == ['机器'] and (not re.search('机器(?!人)', positive) or
+            (re.search('机器(?:的)?(?:菜单|面板|界面)', positive) and not re.search(r'启停|运行|工作|生产|工序|进度|电量', positive))):
+        direct.pop('machine')
+    if 'entity' in direct and (following := re.search(r'跟随|跟着|追踪主人', positive)):
+        direct.setdefault('ai', [following[0]])
+    if 'storage' in direct and set(direct['storage']) <= {'箱子', 'chest', '容器'} and (
+            reward := re.search(r'概率|随机奖励|抽取|战利品|奖励池|\bloot\b', positive, re.I)):
+        direct.setdefault('loot', [*direct['storage'], reward[0]])
+        direct.pop('storage')
+    if 'recipe' in direct and (members := re.search(r'(?:其他|别的|多个|不同)模组.{0,16}(?:提供|材料|原料|通用|兼容)|不(?:想|要|用)逐个列', positive)):
+        direct.setdefault('tag', [members[0]])
+    if direct.get('gui') == ['面板'] and 'paint' in direct and not re.search(r'菜单|显示|数据|按钮', positive):
         direct.pop('gui')
+    if direct.get('registry') == ['注册'] and '动画控制器' in positive and '注册表' not in positive:
+        direct.pop('registry')
+    if direct.get('api') == ['接口'] and direct.keys() & {'energy', 'storage'}:
+        direct.pop('api')
+    if direct.get('interaction') == ['点击'] and 'gui' in direct:
+        direct.pop('interaction')
+    if late := re.search(r'\b(?:join(?:ed|ing)? late|late join(?:er|ers)?|on reconnect)\b|晚加入|中途加入', positive, re.I):
+        direct.setdefault('sync', [late[0]])
+    if 'machine' in direct and (resume := re.search(r'保留|恢复|暂停|保存|重启|断点|重进', positive)):
+        direct.setdefault('save', [resume[0]])
+    if 'storage' in direct and re.search(r'(?:只读|只显示|显示|查看|观察|展示).{0,6}(?:库存|容器|背包)', positive) and not re.search(r'转移|取出|放入|交换|移入|存取', positive):
+        direct.pop('storage')
+    if direct.get('stroke') == ['加工进度'] and not re.search(r'动画|动作|运动|行程|姿态|模型', positive) and (
+            'energy' in direct or re.search('保留|清零|存档|保存|暂停|断线|同步|结算|重启|恢复|重置|消耗', positive)):
+        direct.pop('stroke')
+    if direct.get('worldgen') == ['维度'] and not re.search(r'生成|创建|新增|添加|地形', positive):
+        direct.pop('worldgen')
+    if 'side' in direct and 'diagnose' in intents and re.search(r'classnotfound|noclassdef|类加载', text):
+        # 异常栈里引用了界面类，不表示要求设计界面或处理业务分发。
+        direct.pop('gui', None)
+        direct.pop('crash', None)
+        direct['side'] = [t for t in direct['side'] if t.endswith(('exception', 'error')) or t == '类加载'] or direct['side']
+    if direct.get('item') == ['item'] and re.search(r'\bitem\.[\w.-]+', positive) and 'resource' in direct:
+        direct.pop('item')
+    if 'render' in direct and not re.search(r'存储|属性|组件|数量|交互|注册|放置', positive):
+        for key in ('item', 'block'):
+            direct.pop(key, None)
+    if direct.get('side') == ['client'] and 'runclient' in text and not re.search(r'\bclient\b', positive, re.I):
+        direct.pop('side')
+    if 'tag' in direct and re.search(r'数据包|data pack|datapack', positive, re.I):
+        direct.pop('datagen', None)
+    if cmd := re.search(r'(?<![a-z0-9_./])/[a-z][\w.-]*(?=\s+\w+)', positive, re.I):
+        direct.setdefault('command', [cmd[0]])
+    if 'effect' not in direct and (status := re.search(r'(?:减速|加速|中毒|虚弱|抗性)(?=效果|状态|\s*[一二三四五六七八九十百\d]+\s*秒)', positive)):
+        direct['effect'] = [status[0]]
+    if 'vfx_timing' in direct and re.search(r'伤害|数值|判定|倍率|消耗|冷却', positive) and not re.search(
+            r'动画|表现|打击感|节奏|\banimations?\b', positive, re.I):
+        direct.pop('vfx_timing')
     if 'machine' in direct and 'storage' in direct:
         direct.pop('item', None)
     if 'datagen' in direct and 'build' in direct and direct['build'] == ['gradle']:
         direct.pop('build')
-    # 区分可视动作与以动作命名的音效、数值或触发条件。
-    if direct.get('effect') == ['效果'] and direct.keys() & ASSET_MECHANISMS:
-        direct.pop('effect')
-    visual = direct.keys() & {'model', 'animation', 'render', 'resource', 'creature_art', 'one_sentence_art'}
-    other = direct.keys() & {'item', 'gui', 'loot', 'recipe', 'effect', 'sync', 'ai', 'sound'}
-    if not visual and (other or re.search(r'等级|耐力|体力|移速|掉血|stamina|孵化时间|孵化概率|孵化条件', text)):
-        for domain in direct.keys() & ASSET_MECHANISMS:
+    # 动作名也可能是事件、属性或音效的触发条件，不能用它自己证明有动画委托。
+    visual = direct.keys() & {'model', 'animation', 'render', 'creature_art', 'one_sentence_art', 'particle', 'shader', 'paint', 'density'}
+    other = direct.keys() & {'item', 'gui', 'loot', 'recipe', 'effect', 'sync', 'ai', 'sound', 'energy', 'storage'}
+    if not visual and not re.search(r'贴图|纹理|动作|姿态|\btextures?\b', positive, re.I) and (
+            other or re.search(r'等级|耐力|体力|移速|掉血|伤害|判定|倍率|数值|翻译|本地化|悬停显示|stamina|孵化时间|孵化概率|孵化条件', text)):
+        for domain in direct.keys() & (ASSET_MECHANISMS - set(VFX) | {'vfx_timing'}):
             direct.pop(domain)
+    if direct.get('worldgen') == ['结构'] and direct.keys() & MEDIA_DOMAINS:
+        direct.pop('worldgen')
+    if direct.keys() & MEDIA_DOMAINS and not re.search(r'注册|控制器|存储|配方|逻辑|联机|网络|同步|交互|掉落|代码|接口|报错|加载|属性|倍率|判定|指令', positive):
+        # 对象名不等于要求实现该对象的玩法。仅去掉同一个美术分句里的普通名词。
+        clauses = re.split(r'[，。；,;\n]', positive.casefold())
+        for d in ('machine', 'item', 'entity', 'storage', 'block', 'gui'):
+            relevant = [p for p in clauses if any(t in p for t in direct.get(d, ()))]
+            if relevant and all(re.search(r'建模|模型|贴图|纹理|动画|动作|特效|像素|图标|造型|骨骼|音效', part)
+                                and not re.search(r'有电|停工|保留|菜单显示|增加|减少', part) for part in relevant):
+                direct.pop(d)
     inferred = {}
     for key in direct:
         for target in RELATED.get(key, '').split():
@@ -220,17 +430,17 @@ def analyze(prompt):
         if set(condition.split()) <= direct.keys():
             for target in links.split():
                 inferred.setdefault(target, []).append(condition)
-    if 'side' in direct and 'diagnose' in intents:
-        inferred = {'registry': ['side diagnose']}
+    if 'side' in direct and 'diagnose' in intents and re.search(r'类加载|classnotfound|noclassdef|加载失败', text):
+        inferred.clear()
+    if 'datagen' in direct or 'tag' in direct:
+        inferred.pop('item', None)
     for key in direct.keys() | negative:
         inferred.pop(key, None)
-    versions = re.findall(r'(?<![\d.])' + env.VERSION, positive)
-    loaders = LOADERS.findall(positive.casefold())
-    targets = dict(versions=versions[-1:], loaders=loaders[-1:])
+    targets = target_stack(positive)
     explicit_mod_scope = bool(re.search(r'模组|minecraft\s*(?:mod|模组)|\bmod\b|mc模组|minecraft mod|loader|api|\.gradle|\.java\b|\.kt\b|服务器', text))
-    evidence = bool((MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or briefs or direct.keys() & ASSET_MECHANISMS)) or
-                    (loaders and direct and 'microsoft fabric' not in text) or
-                    ('block' in direct and '方块' in text and len(direct) > 1) or
+    evidence = bool(scoped_brief or (MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or direct.keys() & MEDIA_DOMAINS)) or
+                    (LOADERS.search(text) and direct and 'microsoft fabric' not in text) or
+                    ('block' in direct and '方块' in text and len(direct) > 1 and not FLAT_ART.search(positive)) or
                     ('machine' in direct and direct.keys() & {'storage', 'tick', 'gui', 'energy'}) or
                     ('side' in direct and re.search('单人|单机|专用服务器', text)) or
                     ('save' in direct and re.search('世界|玩家', text)) or
@@ -240,63 +450,153 @@ def analyze(prompt):
     return direct, inferred, sorted(negative), intents, targets, evidence, unrelated
 
 
-def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline):
+def media_match(hints, text, words, direct):
+    """手动和自动检索使用同一适用条件；匹配项只报告题面中的证据。"""
+    route = next((MECHANISM_TAGS[t] for t in hints if t in MECHANISM_TAGS), None)
+    actual = [t for t in hints if (t in words if t.isascii() else t in text)]
+    if route:
+        if route not in direct:
+            return None
+        cues = direct[route]
+        # 专项委托可以由关系识别（如“盾面出现涟漪”），但不能倒灌同卡上的其他宽泛词。
+        matched = list(dict.fromkeys(cues))
+        # 关系推断弱于直接命中；仅由媒介触发的补充检查排在通则之后。
+        if not set(actual) & set(cues) and not set(cues) - MEDIUM:
+            return route, matched, cue_score(matched)
+        return route, matched, cue_score(matched) + (7 if set(actual) & set(cues) else 5)
+    if not actual:
+        return None
+    if set(actual) <= {'旋转', '曲线', '回程', '停止', '重载', '多实例', '时长', '机器人', '木偶', '剪影', 'attack', 'loop', 'hold', 'instance', 'reload'}:
+        return None
+    # 短语还可能用于程序接入、翻译和数值规则。不能靠「悬停」「机器」之类的子串转到美术。
+    if TECHNICAL.search(text) and not direct.keys() & ASSET_MECHANISMS and not set(actual) - MEDIUM:
+        return None
+    if 'sound' in direct and not direct.keys() & (MEDIA_DOMAINS - {'sound'}) and not set(actual) & set(direct['sound']):
+        return None
+    domain = next((d for d in direct if d in MEDIA_DOMAINS and set(direct[d]).intersection(actual)), None)
+    if not domain:
+        if not set(actual) - MEDIUM:
+            return None
+        # 精确的专业词可单独手查，但没有领域证据时不自动跨到另一类委托。
+        domain = 'media'
+    return domain, actual, cue_score(actual) + 3
+
+
+def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline, text):
     ranked = []
     refused = trace['rejected']
+    bias = preferences()
+    words = set(re.findall('[a-z0-9_]+', text))
+
+    def eligible(card):
+        summary = card['summary']
+        reason = next((field for field in ('versions', 'loaders') if card[field] and
+                       not set(card[field].split()) <= set(scope[field])), None)
+        if not reason and (summary.startswith('查阅「') or '|' in summary or len(summary) < 18):
+            reason = '缺少独立判断'
+        if not reason and excluded and matches(summary.casefold(), {d: DOMAINS[d] for d in excluded}):
+            reason = '用户排除'
+        if reason and len(refused) < 40:
+            refused.append([card['id'], reason])
+        return not reason
+
+    # 只读小型媒体词表，避免大类高频词的 SQL 截断或跨域候选吞掉专项卡。
+    if direct.keys() & MEDIA_DOMAINS:
+        for row in db.execute('select * from cards where source=?', (MEDIA,)):
+            card = dict(row)
+            hit = media_match(card.pop('hints').split(), text, words, direct)
+            if not hit or not eligible(card):
+                continue
+            domain, matched, score = hit
+            if domain not in direct:
+                continue
+            card.update(domain=domain, matched=matched, related=[], **recommendation(card['id'], score, bias))
+            ranked.append(card)
+
     for domain in [*direct, *inferred][:14]:
         if perf_counter() > deadline:
             raise TimeoutError
-        if domain in BRIEF_DOMAINS.values():
-            terms = DOMAINS[domain].split()[:1]
-        else:
-            terms = list(dict.fromkeys(direct.get(domain, []) + DOMAINS[domain].split()[:4]))[:8]
+        if domain in ASSET_MECHANISMS or (domain in MEDIA_DOMAINS and any(c['domain'] == domain for c in ranked)):
+            continue
+        terms = list(dict.fromkeys(direct.get(domain, []) + DOMAINS[domain].split()[:4]))[:8]
         scores = {}
         for term in terms:
             for key, weight in db.execute('select id,weight from terms where term=? and weight>=4 order by weight desc limit 48', (term,)):
                 scores.setdefault(key, {})[term] = weight
-        keys = sorted(scores, key=lambda k: -sum(scores[k].values()))[:50]
+        keys = sorted(scores, key=lambda k: (-max(scores[k].values()), -len(set(scores[k]) & set(direct.get(domain, ()))), k))[:64]
         if not keys:
             continue
         query = 'select * from cards where id in (' + ','.join('?' * len(keys)) + ')'
         best = []
         for row in db.execute(query, keys):
             card = dict(row)
+            if card['source'] == MEDIA or not eligible(card):
+                continue
             summary = card['summary']
             key = card['id']
-            reason = next((field for field in ('versions', 'loaders') if card[field] and
-                           not set(card[field].split()) <= set(scope[field])), None)
-            if not reason and (summary.startswith('查阅「') or '|' in summary or len(summary) < 18):
-                reason = '缺少独立判断'
-            if not reason and excluded and matches(summary.casefold(), {d: DOMAINS[d] for d in excluded}):
-                reason = '用户排除'
-            if reason:
-                if len(refused) < 40:
-                    refused.append([key, reason])
-                continue
             hits = scores[key]
-            body = (card['title'] + ' ' + summary).casefold()
-            contextual = [d for d, terms in direct.items() if d != domain and any(t in body for t in terms)]
-            exact = set(hits).intersection(direct.get(domain, []))
-            general = card['source'].startswith('references/experience/') and card['source'].endswith('.md')
-            score = (max(hits.values()) + min(9, 3 * (len(hits)-1)) + card['priority'] +
-                     6 * bool(exact) + 6 * min(3, len(contextual)) + 9 * general +
-                     5 * bool(card['versions'] or card['loaders']) - len(summary) / 80)
-            if domain == 'side' and 'diagnose' in intents and '类加载' in hits:
-                score += 15
-            if domain == 'block' and 'add' in intents and 'creative' in body:
-                score += 20
-            if score >= 15:
-                best.append(dict(card, domain=domain, matched=sorted(hits), related=inferred.get(domain, []),
-                                 score=round(score * (0.62 if domain in inferred else 1), 2)))
+            declared = card.pop('hints').split()
+            body = (card['title'].split(' · ')[-1] + ' ' + summary.partition(' 边界：')[0]).casefold()
+            exact = set(hits).intersection(direct.get(domain, ()))
+            contextual = [t for d, cues in direct.items() if d != domain for t in cues
+                          if t in declared or (not declared and not t.isascii() and t in body)]
+            if card['source'].endswith('.tsv'):
+                # 一个泛词不能把某个模组的制作或玩法案例当成通则。
+                evidence = independent_terms(t for t in declared if (t in words if t.isascii() else t in text))
+                if not system_evidence(evidence) or not exact.intersection(evidence):
+                    continue
+            if domain in MEDIA_DOMAINS and not (exact - MEDIUM or TECHNICAL.search(text) or 'diagnose' in intents):
+                continue
+            if declared:
+                exact.intersection_update(declared)
+                if not exact and not set(hits).intersection(declared):
+                    continue
+            else:
+                # 普通文档没有手工适用条件。标题片段、文件总标题、跨域同名和联想词不能单独作证。
+                focus = card['title'].split(' · ')[-1].casefold()
+                body_words = set(re.findall('[a-z0-9_]+', body))
+                exact = {t for t in exact if (t in body_words if t.isascii() else t in body)}
+                if not exact or not (len(independent_terms(exact)) >= 2 or
+                                     any(t in focus and len(t) >= 3 and t != 'api' for t in exact if t not in MEDIUM)):
+                    continue
+                if 'minecraft-mcp' in card['source'] and not re.search(r'\bmcp\b|实机|假玩家|测试端|客户端验收', text):
+                    continue
+                if (domain not in MEDIA_DOMAINS and not direct.keys() & MEDIA_DOMAINS and
+                        re.search(r'art|model|animat|vfx|pixel', card['source'])):
+                    continue
+            score = (max(hits.values()) / 2 + card['priority'] / 2 + cue_score(exact)
+                     + min(5, len(independent_terms(contextual)) * 2) + 2 * bool(card['versions'] or card['loaders']))
+            if domain in inferred or not exact:
+                score *= 0.6
+            if not exact:
+                # 没命中原词时只允许该领域明确的入口；排除偶然落在同义词列表尾部的旁支。
+                if domain == 'api' or not set(DOMAINS[domain].split()[:2]).intersection(declared):
+                    continue
+            card.update(domain=domain, matched=sorted(exact), related=inferred.get(domain, []),
+                        expanded=sorted(set(hits) - exact), **recommendation(key, score, bias))
+            best.append(card)
+        if any(c['matched'] for c in best):
+            best = [c for c in best if c['matched']]
         ranked.extend(sorted(best, key=lambda c: -c['score'])[:3])
     chosen = []
-    seen = set()
-    for card in sorted(ranked, key=lambda c: -c['score']):
-        if card['domain'] in seen or any(c['id'] == card['id'] for c in chosen):
+    seen = {}
+    for card in sorted(ranked, key=lambda c: (-c['score'], c['id'])):
+        domain = card['domain']
+        if any(c['id'] == card['id'] for c in chosen):
             continue
-        seen.add(card['domain'])
+        # 同一个领域只有独立的需求证据才能再占一个位置，不用近义改写凑数。
+        if domain in seen:
+            new = set(card['matched'])
+            if not seen[domain] or not new - seen[domain] or not seen[domain] - new:
+                continue
+            if len(independent_terms(new | seen[domain])) < 2:
+                continue
+            seen[domain] = None
+        else:
+            seen[domain] = set(card['matched'])
         chosen.append(card)
-    trace['candidates'] = [{k:c[k] for k in ('id','domain','matched','related','score')} for c in chosen]
+    trace['candidates'] = [{k:c.get(k, []) for k in ('id','domain','matched','expanded','related','relevance','bias','score')}
+                           for c in chosen]
     return chosen
 
 
@@ -317,8 +617,9 @@ def inject(request, debug=None):
         if not isinstance(prompt, str) or not prompt.strip():
             return ''
         # 卡片可能同时包含玩法和美术经验，明确退出时整次跳过自动注入。
-        if re.search(r'(?:不许|不允许|不要|禁止|不得|不准|别|不)\s*(?:再)?(?:参考|使用|调用|用|遵循)\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', prompt, re.I):
+        if OPT_OUT.search(prompt):
             return ''
+        prompt = development_request(prompt[:8192])
         deadline = start + int(os.getenv('MC_HOOK_TIMEOUT_MS', '350')) / 1000
         direct, inferred, excluded, intents, targets, evidence, unrelated = analyze(prompt)
         trace.update(direct=direct, inferred=inferred, exclusions=excluded, intents=intents, targets=targets)
@@ -344,23 +645,28 @@ def inject(request, debug=None):
             if ('blockbench' in subject or 'bbmodel' in subject) and not tool_setup and direct.keys() & ASSET_MECHANISMS:
                 asset = True
             specific = re.search(r'net\.minecraft|blockentity|itemstack|deferredregister|geckolib|mixin|runclient|runserver|forgegradle|neogradle|fabricmc', subject)
-            if tooling and not (gameplay or specific or asset):
+            if tooling and not (gameplay or specific or asset or ('client_setup' in direct and not tool_setup)):
                 return ''
             explicit = re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', subject)
-            local_task = project['minecraft'] and (gameplay or asset or direct.keys() & ASSET_MECHANISMS or
+            local_task = project['minecraft'] and (gameplay or asset or 'client_setup' in direct or direct.keys() & ASSET_MECHANISMS or
                                                    (evidence and direct.keys() & {'storage', 'energy', 'shader', 'item', 'registry', 'save', 'sync'}))
             if not (specific or explicit or targets['loaders'] or local_task or asset_workspace or
                     (asset and ('blockbench' in subject or 'bbmodel' in subject))):
                 return ''
         elif not evidence and not project['minecraft'] and not asset_workspace:
             return ''
-        scope = {field: values or (project[field] if len(project[field]) == 1 else []) for field, values in targets.items()}
+        # 不能用当前工程填补提示词中刻意比较的多个值，也不能把迁移源端的加载器拼给目标端。
+        raw = EXCLUDE.sub(' ', prompt).casefold()
+        mentions = {'versions': re.findall(r'(?<![\d.])' + env.VERSION, raw), 'loaders': LOADERS.findall(raw)}
+        scope = {field: values or (project[field] if not mentions[field] and len(project[field]) == 1 else [])
+                 for field, values in targets.items()}
+        trace['scope'] = scope
         with closing(sqlite3.connect(INDEX.as_uri()+'?mode=ro', uri=True, timeout=0.03)) as db:
             db.row_factory = sqlite3.Row
             db.set_progress_handler(lambda: int(perf_counter() > deadline), 500)
             db.execute('select fingerprint from metadata').fetchone()
             mark('index')
-            cards = retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline)
+            cards = retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline, raw)
         mark('retrieval')
         limit = 300 if len(direct) == 1 and 'consult' in intents else 1500 if len(direct) >= 5 else 800
         budget = min(1500, int(os.getenv('MC_HOOK_BUDGET', '1500')), int(request.get('budget', limit)))
