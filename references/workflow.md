@@ -4,7 +4,7 @@ Use this execution order when Codex is asked to add or repair shader tests in a 
 
 ## 1. Locate the split point
 
-Find the lowest layer that can render with an independent OpenGL context. Keep offscreen tests at that layer. Leave Minecraft wrappers, hooks, and reload plumbing to smoke tests.
+Choose the smallest independent setup that can expose a failure of the intended effect. Test individual stages for diagnosis, then run the actual composition with its required inputs. If the existing harness cannot do that, extend it or build a separate OpenGL experiment; never narrow the effect to fit the harness. Leave Minecraft wrappers, hooks, and reload plumbing to smoke tests.
 
 In a CooParticlesAPI-style JVM project, the usual split is:
 
@@ -20,7 +20,7 @@ In a CooParticlesAPI-style JVM project, the usual split is:
 
 If a shader path cannot run without Minecraft-owned frame state, do not pretend it is a pure golden test. Keep it in smoke coverage and explain why.
 
-## 2. Choose Kotlin or Java, then copy the templates
+## 2. Choose Kotlin or Java, then adapt applicable templates
 
 Default rule:
 
@@ -46,7 +46,7 @@ Include the separate same-package templates referenced by the selected tests: `S
 
 ## 3. Create the deterministic scene manifests
 
-Start with one small scene per effect. Avoid broad "kitchen sink" scenes. A scene should lock the inputs needed to reproduce one effect or failure mode.
+Lock the inputs needed to reveal the intended behavior and a plausible failure. The sample manifest illustrates syntax only. Replace its camera, inputs, depth and pass layout as needed. Verify a control can expose the difference before relying on the scene.
 
 For multi-pass pipelines, record:
 
@@ -60,7 +60,7 @@ Keep manifest validation in the chosen JVM language so the same scene model powe
 
 ## 4. Write offscreen tests first
 
-Run each effect and [check its output](agent-render-rules.md#着色器效果测试). A generated template or a capture with no assertion is not a passing test.
+Run each effect and [check its output](agent-render-rules.md#着色器效果测试). A generated template or a capture with no assertion is not a passing test. For visible effects inspect the composite against the intended experience, not just the manifest. Iterate on the scene, implementation or design as appropriate.
 
 1. Create a scene manifest.
 2. Render it through a hidden context and FBO.

@@ -172,13 +172,29 @@ def test_visual_counterexamples_reach_their_checks():
 
 def test_impact_style_routes():
     title = '瞬时画风突变与冲击帧设计'
-    for phrase in ('红黑爆发', '黑白斩击', '保留原色的高速拉伸', '破盾瞬间局部空间错位', '画风突变'):
+    for phrase in ('红黑爆发时切换冲击帧', '黑白斩击', '保留原色的高速拉伸', '破盾瞬间局部空间错位', '画风突变', '风格化突变'):
         hits = read_cases(phrase, '-v', 'guide', '--limit', '4')
         card = next(h for h in hits if h.get('section') == title)
         assert '保留原色' in card['decision'] and '常驻' in card['boundary']
         assert 'vfx-review.md#' + title in card['evidence']
-    for phrase in ('常驻水墨材质', '给盔甲换成红色'):
+    for phrase in ('常驻水墨材质', '给盔甲换成红色', '红黑爆发', '超新星爆炸特效'):
         assert all(h.get('section') != title for h in read_cases(phrase, '-v', 'guide', '--limit', '4'))
+
+
+def test_visual_intent_and_probe_coverage():
+    def routes(prompt):
+        return {h.get('section') for h in read_cases(prompt, '-v', 'guide', '--limit', '4')}
+
+    probe = '着色器试作与效果验证'
+    assert probe in routes('黑洞 空间扭曲')
+    assert probe in routes('热浪 屏幕空间折射')
+    assert probe not in routes('只给界面按钮换色')
+    assert {'特效力度与焦点', '瞬时画风突变与冲击帧设计'} <= routes('爆炸特效 风格化突变')
+    # 普通特效按入口读到下一同级标题，不能顺带注入整段镜头和冲击帧示例。
+    text = (root/'references/vfx-review.md').read_text(encoding='utf8')
+    main = text.split('## 判断目标与完成度\n', 1)[1].split('\n## ', 1)[0]
+    for title in ('第一人称镜头反馈', '瞬时画风突变与冲击帧设计'):
+        assert f'](#{title})' in main and f'\n## {title}\n' in text
 
 
 def test_camera_feedback_routes():

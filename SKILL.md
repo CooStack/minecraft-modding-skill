@@ -5,7 +5,7 @@ description: 凡任务涉及 Minecraft（MC、我的世界）客户端的操作�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.14.54`.
+Skill version: `4.14.55`.
 
 版本缺失从 `1.0` 开始；改规则递增并同步激活语与 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `4.14.54`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目后立即且仅一次原样回复，不等确认：
 
-`我已知道这是一个MC项目 (4.14.54)`
+`我已知道这是一个MC项目 (4.14.55)`
 
 ## Outcome-driven task routing
 
@@ -71,13 +71,13 @@ Skill version: `4.14.54`.
 - 建模、UV、显示、动画先读[模型与动作](references/agent-art.md#模型与动作)。Blockbench 优先 MCP，展开后先[清理灰模占位](references/blockbench-modeling.md#灰模转正式贴图)，再按真实 UV 画，禁止堆叠取色。
 - 模型交付、修复及对照生成前读[导出验收](references/agent-art.md#导出验收)。闪面或覆盖不全不得交付。核心装备与遭遇读[反馈与恢复](references/encounter-review.md)。
 - 玩家手持物品动画先在 Blockbench [校准预览手臂和握姿](references/encounter-review.md#手持动作与切换)，再打动作键。手持装备、射击或多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。
-- 特效设计、评审与验收先读[特效评审](references/vfx-review.md#判断目标与完成度)，按表现问题查[社区对照](references/vfx-review.md#社区对照)。动画或特效涉及速度、重量、冲击、爆破时另核[节奏与爆发力](references/animation-authoring.md#节奏与爆发力)。
+- 特效创作、修改、评审与验收先读[特效目标与试作](references/vfx-review.md#判断目标与完成度)。动画或特效涉及速度、重量、冲击、爆破另核[节奏与爆发力](references/animation-authoring.md#节奏与爆发力)。
 
 ## Verification Scope
 
 按完整变更选验证范围，优先于其他测试建议。仅问答不构建或测试；仅注释只审文字、格式和差异；仅 API 改名且契约、行为、序列化、映射、资源及副作用不变时只做受影响模块和直接消费者的最窄编译。以上扩大测试须用户明确要求。混有行为变更按行为验证。代码交付按[行为验收](references/agent-development.md#行为验收)逐文件核对适用规则。未测不得报通过。
 
-- 行为变更主动跑相关非交互测试，无需用户点名。新增或修改着色器必须实测[着色器效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑，不依赖客户端或 MCP。
+- 行为变更主动跑非交互测试。新增或修改着色器必须实测[效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑，不依赖客户端或 MCP。测试工具不限定设计。
 - GUI 离线查询或游戏操作先读[MCP 模板](references/agent-integration-rules.md#coostackminecraft-mcp)。纯游戏任务只按需补诊断资料。操作前读[实操](references/agent-client.md#实操)，禁止用真实世界作夹具。
 - 仅检测外部 Minecraft MCP，不内置或安装。模组开发有则主动尽量实机验证，启动须 `readyToRun=true`；无 MCP 仅必要或用户要求时测客户端。按[预检](references/agent-client.md#启动测试端)核权。真人输入、主动学习、CU 各需独立授权。
 
