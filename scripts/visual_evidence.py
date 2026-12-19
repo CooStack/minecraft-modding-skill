@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""只读核对模组清单、贴图、同镜头四阶段画面或波前观测记录。"""
+"""只读核对模组清单、图像、限色范围、连续轨迹或波前观测记录。"""
 
 import argparse
 from itertools import product
@@ -227,6 +227,69 @@ def check_wave(path):
                 flagged=len(problems), examples=problems[:5])
 
 
+def check_palette(path, colors, tolerance, max_other, roi):
+    try:
+        import numpy as np
+        from PIL import Image
+    except ImportError as exc:
+        raise ValueError('未测图像，需要 Pillow 和 NumPy') from exc
+    colors = [c.upper() for c in colors]
+    if not 0 <= tolerance <= 255 or not 0 <= max_other < 1:
+        raise ValueError('容差应为 0–255，允许范围外占比应在 [0,1)')
+    palette = []
+    for color in colors:
+        if len(color) != 6 or any(c not in '0123456789ABCDEF' for c in color):
+            raise ValueError('颜色使用六位 RRGGBB')
+        rgb = np.array(list(bytes.fromhex(color)), dtype=np.int16)
+        if any(np.max(np.abs(rgb - old)) <= 2 * tolerance for old in palette):
+            raise ValueError('目标色容差范围重叠')
+        palette.append(rgb)
+    with Image.open(path, formats=['PNG']) as image:
+        roi = roi or [0, 0, *image.size]
+        x, y, right, bottom = roi
+        if getattr(image, 'is_animated', False) or not (0 <= x < right <= image.width and 0 <= y < bottom <= image.height):
+            raise ValueError('需要单帧 PNG 和界内非空选区')
+        pixels = np.asarray(image.crop(roi).convert('RGBA'))
+    if np.any(pixels[:, :, 3] != 255):
+        raise ValueError('需使用已合成的不透明画面')
+    rgb = pixels[:, :, :3].astype(np.int16)
+    counts = {name: int(np.count_nonzero(np.all(np.abs(rgb - color) <= tolerance, axis=2)))
+              for name, color in zip(colors, palette)}
+    total = rgb.shape[0] * rgb.shape[1]
+    other = total - sum(counts.values())
+    missing = [name for name, count in counts.items() if not count]
+    return dict(file=path.name, sha256=sha256(path), roi=roi, tolerance=tolerance, pixels=total,
+                counts=counts, other=other, other_fraction=other/total, max_other=max_other,
+                missing=missing, flagged=other/total > max_other)
+
+
+def check_trace(path):
+    data = read_record(path)
+    rows = data['frames']
+    direction = data['direction']
+    tolerance = number(data['tolerance'], 'tolerance')
+    if direction not in ('increase', 'decrease') or tolerance < 0 or not isinstance(rows, list) or len(rows) < 3:
+        raise ValueError('单向段需给出方向、非负容差和至少三帧')
+    sign = 1 if direction == 'increase' else -1
+    gaps, issues = [], []
+    for i, row in enumerate(rows):
+        frame = row['frame']
+        value = number(row['value'], 'value')
+        t = number(row['time'], 'time')
+        if type(frame) is not int or frame < 0 or (i and frame <= prev):
+            raise ValueError('按原始帧号严格递增，不能重排或重复')
+        if i:
+            if frame != prev + 1:
+                gaps.append([prev, frame])
+            if t < last_time or sign * (value - last_value) < -tolerance:
+                issues.append(dict(frames=[prev, frame], time=[last_time, t], value=[last_value, value]))
+        prev, last_time, last_value = frame, t, value
+    no_progress = sign * (last_value - rows[0]['value']) <= tolerance
+    return dict(source=data['source'], sha256=sha256(path), frames=len(rows), direction=direction,
+                missing=len(gaps), gaps=gaps[:5], no_progress=no_progress,
+                flagged=len(issues)+int(no_progress), examples=issues[:5])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -241,6 +304,14 @@ def main():
     pair.add_argument('--full', action='store_true', help='附各图统计、文件摘要和模组清单')
     wave = commands.add_parser('wave', help='核对波前与命中观测矩阵')
     wave.add_argument('record', type=Path)
+    palette = commands.add_parser('palette', help='检查最终 PNG 指定区域的目标色和范围外像素')
+    palette.add_argument('image', type=Path)
+    palette.add_argument('--colors', nargs='+', required=True, metavar='RRGGBB')
+    palette.add_argument('--tolerance', type=int, default=0)
+    palette.add_argument('--max-other', type=float, default=0)
+    palette.add_argument('--roi', type=int, nargs=4)
+    trace = commands.add_parser('trace', help='检查单向运动段的缺帧、时间回退和反向位移')
+    trace.add_argument('record', type=Path)
     args = parser.parse_args()
     try:
         if args.command == 'mods':
@@ -252,6 +323,10 @@ def main():
             if not args.full:
                 result.pop('mods')
                 result['mean_delta'] = {k: v['mean_delta'] for k, v in result.pop('stages').items()}
+        elif args.command == 'palette':
+            result = check_palette(args.image, args.colors, args.tolerance, args.max_other, args.roi)
+        elif args.command == 'trace':
+            result = check_trace(args.record)
         else:
             result = check_wave(args.record)
         print(json.dumps(result, ensure_ascii=False))

@@ -76,6 +76,8 @@ The constant, Kotlin, and documentation rules in sections 1, 8, and 9 therefore 
 
 ## 行为验收
 
+交付模组特效时，先按[实机与逐项验收](vfx-review.md#实机与逐项验收)从原始委托核对实际触发和每项画面证据。缺少独立要求的证据时继续补测，已有可见失败先返修。
+
 For behavioral work within the [verification scope](../SKILL.md#verification-scope), run a check capable of disproving the intended result without waiting for a test request. Pure calculations suit focused unit tests; world interactions suit an existing isolated server-side [GameTest](https://docs.neoforged.net/docs/1.21.1/misc/gametest/) setup. Verify the actual task, test discovery and executed cases. Without a suite, run the smallest viable isolated check. If blocked, report why, the reproducible scenario and expected result, not a pass. A server test cannot prove rendering. Apply [mandatory shader tests](agent-render-rules.md#着色器效果测试) independently of client availability.
 
 - 代码交付从玩家操作或调用者输入追到真实结果。按改动风险选最可能暴露差距的失败路径、边界或恢复场景，在相同环境下复验正常路径与该场景。用实际行为、兼容性、调用方影响和维护成本判断改进；优化主张需同负载实测。编译成功、代码更短或抽象更多均不足以证明更优。混合任务另查代码实际选中的资源、动作时机及中断后状态。

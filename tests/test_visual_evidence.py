@@ -22,6 +22,39 @@ def write_json(path, value):
     return path
 
 
+def test_palette_final_composite_and_regions(tmp_path):
+    Image = pytest.importorskip('PIL.Image')
+    pytest.importorskip('numpy')
+    path = tmp_path / '峰值.png'
+    args = ('palette', path, '--colors', '000000', 'ffffff')
+    image = Image.new('RGB', (4, 1))
+    image.putdata([(0, 0, 0), (255, 255, 255), (32, 30, 48), (244, 233, 181)])
+    image.save(path)
+    assert invoke(*args, code=1)['other_fraction'] == 0.5
+    assert invoke(*args, '--roi', 0, 0, 2, 1)['other'] == 0
+    assert invoke(*args, '--roi', 0, 0, 1, 1, code=1)['missing'] == ['FFFFFF']
+    assert invoke('palette', path, '--colors', '201E30', 'F4E9B5', '--roi', 2, 0, 4, 1)['other'] == 0
+    assert invoke(*args, '--tolerance', 48, '--max-other', 0.25)['other'] == 1
+    assert '重叠' in invoke(*args, '--tolerance', 128, code=2)
+    assert '选区' in invoke(*args, '--roi', 0, 0, 5, 1, code=2)
+    Image.new('RGBA', (1, 1)).save(path)
+    assert '不透明' in invoke(*args, code=2)
+
+
+def test_trace_reversal_gaps_and_contraction(tmp_path):
+    def check(values, direction='increase', code=0):
+        frames = [dict(frame=i, time=t, value=v) for i, t, v in values]
+        data = dict(source='fixture', direction=direction, tolerance=0, frames=frames)
+        return invoke('trace', write_json(tmp_path / 'segment.json', data), code=code)
+
+    assert check([(1, 10.95, 4), (2, 10.05, 3), (3, 11.2, 7)], code=1)['examples'][0]['frames'] == [1, 2]
+    assert check([(1, 0, 1), (2, 1, 3), (3, 2, 2)], code=1)['flagged'] == 1
+    assert check([(1, 0, 8), (2, 1, 6), (3, 2, 5)], 'decrease')['flagged'] == 0
+    assert check([(1, 0, 1), (2, 1, 1), (3, 2, 1)], code=1)['no_progress']
+    assert check([(1, 0, 1), (4, 1, 3), (5, 2, 4)], code=1)['gaps'] == [[1, 4]]
+    assert '帧号' in check([(1, 0, 1), (2, 1, 3), (2, 2, 4)], code=2)
+
+
 def jar(path, name, version='1'):
     with ZipFile(path, 'w') as archive:
         archive.writestr('fabric.mod.json', json.dumps(dict(id=name, version=version)))

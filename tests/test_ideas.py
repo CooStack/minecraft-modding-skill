@@ -188,7 +188,11 @@ def test_visual_intent_and_probe_coverage():
     probe = '着色器试作与效果验证'
     assert probe in routes('黑洞 空间扭曲')
     assert probe in routes('热浪 屏幕空间折射')
+    assert probe in routes('着色器画面验收 有没有穿帮')
     assert probe not in routes('只给界面按钮换色')
+    assert '特效交付与连续性' in routes('特效验收 跨刻抖动')
+    assert '瞬时画风突变与冲击帧设计' in routes('风格化爆炸')
+    assert '世界锚定与观察者反馈' in routes('泛光硬切 半透明穿透')
     assert {'特效力度与焦点', '瞬时画风突变与冲击帧设计'} <= routes('爆炸特效 风格化突变')
     # 普通特效按入口读到下一同级标题，不能顺带注入整段镜头和冲击帧示例。
     text = (root/'references/vfx-review.md').read_text(encoding='utf8')

@@ -2,7 +2,28 @@
 
 只处理已有文件，不启动游戏、不操作桌面。遵守[客户端测试授权边界](../SKILL.md#verification-scope)。没有授权时，请用户提供对应画面、加载记录和服务端日志，先完成可独立核对的部分。`fixture` 是合成夹具，`offline` 是离线材料，`client` 只用于实际客户端记录；脚本校验所填证据的一致性，不能证明记录真实或玩家能读懂。
 
-在技能根目录运行[视觉核对工具](../scripts/visual_evidence.py)。默认输出 JSON，保存在本地，只向评审提交差异、缺口和必要画面。退出码 2 表示输入无效或不可比，1 表示预警矩阵有缺项或疑点，0 表示完成所选统计或没有发现矩阵疑点，不代表验收通过。只有图像命令需要 Pillow 和 NumPy。
+在技能根目录运行[视觉核对工具](../scripts/visual_evidence.py)。默认输出 JSON，保存在本地，只向评审提交差异、缺口和必要画面。退出码 2 表示输入无效或不可比，1 表示缺项或疑点，0 仅表示完成所选统计或检查。只有图像命令需要 Pillow 和 NumPy。
+
+## 限色核对
+
+只在目标规定离散色板时使用。从同次原速序列定位峰值，取未缩放、未调色的最终不透明 PNG。先验要求覆盖的全域，再以 `--roi 左 上 右 下` 复核各预期色块内部，右下不含。单色区只传该色，避免明暗颠倒仍满足整体色板。
+
+```text
+python -X utf8 scripts/visual_evidence.py palette peak.png --colors 000000 FFFFFF
+python -X utf8 scripts/visual_evidence.py palette peak.png --colors 000000 --roi 40 50 80 100
+```
+
+默认逐通道精确匹配，每个所列颜色都须出现。仅按事先确定的显示误差和允许的边缘过渡设置 `--tolerance`（8 位通道偏差）和 `--max-other`（范围外像素占比），查清残色位置，不能看完结果再放宽。无 HUD 的独立机位仅核对其自身。另看真实构图与恢复，极少量命中不能证明色块成立。没有原帧只报告样本特征。
+
+## 连续运动
+
+固定视角与参照，按实际渲染顺序跟踪同一前缘或运动点，跨过刻内插值归零和同步更新。对预期单向的区间用 `python -X utf8 scripts/visual_evidence.py trace segment.json` 或等效检查。示例为合成数据。
+
+```json
+{"source":"fixture","direction":"increase","tolerance":0,"frames":[{"frame":7,"time":2.9,"value":8},{"frame":8,"time":3.1,"value":9},{"frame":9,"time":3.4,"value":10}]}
+```
+
+`frame` 用原渲染帧号，`time` 是驱动该段的合成时间，`value` 是同单位的观测值，`tolerance` 取测量误差。内收用 `decrease`。缺帧补采，时间倒退先对照同步值和本地插值，位移倒退再分清整体和表面运动。原速另查骤跳和卡顿。刻意回弹分段判断，往复运动不套单向约束。轨迹数据不能证明最终显示。
 
 ## 先排除环境干扰
 

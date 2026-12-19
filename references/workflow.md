@@ -40,13 +40,16 @@ Use the matching language only (`.kt.template` below or its `.java.template` cou
 - `assets/templates/ShaderProbeRecorder.kt.template`
 - `assets/templates/ShaderCaptureManifestWriter.kt.template`
 - `assets/templates/ShaderCaptureCli.kt.template`
-- `assets/templates/shader-scene.sample.json`
+- `assets/templates/shader-scene.sample.json` (screen-only syntax example; identity matrices and flat color cannot test world anchoring)
+- [Spatial test plan](../assets/templates/shader-spatial-plan.md) for world-related effects, including depth-aware fullscreen passes. This is a checklist, not a tool request.
 
 Include the separate same-package templates referenced by the selected tests: `ShaderTestRuntime`, `ShaderSceneManifest`, `ShaderRenderResult`, `ShaderPassCaptureResult`, `ShaderProbeResult`, `ShaderCompareResult` for the offscreen suite and `SmokeClientHarness` for client smoke tests. Keep each in its own source file under the project package. Follow [client authorization](agent-client.md#启动测试端) for the client harness only.
 
 ## 3. Create the deterministic scene manifests
 
 Lock the inputs needed to reveal the intended behavior and a plausible failure. The sample manifest illustrates syntax only. Replace its camera, inputs, depth and pass layout as needed. Verify a control can expose the difference before relying on the scene.
+
+For a world-space effect, use a 3D mesh scene with a patterned background and a partial occluder. Vary camera angle and distance at fixed phase, swap foreground/background depth at fixed pose, then vary time and live parameters separately. Never replace intended 3D behavior with a billboard or a screen overlay to fit the fixture.
 
 For multi-pass pipelines, record:
 
@@ -120,7 +123,7 @@ Smoke checks should verify client integration risks such as:
 - live use of `mainRenderTarget`
 - compatibility with runtime test group orchestration
 
-One smoke scenario should prove one integration path.
+One smoke scenario should prove one integration path. Record offscreen compilation, offscreen output, actual in-game draw submission, and final in-game appearance separately per [evidence rules](agent-render-rules.md#着色器效果测试). A smoke callback alone proves neither a draw nor its visible result.
 
 ## 8. Reuse existing runtime harnesses
 
