@@ -58,4 +58,6 @@ For a full Iris compatibility case, verify at minimum:
 
 对同一构建、同一场景分别拍光影关和开，每组再对照特效关和开。用加载与回退日志、运行时实际激活的包和管线状态、最终画面的可辨光影特征交叉确认，记录包版本及配置。只有安装记录、菜单勾选或文件名不算生效。指定包缺失、回退、降级或无法确认时，标出失败或未验证项；别的包、离屏复现和禁用效果均不能代验。
 
+每组都在玩家主画面按阶段核对每个承诺的变化。局部空间效果可让同一地标先后进入作用区、被遮挡再露出，比较该点的颜色、偏折或透射。若基础几何和粒子仍在、需要合成的部分消失，单列后者失败，沿[实际绘制顺序](spatial-composition.md#确认实际顺序)追到第一次丢失的位置。独立机位可查运动和遮挡，不代替主画面的最终输出。
+
 Compile shaders against the selected GLSL version, run the required path on the OpenGL context guaranteed by the target Minecraft version and render backend, and scan shader and host sources for declarations, syntax, or LWJGL calls above that ceiling. Record any untested matrix entry instead of claiming compatibility.

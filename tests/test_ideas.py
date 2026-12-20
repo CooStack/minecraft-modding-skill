@@ -196,6 +196,30 @@ def test_visual_counterexamples_reach_their_checks():
                        for h in read_cases(prompt, '-v', 'guide', '--limit', '4'))
 
 
+def test_player_and_world_decisions_in_manual_search():
+    for mode in ('guide', 'experience'):
+        for phrase, anchor, criteria in (
+            ('动画映射到玩家手臂，游戏隐藏预览臂', '手持动作与切换', ('掌心轴点', '同源采样')),
+            ('藤蔓没有缠绕感', '附着位置与过渡', ('绕过背面', '环箍')),
+            ('山谷中的光柱需要泛光', '传递路径与介质形态', ('横向衰减', '硬边警戒线')),
+            ('体积雾太工整了', '传递路径与介质形态', ('留空', '均质介质')),
+            ('能量流太暗了', '传递路径与介质形态', ('亮芯', '环境响应')),
+            ('黑洞吸积盘只剩同心圆', '传递路径与介质形态', ('局部物质', '旋流')),
+            ('球内画面风格突变，球外正常', '瞬时画风突变与冲击帧设计', ('可见点', '域外参照')),
+            ('跨刻插值抽搐', '连续运动', ('位置和展示时间', '移动源')),
+        ):
+            hits = read_cases(phrase, '-v', mode, '--limit', '4')
+            card = next(h for h in hits if '#' + anchor in h.get('evidence', ''))
+            assert all(c in card['decision'] + card['check'] + card['boundary'] for c in criteria), card
+            assert all(t in phrase for t in card['matched'])
+            assert all('迁移时复原行为' not in h.get('section', '') for h in hits)
+        for phrase in ('光束伤害判定', '缠绕技能只改冷却', '手持提灯静态模型', '常驻黑白材质',
+                       '树叶模型，只改颜色', '给骷髅做双手持物的攻击动画', '只改激光枪模型的外观，不做特效'):
+            for hit in read_cases(phrase, '-v', mode, '--limit', '4'):
+                assert not any('#' + anchor in hit.get('evidence', '') for anchor in (
+                    '手持动作与切换', '附着位置与过渡', '传递路径与介质形态', '瞬时画风突变与冲击帧设计', '局部厚薄比例'))
+
+
 def test_impact_style_routes():
     title = '瞬时画风突变与冲击帧设计'
     for phrase in ('红黑爆发时切换冲击帧', '黑白斩击', '保留原色的高速拉伸', '破盾瞬间局部空间错位', '画风突变', '风格化突变'):

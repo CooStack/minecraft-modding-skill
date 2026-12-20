@@ -54,6 +54,104 @@ def test_trace_reversal_gaps_and_contraction(tmp_path):
     assert check([(1, 0, 1), (4, 1, 3), (5, 2, 4)], code=1)['gaps'] == [[1, 4]]
     assert '帧号' in check([(1, 0, 1), (2, 1, 3), (2, 2, 4)], code=2)
 
+    # 单调并不代表连续。时间前跳和最大位移可在不同位置，不能直接把瞬时爆发判错。
+    report = check([(1, 0, 1), (2, 8, 2), (3, 9, 9)])
+    assert report['flagged'] == 0
+    assert report['largest_steps'] == {'time': {'frames': [1, 2], 'step': 8},
+                                       'value': {'frames': [2, 3], 'step': 7}}
+    report = check([(1, 0, 100), (5, 50, 9), (6, 51, 2)], 'decrease', code=1)
+    assert report['largest_steps']['value'] == {'frames': [5, 6], 'step': 7}
+    assert report['largest_steps']['time']['step'] == 1
+
+
+def review(tmp_path, cases, rows, code=1, source='fixture'):
+    plan = dict(source='fixture', build='candidate', cases=cases)
+    evidence = dict(source=source, records=rows)
+    return invoke('review', write_json(tmp_path / 'plan.json', plan),
+                  write_json(tmp_path / 'evidence.json', evidence), code=code)
+
+
+@pytest.fixture
+def segment():
+    case = dict(id='axis', track='main_screen', condition='side', mode='smooth',
+                relation='出射轴与芯线', metric='angle', tolerance=1)
+    frames = [dict(index=i, render=i*3, ms=i*40, expected=[2, 0], actual=[1, 0]) for i in range(5)]
+    row = dict(id='axis', track='main_screen', condition='side', build='candidate', frames=frames,
+               media='合成台架', covered=True, continuous=True, bad='反向能报', boundary='同向缩短',
+               observed='在同一方向上', verdict='accept', reviewer='夹具')
+    return case, row
+
+
+def test_direction_is_not_contact_or_hit(tmp_path, segment):
+    case, row = segment
+    assert review(tmp_path, [case], [row], 0)['results'][0]['fps'] == 25
+    row['frames'][1]['actual'] = [1, -1]
+    row['frames'][3]['actual'] = [-1, 0]
+    result = review(tmp_path, [case], [row])['results'][0]
+    assert result['status'] == '待复核'
+    assert result['first_alert'] == dict(index=1, error=-45)
+    assert abs(result['peak']['error']) == 180
+    row['verdict'] = 'reject'
+    row['first'] = 1
+    row['frames'][4]['ms'] = 700
+    report = review(tmp_path, [case, dict(case, id='contact')], [row])
+    assert report['status'] == '退回' and report['missing'] == 2
+    assert report['results'][0]['longest'] == dict(indices=[3, 4], ms=580)
+    assert report['results'][1]['status'] == '缺证'
+
+
+def test_anchor_reversal_and_released_boundary(tmp_path, segment):
+    case, row = segment
+    case.update(metric='offset', tolerance=0, relation='移动平台上的标记')
+    for f, x, stale in zip(row['frames'], [0, 4, 4, 0, 0], [0, 0, 4, 4, 0]):
+        f.update(expected=[x, 2], actual=[stale, 2])
+    assert review(tmp_path, [case], [row])['results'][0]['first_alert']['vector'] == [-4, 0]
+    # 解除约束后的货物按自身世界轨迹作参照，而非仍要求跟随平台。
+    for f in row['frames']:
+        f.update(expected=[4, 2], actual=[4, 2])
+    assert review(tmp_path, [case], [row], 0)['flagged'] == 0
+
+
+def test_wrong_capture_cannot_clear_or_condemn(tmp_path, segment):
+    case, row = segment
+    for changes in (dict(track='independent_rig'), dict(build='old'), dict(condition='plain'), dict(covered=False),
+                    dict(frames=[]), dict(observed=''), dict(media='')):
+        for verdict in ('accept', 'reject'):
+            assert review(tmp_path, [case], [dict(row, **changes, verdict=verdict, first=1)])['status'] == '缺证'
+    assert review(tmp_path, [case], [row], source='offline')['status'] == '缺证'
+    for changes in (dict(continuous=False), dict(bad=''), dict(reviewer=None), dict(verdict='unknown')):
+        assert review(tmp_path, [case], [dict(row, **changes)])['missing']
+    assert '重复编号' in review(tmp_path, [case], [row, row], 2)
+    assert '计划外' in review(tmp_path, [case], [dict(row, id='other')], 2)
+
+
+def test_motion_gaps_turn_and_capture_clock(tmp_path, segment):
+    case, row = segment
+    case.update(turn=-360, driver='actor')
+    for f in row['frames']:
+        f['yaw'] = -90 * f['index']
+    for verdict in ('accept', 'reject'):
+        assert review(tmp_path, [case], [dict(row, driver='rig', verdict=verdict, first=1)])['status'] == '缺证'
+    row['driver'] = 'actor'
+    assert review(tmp_path, [case], [row], 0)['results'][0]['turn'] == -360
+    for change in (dict(render=0), dict(index=6), dict(ms=None), dict(yaw=0), dict(actual=[0, 0]), dict(ms=167)):
+        altered = row['frames'][:-1] + [dict(row['frames'][-1], **change)]
+        assert review(tmp_path, [case], [dict(row, frames=altered)])['missing'], change
+    row['frames'][0]['ms'] = False
+    assert '有限数值' in review(tmp_path, [case], [row], 2)
+
+
+def test_one_frame_is_not_an_entire_motion_or_an_art_judge(tmp_path, segment):
+    case, row = segment
+    case.update(metric='delta', tolerance=0, mode='still')
+    row['frames'] = [dict(index=12, expected=0.25, actual=0.5)]
+    assert review(tmp_path, [case], [row])['results'][0]['peak']['error'] == 0.25
+    del case['metric']
+    assert review(tmp_path, [case], [dict(row, verdict='unknown')])['missing']
+    assert review(tmp_path, [case], [row], 0)['status'] == '复核记录齐全'
+    case['mode'] = 'motion'
+    assert review(tmp_path, [case], [row])['missing']
+
 
 def jar(path, name, version='1'):
     with ZipFile(path, 'w') as archive:

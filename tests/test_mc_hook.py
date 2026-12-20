@@ -42,7 +42,8 @@ class HookTest(unittest.TestCase):
 
     def test_explicit_opt_out_skips_automatic_recall(self):
         for host in ('codex', 'dsh'):
-            for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide', '建模不允许参考该技能'):
+            for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide', '建模不允许参考该技能',
+                          '请勿使用 minecraft-modding-guide', '排除该技能'):
                 with patch.object(mc_hook.env, 'detect') as detect:
                     self.assertEqual(mc_hook.inject(dict(prompt='Minecraft 负重步态，' + limit, host=host, cwd=str(ROOT))), '')
                     detect.assert_not_called()
@@ -52,7 +53,8 @@ class HookTest(unittest.TestCase):
             for prompt in ('修改当前工作区的 minecraft-modding-guide 技能，恢复 Minecraft 离屏测试端启动。用例包括 Fabric、NeoForge 和旧服务。',
                            '我怀疑模型指导，建模指导中混入了降质模型，导致严重误导了智能体，我要求你对MC开发 参考相关，指导相关的内容进行审查',
                            'MC 建模指南里的贴图和动画规则有问题，检查检索代码',
-                           '请审查 MC 开发参考和特效指导，找出误导性描述',
+                            '请审查 MC 开发参考和特效指导，找出误导性描述',
+                            '审查该skill对MC建模和特效制作的指导',
                            '修复 Minecraft 建模指导的自动推荐，反例是“制作一把武器模型”',
                            '审查 Minecraft modding skill 的特效和建模指导，修复自动注入'):
                 trace = {}
@@ -64,6 +66,8 @@ class HookTest(unittest.TestCase):
                            '给 Minecraft 模组制作魔法特效，另外审查建模指导',
                            '更新 minecraft-modding-guide，同时在模组里制作魔法特效'):
                 self.assertIn('独特变化', mc_hook.inject(dict(prompt=prompt, host=host)), prompt)
+            mixed = '维护 MC 技能文档，另外修改生物模型的夹角问题'
+            self.assertTrue(mc_hook.inject(dict(prompt=mixed, host=host)))
 
     def test_model_creation_does_not_imply_attachment_or_form_feedback(self):
         for phrase in ('建模：做一把华丽的双手战斧', '做一个高精度的怀表模型', '制作精细的望远镜模型',
@@ -138,6 +142,19 @@ class HookTest(unittest.TestCase):
             _, trace = self.run_prompt('MC 模组 ' + phrase)
             self.assertFalse(set(mc_hook.VFX).intersection(trace['direct']), phrase)
 
+    def test_visible_relationships_and_nonvisual_neighbors(self):
+        for host in ('codex', 'dsh'):
+            for phrase in ('射线转身时和枪口方向对不上', '移动时黑洞乱飘', '急停时车顶的投影偏离底座',
+                           '副手拿着法杖飘在背后', '自定义摄像头的时候看不见着色器的内容'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertIn('位置、方向、作用与切换分项', text, (host, phrase))
+            for phrase in ('射线伤害判定对不上', '只改副手武器的冷却', '画一张光束错位的图标', '漂移赛车的合成表',
+                           '只改副手的按键映射，方向对不上'):
+                trace = {}
+                mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertNotIn('relation', trace['direct'], phrase)
+
     def test_motion_cues_beat_incidental_animation(self):
         for phrase in ('给长枪做有打击感的挥击动画', '挥击动画怎么做', '设计火铳开火动画，表现明显的后坐力'):
             _, trace = self.run_prompt('MC ' + phrase)
@@ -145,6 +162,73 @@ class HookTest(unittest.TestCase):
             self.assertEqual(first['title'], '动画的节奏与爆发力', phrase)
             self.assertTrue(first['matched'] and all(t in phrase for t in first['matched']))
             self.assertFalse({'micro_motion', 'particle', 'model'} & {c['domain'] for c in trace['selected']})
+
+    def test_player_arm_binding_is_not_a_version_mapping(self):
+        for host in ('codex', 'dsh'):
+            for prompt in ('手臂映射，渲染时隐藏预览臂', '把模型轨道映射到玩家真手', '把动画映射到玩家双手',
+                           '玩家双手手持提灯挥舞，特效不做', '双手操作测量仪的动画', '给玩家做左手托举、右手检视提灯的动画',
+                           '给玩家做提灯换握动画', '做玩家手持长矛攻击怪物的动画',
+                           '怪物模型，另给玩家做双手持物动画', '怪物模型。双手持物动画'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt), trace)
+                self.assertNotIn('migration', trace['direct'], prompt)
+                self.assertNotIn('migrate', trace['intents'], prompt)
+                self.assertIn('正式工程与游戏导出', text, prompt)
+                self.assertIn('只跳过预览臂几何', text, prompt)
+                self.assertIn('同源采样', text, prompt)
+        for phrase in ('双手提灯的静态模型', '手持武器的按键映射', '给怪物做手臂挥动动画', '画一张手持火把的图标',
+                       '给非玩家怪物手持斧头的攻击动作建模', '给骷髅做双手持物的攻击动画', '双手持物的静态雕像模型',
+                       '给骷髅做双手持物攻击玩家的动画', '怪物模型，双手持物的攻击动画',
+                        '第三人称观战时骷髅双手持物攻击动画不对',
+                        '玩家视角下骷髅双手持物攻击动画不对', '玩家被骷髅双手持物攻击时动画不对',
+                        '给僵尸做动画，换弹时手臂拉伸',
+                       '画一个双手握持树枝的图标', '双手持物模型，只改贴图', '机械手臂映射到操作杆'):
+            _, trace = self.run_prompt('MC ' + phrase)
+            self.assertNotIn('held_motion', trace['direct'], phrase)
+        for phrase in ('校对手臂映射，同时升级 Yarn 映射', '校准预览臂，另查版本映射', '提灯手臂映射与版本映射也要核对'):
+            _, trace = self.run_prompt('MC ' + phrase)
+            self.assertTrue({'held_motion', 'migration'} <= trace['direct'].keys(), phrase)
+        _, trace = self.run_prompt('MC 画双手握持的图标，另做玩家双手挥动提灯的动作')
+        self.assertIn('held_motion', trace['direct'])
+        self.assertNotIn('双手握持', trace['direct']['held_motion'])
+
+    def test_world_effects_need_visual_evidence_not_gameplay_nouns(self):
+        for prompt, domain, expected in (
+                ('从环境中充能的效果太差了', 'vfx_light', '实际来源'),
+                ('跨越山谷的激光要有泛光', 'vfx_light', '横向衰减'),
+                ('体积雾太工整了', 'vfx_volume', '可见轮廓'),
+                ('烟云，太工整了', 'vfx_volume', '留空'),
+                ('黑洞吸积盘，只剩同心圆', 'vfx_volume', '局部物质'),
+                ('能量流，太暗了', 'vfx_light', '亮芯'),
+                ('旋流特效像一叠圆环', 'vfx_volume', '局部物质'),
+                ('地面在冲击时变黑白', 'impact_frame', '可见点'),
+                ('移动时插值仍然抽搐', 'vfx_review', '位置和展示时间'),
+                ('做缆绳缠绕绞盘的模型', 'attachment', '绕过背面'),
+                ('模型的木头质感不对', 'material', '木纹与切面')):
+            for host in ('codex', 'dsh'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt), trace)
+                self.assertIn(domain, {c['domain'] for c in trace['selected']}, (host, prompt))
+                self.assertIn(expected, text, prompt)
+                self.assertNotIn('energy', trace['direct'], prompt)
+        for phrase in ('光束只改伤害判定', '只改激光器合成表', '激光炮只调整爆发伤害', '冲击波冷却时间', '画光束图标',
+                       '只改粒子炮的冷却，不做特效', '修改粒子枪模型，不做特效', '做粒子弓的物品图标',
+                       '缠绕技能消耗数值', '体积雾的减速判定', '常驻黑白漫画风格', '常驻风格化武器命中时增加伤害',
+                       '激光发射器模型修改外观', '画一个光柱闪烁的图标', '只改激光枪模型的外观，不做特效'):
+            _, trace = self.run_prompt('MC ' + phrase)
+            self.assertFalse({*mc_hook.VFX, 'attachment'} & trace['direct'].keys(), phrase)
+        _, trace = self.run_prompt('MC 环绕粒子缺乏缠绕感')
+        self.assertNotIn('attachment', trace['direct'])
+        _, trace = self.run_prompt('MC 给粒子炮做一圈粒子')
+        self.assertIn('particle', trace['direct'])
+        _, trace = self.run_prompt('MC 光束只改伤害，另做激光的泛光与能量消耗')
+        self.assertEqual(trace['direct']['vfx_light'], ['激光'])
+        self.assertIn('energy', trace['direct'])
+        self.assertNotIn('光束', trace['direct'].get('vfx_space', []))
+        _, trace = self.run_prompt('MC 光柱图标闪烁，世界里还有烟雾逐渐消散')
+        self.assertEqual(trace['direct']['particle'], ['烟雾', '消散'])
+        _, trace = self.run_prompt('MC 水塘浮现一片涟漪，向外扩散')
+        self.assertIn('particle', trace['direct'])
 
     def test_disjoint_decisions_can_share_a_domain(self):
         _, trace = self.run_prompt('Minecraft 模组优化空闲轮询和缓存失效，减小每刻开销')
@@ -254,6 +338,30 @@ class HookTest(unittest.TestCase):
             self.assertIn('离面翻折保留几何', text, subject)
         text, _ = self.run_prompt('Minecraft 调整屏幕抗锯齿')
         self.assertNotIn('面内收尖', text)
+
+    def test_cutout_box_thickness_is_conditional_and_visible_before_copy(self):
+        for subject in ('树叶建模', '花瓣扁片纹理', '帆布透明裁切', '薄片侧面中空'):
+            text, _ = self.run_prompt('Minecraft 建模 ' + subject)
+            self.assertIn('透明裁轮廓且无需可见侧壁的薄盒', text, subject)
+            self.assertIn('0.01 模型单位', text, subject)
+            self.assertIn('同片裁口双边中空', text, subject)
+        for subject in ('悬挂硬质标牌的接点', '固定嵌板建模', '树叶掉落配方',
+                        '树叶飘落粒子特效', '画一个树叶图标', '只改树叶贴图颜色', '树叶模型只改色',
+                        '替换树叶模型贴图，不改几何', '树叶模型，只改颜色', '树叶模型，只改贴图颜色', '只改贴图，树叶模型'):
+            text, _ = self.run_prompt('Minecraft ' + subject)
+            self.assertNotIn('0.01 模型单位', text, subject)
+        text, _ = self.run_prompt('Minecraft 树叶建模，画一个树叶图标')
+        self.assertIn('0.01 模型单位', text)
+        _, trace = self.run_prompt('Minecraft 树叶模型，只改颜色，另做翼膜建模')
+        self.assertEqual(trace['direct']['thin_form'], ['翼膜'])
+
+    def test_switching_to_cutout_retains_required_effective_thickness(self):
+        for phrase in ('把树叶模型替换成薄片纹理', '树叶模型只换贴图，改用透明裁切',
+                       '树叶薄片重绘贴图，并调整法向厚度', '制作透明裁轮廓的薄盒', '树叶模型，只改厚度'):
+            for host in ('dsh', 'codex'):
+                text = mc_hook.inject(dict(host=host, prompt='Minecraft ' + phrase, budget=300))
+                for required in ('局部法向有效厚度必须为 0.01 模型单位', '计入膨胀和缩放', '改用裁切时重定', '复制前和导出后回读厚度'):
+                    self.assertIn(required, text, (host, phrase))
 
     def test_form_context_is_about_shape_not_object_names(self):
         for prompt in ('Minecraft 盆栽建模', 'Blockbench 制作提起来的布袋模型', 'Minecraft 屋檐模型太有拼装感'):

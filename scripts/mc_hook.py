@@ -38,7 +38,7 @@ DOMAINS = {
     'transmission': '机械结构 机械传动 连杆 传动比 齿轮 曲柄 啮合 机械臂 匀速旋转 联动旋转',
     'pose': '动画僵硬 动作发飘 停姿 蓄势 待机僵硬 动态停顿 定拍 预备姿态',
     'easing': '动画没力度 自动缓动 曲线平缓 提前减速 运动弧线 轨迹对照 插值降级 击停 拖影 强调帧 smear spline',
-    'held_motion': '手持物品动画 手臂映射 预览手臂 基础握姿 握持控制骨骼 单手持物 双手持物 双手握持 第一人称动画 第三人称手臂 手臂拉伸 手臂过长 切槽 换弹 检视动画 持物动画 握点漂移 手在后撤',
+    'held_motion': '手持物品动画 手臂映射 预览手臂 预览臂 基础握姿 握持控制骨骼 单手持物 双手持物 双手握持 第一人称动画 第三人称手臂 手臂拉伸 手臂过长 切槽 换弹 检视动画 持物动画 握点漂移 手在后撤',
     'motion': '运动轨迹 惯性 支撑转换 速度变化 加速 减速 急停 换向 转向 离地 着陆 起飞 落地',
     'response': '恢复力 弹性 振荡 阻尼 弹簧 回弹 回摆 抖动 震颤 振动 次级运动',
     'wing': '扑翼 上扑 收翼 翼腕 振翅 翼展 翼尖 扇翅 翅膀 下扑 flapping',
@@ -46,14 +46,14 @@ DOMAINS = {
     'breakage': '开裂 破裂 断口 保持帧 壳片 破壳 孵化 孵育 破板 破损 碎片 松脱 hold_on_last_frame hatch fracture',
     'micro_motion': '微动作 眨眼 闭眼 表情 睁眼 待机 动作混合 动作打断 动作优先级 blink',
     'repeated_form': '重复结构 重复轮廓 脊刺 背鳍 甲片 羽列 鳞片 晶簇 散热片',
-    'thin_form': '薄片 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 薄面 叶片 花瓣 叶子 翼膜 膜面 帆布 收尖 透明裁边 像素裁边 方齿',
+    'thin_form': '薄片 薄盒 法向厚度 厚薄比例 厚宽比 截面比例 厚度比例 侧壁太厚 薄面 叶片 花瓣 叶子 树叶 翼膜 膜面 帆布 收尖 透明裁边 透明裁切 透明裁轮廓 扁片纹理 侧面中空 像素裁边 方齿',
     'corolla': '花冠分件 花冠 花瓣 盛开的花 盘状花 花丛 花朵 花卉 corolla petals petal',
-    'attachment': '附着位置 连接突兀 根部过渡 像纸片 像贴上去 硬插 接点 叶柄 叶基 无柄叶 翼根 鳍根 嵌板 直插榫',
+    'attachment': '附着位置 连接突兀 根部过渡 像纸片 像贴上去 硬插 接点 叶柄 叶基 无柄叶 翼根 鳍根 嵌板 直插榫 缠绕感',
     'form_context': '形态成因 自然感 生长感 拼装感 造型僵硬 受力不对 返工 改丑了 越做越丑 造型退步 不如原版',
     'clipping': '可见穿模 穿模 互穿 斜穿 穿帮 穿出 露尖 模型审查 模型验收 模型审计',
     'detail_focus': '可选细节 装饰抢焦 细节取舍 多余装饰 花蕊 花丝 抢焦',
     'stroke': '工作行程 空行程 机械动画 工件 加工进度 喷嘴 逐层沉积 3d打印 刀路',
-    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour 金属质感 金属近景 拉丝金属 硬表面 加工方向 碎亮块 磨损',
+    'material': '材质辨识 覆漆金属 像素簇 像素贴图 材质区分 色阶 木纹 木头质感 木质感 树皮纹理 材质试画 材质方向 根尖 炽热 尖端 热源 熔融 暗洞 换色 改色 recolor recolour 金属质感 金属近景 拉丝金属 硬表面 加工方向 碎亮块 磨损',
     'surface': '显露面 遮挡面 隐藏面 接合面 露出 显露 漏画 内侧 内壁 内腔 端面 背面 底面 断纹 色带 看不见 看不到 遮住 遮挡 反面 底部 脚底 足底 掌心 腹部 腹侧 仰视',
     'pattern': '交叉图案 跨面衔接 图案交点 交叉纹 跨缝 镜像接缝 条纹断裂',
     'paint': '同色涂装 同色分层 大面单调 色彩呼应 配色呼应 面板接缝 蒙皮 机身纹理 翼面纹理 板缝 分缝 漆面层次 亮簇方向',
@@ -64,9 +64,12 @@ DOMAINS = {
     'render': '渲染 渲染层 渲染顺序 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试 深度写入 透明排序',
     'shader': '着色器测试 着色器 光影 shader shaders iris glsl fsh vsh 后处理 framebuffer opengl 场景采样 渲染夹具 离屏渲染 画面折射 空间扭曲 屏幕空间折射 引力透镜 场景偏折 背景折射 热浪折射 场景形变 半透明遮挡',
     'particle': '特效设计 特效 粒子 视觉效果 光效 particle particles 尾迹 拖尾 光束 冲击波 vfx particleprovider',
+    'vfx_light': '光束表现 光束 光柱 激光 能量束 环境取能 地表取能 能量流',
+    'vfx_volume': '体积雾 雾团 烟云 爆发雾 吸积盘 旋流',
     'vfx_space': '世界锚定 世界空间特效 穿轴 近轴 穿过光束 穿过护盾 穿过结界 边界跟着镜头 特效跟着镜头 光柱漂移 离屏冲击 爆心离屏 冲击源离屏 全局反馈 背向爆炸 深度遮挡 半透明穿透 泛光硬切 面片感 纸片感 billboard',
-    'vfx_review': '特效验收 特效返工 实机特效 特效衔接 阶段衔接 插值倒退 抽搐变大 跨刻抖动 漏验 特效穿帮 多机位审查 多角度验收 运动流畅性 特效流畅性 高帧录像',
-    'impact_frame': '画风突变 风格化突变 风格化爆炸 瞬间变画风 画风切换 冲击帧 打击帧 爆炸画风变化 黑白斩击 水墨撕裂 限色剪影 反色闪屏 瞬间线稿化 局部空间错位 高速拉伸 破盾瞬间 故障失真',
+    'vfx_review': '特效验收 特效返工 实机特效 特效衔接 阶段衔接 插值倒退 抽搐变大 跨刻抖动 插值抽搐 插值抖动 插值跳变 漏验 特效穿帮 多机位审查 多角度验收 运动流畅性 特效流畅性 高帧录像',
+    'relation': '动态错位 方向对不上 束根脱离 副手浮空 移动时漂移 机位缺层 重复起势',
+    'impact_frame': '画风突变 风格化突变 风格突变 风格化爆炸 瞬间变画风 画风切换 冲击帧 打击帧 爆炸画风变化 黑白斩击 水墨撕裂 限色剪影 反色闪屏 瞬间线稿化 局部空间错位 高速拉伸 破盾瞬间 故障失真',
     'vfx_timing': '动画平缓 线性曲线 冲击感 爆破感 爆发力 打击感 重量感 运动间距 挥击 后坐力 余烟 余波消失 残烟 烟尘消散 录像漏帧 没拍到重音 spacing hitstop',
     'camera': '第一人称镜头 摄像头震动 镜头震动 镜头抖动 相机震动 摄像机抖动 震屏 屏幕震动 受击倾斜 镜头后坐 冲刺变焦 动态视场 减震 晕动 fov',
     'sound': '音效 声音 音频 sound sounds soundevent ogg 循环声 音源 听到 听见 音色 音效风格 声音风格 环境音 音画同步 立体声 单声道 距离衰减',
@@ -108,10 +111,10 @@ INTENTS = {
 RELATED = {'sync': 'side', 'recipe': 'item', 'loot': 'item', 'ai': 'entity'}
 CONDITIONS = [('machine storage', 'block save'), ('machine gui', 'sync'), ('chunk storage', 'save'),
               ('gui storage', 'item'), ('item model', 'resource'), ('entity interaction', 'ai')]
-VFX = ('particle', 'shader', 'vfx_space', 'vfx_review', 'impact_frame', 'vfx_timing', 'camera')
+VFX = ('particle', 'shader', 'vfx_light', 'vfx_volume', 'vfx_space', 'vfx_review', 'impact_frame', 'vfx_timing', 'camera')
 # 标记只管适用范围，不限制可检索的线索，也不提供排序加分。
 BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in (
-    'creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context', 'corolla', 'asset_review', *VFX)}
+    'creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context', 'corolla', 'asset_review', 'relation', *VFX)}
 FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
@@ -135,14 +138,16 @@ EXCLUDE = re.compile(
     r'|不(?:涉及|修改|改动?|做|使用|碰|动|考虑|包含|含)|别(?:做|改|动|碰|用)|排除|(?<!不要)(?<!不得)(?<!别)忽略'
     r'|\b(?:without|no)\b(?!\s+(?:simplif|reduc|remov|discard|los|degrad|skipp|sacrific))|\bdo not (?:change|touch))'
     r'(?:(?!只[做要改需]|仅[做需改]|但[要需]|而[是要需做]|改为|代替|替代|取代|\b(?:but|only)\b)[^，。；！？,;!?\n]){0,40}', re.I)
-OPT_OUT = re.compile(r'(?:不许|不允许|不要|禁止|不得|不准|别|不)\s*(?:再)?(?:参考|使用|调用|用|遵循)\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', re.I)
+OPT_OUT = re.compile(r'(?:(?:不许|不允许|不要|禁止|不得|不准|别|不|勿)\s*(?:再)?(?:参考|使用|调用|用|遵循)|'
+                     r'(?:排除|禁用)(?=\s*(?:该|本|此|这个|这份|\$?minecraft-modding-guide|我的世界模组开发向导)))'
+                     r'\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', re.I)
 MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
 
 
 def development_request(prompt):
     """维护对象是向导或检索系统时，示例不是委托；混合请求只取独立的开发部分。"""
-    guide = (r'minecraft-modding-guide|我的世界模组开发向导|\bskill\b|技能文档|'
+    guide = (r'minecraft-modding-guide|我的世界模组开发向导|(?<![a-z0-9_])skill(?![a-z0-9_])|技能文档|'
              r'(?:建模|模型|动画|特效|贴图|模组开发|mc\s*开发)\s*(?:相关的?)?(?:指导|指南|参考|规范|教程)|'
              r'(?:自动)?(?:检索|召回|推荐|注入)(?:代码|逻辑|机制|规则|脚本)')
     action = r'修改|修复|审查|审计|检查|排查|维护|更新|优化|完善|调整|重构|编辑|评估|清理|纠正'
@@ -152,7 +157,7 @@ def development_request(prompt):
     tasks = []
     for part in re.split(r'[；。;\n]|(?:[，,]\s*)?(?:另外|同时|还要|再帮我|并在|以及)', prompt):
         if (not re.search(guide, part, re.I) and not re.search('用例|示例|反例|举例|例如|比如', part)
-                and re.search(r'制作|绘制|实现|新增|添加|建模|做一|做个|做.{0,16}(?:模型|动画|特效|贴图)|[在给为].{0,20}(?:工程|项目|模组)', part)):
+                and re.search(rf'制作|绘制|实现|新增|添加|建模|做一|做个|(?:做|修改|修复|调整|优化).{{0,16}}{ASSET_NOUN}|[在给为].{{0,20}}(?:工程|项目|模组)', part)):
             tasks.append(part)
     if tasks and (scope := MC.search(prompt)) and not MC.search(' '.join(tasks)):
         tasks.insert(0, scope[0])
@@ -229,11 +234,95 @@ def cue_score(terms):
     return sum(sorted((3 if t in MEDIUM else 4 + min(6, len(t)) for t in independent_terms(terms)), reverse=True)[:3])
 
 
+def asset_parts(text):
+    """同一题材的无主语续句连读；新对象、独立委托和句末断开。"""
+    finish = r'(?:只|仅)(?:改|换|调整|修改|替换|重绘)(?:颜色|配色|色|贴图|纹理|木纹|的)+'
+    for sentence in re.split(r'[。；;!?！？\n]', text):
+        group = ''
+        for part in re.split(r'[，,]', sentence):
+            part = part.strip()
+            if not part:
+                continue
+            if group and not (re.match(r'太|过于|不够|只剩|显得|看[着来]|看起来|像是|看不[清见]', part)
+                              or re.fullmatch(finish, part)
+                              or re.fullmatch(r'(?:(?:minecraft|mc|我的世界)\s*)?' + finish, group, re.I)):
+                yield group
+                group = ''
+            group = group + '，' + part if group else part
+        if group:
+            yield group
+            yield '。'
+
+
+def surface_edit(part):
+    """局部替换涂装不等于重新设计几何或持物动作。"""
+    return ((LOCAL_EDIT.search(part) or re.search(r'替换|重绘|更换|重画', part)) and
+            re.search(r'颜色|配色|改色|换色|重着色|贴图|纹理|木纹|recolou?r|textures?', part, re.I))
+
+
+def held_motion_cues(part, previous):
+    """直接命中与关系推断都须是玩家持物，而非静态题材或其他角色。"""
+    if FLAT_ART.search(part) or re.search('静态|雕像', part) or (surface_edit(part) and not re.search('映射|动作轨道', part)):
+        return []
+    # 省略持物者的动作续句沿用上句主体。被攻击的目标和观察视角都不决定持物者。
+    context = part
+    if previous and re.match(r'(?:(?:它|他|她|其)的?)?(?:[单双左右]手|手持|持物|换握|检视|换弹|切槽|手臂)', part):
+        context = previous + '，' + part
+    actor = re.split(r'攻击(?!动画|动作)|击中|命中|打中|挥向|瞄准|指向', context, maxsplit=1)[0]
+    # 先取动作发起者，不让观战者或被攻击者覆盖实际持物者。
+    actor = re.sub(r'玩家(?:的)?(?:视角|视野|镜头|观战|看到|看见|被)', '', actor)
+    player = re.search(r'(?<!非)(?<!不是)玩家|真手', actor)
+    if not player and re.search(r'非玩家|不是玩家|生物|怪物|动物|骷髅|僵尸|村民|傀儡|机械手?臂|机器人|\b(?:mob|npc)\b', actor, re.I):
+        return []
+    if direct := matches(part, {'held_motion': DOMAINS['held_motion']}):
+        return direct['held_motion']
+    arm = re.search(r'双手手持|双手操作|双手(?=挥)|预览臂|真手', part)
+    if not arm and (player or re.search(r'第一人称|第三人称|映射|握姿|换握|检视|持物', part)):
+        arm = re.search(r'手臂|双臂|左右臂|手持|持物|[左右双]手', part)
+    if not arm and player and re.search(r'换握|握姿|握点|检视', part):
+        arm = player
+    motion = re.search(r'(?<!键位)(?<!按键)映射|握姿|挥动|挥舞|挥扫|双手挥|换握|检视|动画|动作|轴滚|轨道', part)
+    return [arm[0], motion[0]] if arm and motion else []
+
+
 def visual_effects(text):
     """优先找表现机制。题材名本身（护盾物品、黑洞吞噬判定等）不等于特效委托。"""
+    # 装备名里的媒介词不构成独立创作意图，保留同句另述的发射表现。
+    text = re.sub(r'粒子(?=炮|枪|剑|刀|弓|弩|发射器|武器)', '', text)
     result = matches(text.casefold(), {d: DOMAINS[d] for d in VFX})
+    # 分句筛掉只作图标题材、数值或配方的名词，不给后面的视觉分句虚增命中。
+    forms = {d: result.pop(d) for d in ('vfx_light', 'vfx_volume') if d in result}
+    for term in result.pop('particle', []):
+        target = forms if term in ('光束', '冲击波') else result
+        target.setdefault('particle', []).append(term)
+    scenes = []
+    for part in asset_parts(text):
+        if part == '。' or FLAT_ART.search(part):
+            scenes.append('。')
+            continue
+        if jitter := re.search(r'(?:插值|跨刻).{0,6}(?:抽搐|抖动|回跳|跳变)', part):
+            result.setdefault('vfx_review', [jitter[0]])
+        event = re.search(r'瞬间|命中时|落地时|冲击时|爆炸时|终爆时|击中时', part)
+        style = re.search(r'变(?:成|为)?黑白|切换画风|明暗剪影|(?:瞬时|画面|场景)风格化', part)
+        if event and style and '常驻' not in part:
+            result.setdefault('impact_frame', [event[0], style[0]])
+        visual = re.search(r'特效|粒子|画面|着色|泛光|亮芯|光晕|光效|遮挡|照亮|翻卷|散开|闪烁|\b(?:shader|vfx)\b', part, re.I)
+        if not visual and re.search(r'建模|模型|造型|贴图|纹理|伤害|判定|消耗|数值|配方|合成表|注册|掉落|冷却|能耗|吞噬|倍率|逻辑|接口|传输效率', part):
+            scenes.append('。')
+            continue
+        scenes.append(part)
+        # 直接描述看到的形状、明暗或误读，不要求先说「特效」。
+        visual = visual or re.search(r'形态|轮廓|外观|表现|视觉|爆发|展开|同心[圆环]|亮度|硬边|泛白|像.{0,8}(?:带|环|塑料)|太像|看不[清见]|(?:太|过于|不够|偏|显得)(?:亮|暗|淡|刺眼|均匀|工整|规则|生硬|小|密|粗|细)', part)
+        for domain, terms in forms.items():
+            cues = [t for t in terms if t in part and (visual or t in {'体积雾', '雾团', '光束', '能量束', '光柱', '冲击波'})]
+            if cues:
+                result[domain] = list(dict.fromkeys([*result.get(domain, []), *cues]))
+        source = re.search(r'(?:环境|周围|地表|地面|四周).{0,8}(?:取能|充能|抽取|吸取|汲取|汇聚)', part)
+        if source and (visual or '效果' in part):
+            result.setdefault('vfx_light', [source[0]])
     # 描述可见形态及其变化也算视觉委托；「效果」本身既不代表药水，也不代表特效。
-    for part in re.split(r'[。；;!?！？\n]', text):
+    scene = '，'.join(scenes)
+    for part in scene.split('。'):
         shape = re.search(r'涟漪|波纹|光纹|光环|光晕|光柱|光带|流光|光斑|火花|冰晶|烟雾|辉光|残影|\b(?:ripples?|glow|aura)\b', part, re.I)
         change = re.search(r'浮现|闪烁|扩散|蔓延|荡开|泛起|消散|绽放|迸发|喷涌|环绕|折射|扭曲|\b(?:radiat\w+|spread\w*|expand\w*|fade\w*)\b', part, re.I)
         if shape and change and abs(shape.start() - change.start()) <= 45:
@@ -242,13 +331,13 @@ def visual_effects(text):
     if 'vfx_timing' in result and not re.search(r'动画|动作|运动|挥击|\banimations?\b', text, re.I):
         if set(result['vfx_timing']) <= {'后坐力', '爆发力', '重量感'} and not result.keys() & {'particle', 'shader'}:
             result.pop('vfx_timing')
-    if 'particle' in result or 'shader' in result:
+    if result.keys() & {'particle', 'shader', 'vfx_light', 'vfx_volume'}:
         for domain, pattern in (
-            ('vfx_space', r'三维|立体|空间|体积|穿越|绕行|光束|光柱|护盾|盾面|地面|表面|墙面|岩壁|结界|屏障|黑洞|吸积盘|像纸片|翻面|3d'),
+            ('vfx_space', r'三维|立体|空间|体积|穿越|绕行|光束|光柱|激光|护盾|盾面|地面|表面|墙面|岩壁|结界|屏障|黑洞|吸积盘|像纸片|翻面|3d'),
             ('shader', r'扭曲|折射|透镜|黑洞|吸积盘|热浪'),
             ('vfx_review', r'穿帮|流畅|连续性|验收|返工'),
         ):
-            if cue := re.search(pattern, text, re.I):
+            if cue := re.search(pattern, scene, re.I):
                 result.setdefault(domain, [cue[0]])
     elif set(result.get('vfx_space', ())) <= {'纸片感', '面片感'} and re.search('模型|建模|贴图|叶片|翼膜', text):
         result.pop('vfx_space', None)
@@ -258,6 +347,30 @@ def visual_effects(text):
 def asset_briefs(positive):
     """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
     result = visual_effects(positive)
+    # 混合委托只留确实有动作或形体要求的分句，不能用题材词替代。
+    previous = ''
+    for part in asset_parts(positive.casefold()):
+        if part == '。':
+            previous = ''
+            continue
+        if cues := held_motion_cues(part, previous):
+            result['held_motion'] = list(dict.fromkeys([*result.get('held_motion', []), *cues]))
+        # 需要同一句中的视觉参照和偏离迹象，不以移动或射线等题材词单独触发。
+        context = previous + '，' + part if previous and re.match(r'(?:在)?(?:移动|走动|转身|急停|转头|转动|换手|切换)', part) else part
+        logic = re.search(r'伤害|配方|冷却|判定|消耗|按键|数值', context)
+        if not FLAT_ART.search(context) and (not logic or re.search(r'画面|位置|朝向|方向|束芯|视觉|渲染', context)):
+            anchor = re.search(r'枪[口管]|发射口|束[根芯]|射线|光束|投影|底座|黑洞|特效|光环|贴花|光斑|阴影|主手|副手|持物|握点|手臂|检视|机位|摄像头|镜头|视角', context)
+            fault = re.search(r'乱飘|飘[走飞在]|飞了|漂移|偏离|错位|脱离|脱手|浮空|折角|对不上|不对齐|不一致|跟不上|缺层|看不见着色器|重复起势|两次检视', part)
+            if anchor and fault:
+                result.setdefault('relation', [anchor[0], fault[0]])
+        previous = part
+        # 只换颜色不改形；换成裁切薄片或同时改厚时仍须重新核对有效厚度。
+        if surface_edit(part) and not re.search(r'厚度|厚薄|几何|裁边|裁切|裁出?轮廓|中空|(?:换成|改成|改为|改用|做成|制成).{0,12}(?:薄片|薄盒|扁片)', part):
+            continue
+        if (FLAT_ART.search(part) or re.search(r'粒子|特效|particles?|vfx', part)) and not re.search(r'建模|模型|薄盒|blockbench|bbmodel|\bmodels?\b', part):
+            continue
+        if thin := matches(part, {'thin_form': DOMAINS['thin_form']}):
+            result['thin_form'] = list(dict.fromkeys([*result.get('thin_form', []), *thin['thin_form']]))
     flat = FLAT_ART.search(positive)
     art = flat or re.search(r'造型|贴图|纹理|建模|模型|动画|\b(?:model|texture|animation)s?\b', positive, re.I)
     draw = re.search(r'绘制|(?<!动)画一|(?<!动)画个|重画|\bdraw\b', positive, re.I)
@@ -277,10 +390,12 @@ def asset_briefs(positive):
         # 「建模」只说明媒介。接点、受力或形态返工需要另外的结构或问题线索。
         joint = matches(positive, {'attachment': DOMAINS['attachment']})
         shaping = re.search(r'建模|模型|造型|blockbench|bbmodel|\bmodel(?:s|ing)?\b', positive, re.I)
+        if joint.get('attachment') == ['缠绕感'] and not (shaping or re.search('绳|藤|绑带|缆|线圈', positive)):
+            joint.clear()
         if not local or re.search(r'位置|角度|朝向|接法|形状|造型|几何', positive):
             if joint and (shaping or 'vfx_space' not in result or joint['attachment'] != ['像纸片']):
                 result.update(joint)
-            elif shaping and (mount := re.search(r'附属件|连接处|(?:连接|衔接|过渡)(?:看起来|显得|很|太|有点|不够)?(?:突兀|生硬|不自然|自然度不足)|接合|铰接|折叠|拼接|镶嵌|叶片|[花藤羽]杖', positive)):
+            elif shaping and (mount := re.search(r'附属件|连接处|(?:连接|衔接|过渡)(?:看起来|显得|很|太|有点|不够)?(?:突兀|生硬|不自然|自然度不足)|接合|铰接|折叠|拼接|镶嵌|缠绕|绕过背面|叶片|[花藤羽]杖', positive)):
                 result['attachment'] = [mount[0]]
             if shaping or joint or matches(positive, {'thin_form': DOMAINS['thin_form']}):
                 result.update(matches(positive, {'form_context': DOMAINS['form_context']}))
@@ -324,11 +439,20 @@ def analyze(prompt):
     # 不把这些辅助词加回推荐分；例如库存是菜单的显示内容，不代表需要实现转运。
     explicit_game = re.search(r'minecraft|我的世界|(?<![a-z0-9_])mc(?![a-z0-9_])', positive, re.I)
     scoped_brief = explicit_game and len(independent_terms(t for hits in direct.values() for t in hits)) >= 2
-    for domain in BRIEF_DOMAINS.values():
+    for domain in (*BRIEF_DOMAINS.values(), 'thin_form', 'held_motion'):
         direct.pop(domain, None)
     briefs = asset_briefs(positive)
     direct.update(briefs)
     intents = list(matches(text, INTENTS))
+    # 玩家骨骼的映射不是版本迁移；保留其他分句或 Yarn 等独立迁移依据。
+    if direct.get('migration') == ['映射'] and all(
+            re.search(r'手臂|双臂|预览臂|左右臂|真手|[左右双]手|键位|按键', part) and not re.search(r'版本|旧版|新版|混淆|类名|方法名|\bapi\b', part, re.I)
+            for part in re.split(r'[，。；,;\n]', positive) if '映射' in part):
+        direct.pop('migration')
+        intents.remove('migrate')
+    if 'vfx_light' in direct and direct.get('energy') == ['能量'] and not re.search(
+            r'容量|消耗|能耗|上限|储能|传输|同步|扣除|配方|接口|逻辑|数值', positive):
+        direct.pop('energy')
     # 单独提到 runClient 也可能只是在排查依赖或编译，不能据此推断要准备游戏。
     if 'runclient' in direct.get('build', ()) and re.search(r'离屏|隐藏窗口|启动|实测|验收|offscreen', text):
         direct.setdefault('client_setup', ['runclient'])

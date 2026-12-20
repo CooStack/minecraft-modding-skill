@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""只读核对模组清单、图像、限色范围、连续轨迹或波前观测记录。"""
+"""只读核对模组清单、图像、限色范围、连续轨迹、波前或逐关系验收记录。"""
 
 import argparse
 from itertools import product
@@ -272,6 +272,7 @@ def check_trace(path):
         raise ValueError('单向段需给出方向、非负容差和至少三帧')
     sign = 1 if direction == 'increase' else -1
     gaps, issues = [], []
+    largest_steps = {}
     for i, row in enumerate(rows):
         frame = row['frame']
         value = number(row['value'], 'value')
@@ -281,13 +282,183 @@ def check_trace(path):
         if i:
             if frame != prev + 1:
                 gaps.append([prev, frame])
+            else:
+                # 仅定位原片复查点。爆发、变速、实采间隔等都可能造成大步长。
+                for field, step in (('time', t - last_time), ('value', sign * (value - last_value))):
+                    if step > 0 and (field not in largest_steps or step > largest_steps[field]['step']):
+                        largest_steps[field] = dict(frames=[prev, frame], step=number(step, field))
             if t < last_time or sign * (value - last_value) < -tolerance:
                 issues.append(dict(frames=[prev, frame], time=[last_time, t], value=[last_value, value]))
         prev, last_time, last_value = frame, t, value
     no_progress = sign * (last_value - rows[0]['value']) <= tolerance
     return dict(source=data['source'], sha256=sha256(path), frames=len(rows), direction=direction,
-                missing=len(gaps), gaps=gaps[:5], no_progress=no_progress,
+                missing=len(gaps), gaps=gaps[:5], no_progress=no_progress, largest_steps=largest_steps,
                 flagged=len(issues)+int(no_progress), examples=issues[:5])
+
+
+def relation_error(metric, frame):
+    """只比较同一最终画面的独立标注；方向输入是有向向量，不是屏幕位置。"""
+    expected, actual = frame.get('expected'), frame.get('actual')
+    if expected is None or actual is None:
+        return None
+    if metric == 'delta':
+        return number(number(actual, 'actual') - number(expected, 'expected'), 'delta')
+    if not all(isinstance(p, list) and len(p) == 2 for p in (expected, actual)):
+        raise ValueError('位置或方向需要二维标注')
+    x, y = (number(v, 'expected') for v in expected)
+    u, v = (number(v, 'actual') for v in actual)
+    if metric == 'offset':
+        return number(math.hypot(u-x, v-y), 'offset')
+    if not (x or y) or not (u or v):
+        return None
+    angle = math.degrees(math.atan2(v, u) - math.atan2(y, x))
+    return (angle + 180) % 360 - 180
+
+
+def check_segment(case, frames, gaps):
+    mode, metric = case['mode'], case.get('metric')
+    if mode not in ('still', 'motion', 'smooth') or metric not in (None, 'delta', 'offset', 'angle'):
+        raise ValueError('未知验收模式或测量类型')
+    if not isinstance(frames, list) or not all(isinstance(f, dict) for f in frames):
+        raise ValueError('frames 需要原帧记录列表')
+    if len(frames) < (1 if mode == 'still' else 3):
+        gaps.append('缺原帧或运动中段')
+    limit = number(case['tolerance'], 'tolerance') if metric else 0
+    if limit < 0:
+        raise ValueError('容差不能为负')
+    summary = {'samples': len(frames)}
+    stamps, headings, indices = [], [], []
+    for f in frames:
+        index = f['index']
+        if type(index) is not int or index < 0 or (indices and index <= indices[-1]):
+            raise ValueError('归档索引须为递增的非负整数')
+        indices.append(index)
+        if mode != 'still':
+            render = f.get('render')
+            if type(render) is int and render >= 0 and f.get('ms') is not None:
+                stamps.append((index, render, number(f['ms'], 'ms')))
+        if 'turn' in case and f.get('yaw') is not None:
+            headings.append(number(f['yaw'], 'yaw'))
+        if metric:
+            error = relation_error(metric, f)
+            if error is None:
+                summary.setdefault('unmeasured', index)
+                continue
+            point = dict(index=index, error=error)
+            if metric == 'offset':
+                point['vector'] = [a-b for a, b in zip(f['actual'], f['expected'])]
+            if 'peak' not in summary or abs(error) > abs(summary['peak']['error']):
+                summary['peak'] = point
+            if abs(error) > limit:
+                summary.setdefault('first_alert', point)
+    if indices:
+        summary['range'] = [indices[0], indices[-1]]
+    if 'unmeasured' in summary:
+        gaps.append('必要标注缺失或方向退化')
+    if 'turn' in case:
+        turn = number(case['turn'], 'turn')
+        if not turn or mode == 'still':
+            raise ValueError('转向段需要非零累计目标和运动模式')
+        if len(headings) != len(frames) or len(headings) < 3:
+            gaps.append('缺实测累计航向')
+        else:
+            summary['turn'] = number(headings[-1]-headings[0], '累计转角')
+            if any(abs(b-a) >= 180 for a, b in zip(headings, headings[1:])):
+                gaps.append('转向采样不足或航向未展开')
+            if (summary['turn'] < turn if turn > 0 else summary['turn'] > turn):
+                gaps.append('转向或累计角度未覆盖')
+    if mode == 'still':
+        return summary
+    if len(stamps) != len(frames):
+        gaps.append('缺采集时钟或渲染帧号')
+    elif len(stamps) > 1:
+        pairs = list(zip(stamps, stamps[1:]))
+        if any(b[1] <= a[1] or b[2] <= a[2] for a, b in pairs):
+            gaps.append('重复或倒退的渲染帧或采集时间，不能证明新帧率')
+        else:
+            a, b = max(pairs, key=lambda pair: pair[1][2]-pair[0][2])
+            summary['longest'] = dict(indices=[a[0], b[0]], ms=number(b[2]-a[2], '间隔'))
+            fps = number(1000 * (len(stamps)-1) / number(stamps[-1][2]-stamps[0][2], '时长'), 'fps')
+            summary['fps'] = fps
+            if mode == 'smooth' and fps < 24:
+                gaps.append('流畅性实采不足 24 FPS')
+        # 归档索引与渲染帧号不同：抽样时后者本来就可能跳号。
+        if any(b[0] != a[0]+1 for a, b in pairs):
+            gaps.append('原片区间不完整')
+    return summary
+
+
+def check_review(plan_path, evidence_path):
+    plan, evidence = read_record(plan_path), read_record(evidence_path)
+    cases, rows = plan['cases'], evidence['records']
+    build = text(plan['build'], 'build')
+    if not isinstance(cases, list) or not cases or not isinstance(rows, list):
+        raise ValueError('需要非空验收计划和观测列表')
+
+    def keyed(items):
+        by_id = {}
+        for item in items:
+            key = text(item['id'], 'id')
+            if key in by_id:
+                raise ValueError('重复编号不能相互覆盖：' + key)
+            by_id[key] = item
+        return by_id
+
+    cases, rows = keyed(cases), keyed(rows)
+    if rows.keys() - cases.keys():
+        raise ValueError('计划外记录请先补入验收表：' + ', '.join(sorted(rows.keys()-cases.keys())))
+    results = []
+    for key, case in cases.items():
+        row = rows.get(key, {})
+        gaps = []
+        result = dict(id=key, relation=text(case['relation'], 'relation'), gaps=gaps)
+        for field in ('track', 'condition'):
+            text(case[field], field)
+        if case['track'] == 'unverified' or (plan['source'] == 'client' and case['track'] == 'standalone_opengl'):
+            raise ValueError('不能用未知来源或独立 OpenGL 计划证明实机')
+        matches = (plan['source'] == evidence['source'] and row.get('build') == build and
+                   all(row.get(k) == case[k] for k in ('track', 'condition')))
+        if not matches:
+            gaps.append('缺本项记录' if not row else '来源、构建、机位类型或条件不符')
+        if 'turn' in case and row.get('driver') != text(case['driver'], 'driver'):
+            matches = False
+            gaps.append('转向主体不符或未知')
+        absent = [field for field in ('media', 'observed', 'bad', 'boundary', 'reviewer')
+                  if not isinstance(row.get(field), str) or not row[field].strip()]
+        gaps.extend('缺 ' + field for field in absent)
+        if row.get('covered') is not True:
+            gaps.append('未确认目标层和视角覆盖')
+        if case['mode'] != 'still' and row.get('continuous') is not True:
+            gaps.append('未确认原速完整和关键动作无漏段')
+        result.update(check_segment(case, row.get('frames', []), gaps))
+        verdict = row.get('verdict')
+        if verdict not in ('accept', 'reject'):
+            gaps.append('待独立复核')
+        visible_failure = False
+        if verdict == 'reject':
+            first = row.get('first')
+            if type(first) is not int or not any(f['index'] == first for f in row.get('frames', [])):
+                gaps.append('缺首次违和原帧')
+            elif 'media' not in absent and 'observed' not in absent:
+                visible_failure = True
+            result['first'] = first
+        result.update(media=row.get('media'), observed=row.get('observed'), verdict=verdict)
+        # 能看到的反例不因低采样或另一项缺证被冲销；错路、缺层则不能归罪于作品。
+        if matches and row.get('covered') is True and visible_failure:
+            result['status'] = '退回'
+        elif gaps:
+            result['status'] = '缺证'
+        elif 'first_alert' in result and not (isinstance(row.get('explanation'), str) and row['explanation'].strip()):
+            result['status'] = '待复核'
+        else:
+            if 'first_alert' in result:
+                result['explanation'] = row['explanation']
+            result['status'] = '复核记录齐全'
+        results.append(result)
+    status = next(s for s in ('退回', '缺证', '待复核', '复核记录齐全') if any(r['status'] == s for r in results))
+    return dict(source=evidence['source'], build=build, plan_sha256=sha256(plan_path), status=status,
+                missing=sum(bool(r['gaps']) for r in results),
+                flagged=sum(r['status'] in ('退回', '待复核') for r in results), results=results)
 
 
 def main():
@@ -310,8 +481,11 @@ def main():
     palette.add_argument('--tolerance', type=int, default=0)
     palette.add_argument('--max-other', type=float, default=0)
     palette.add_argument('--roi', type=int, nargs=4)
-    trace = commands.add_parser('trace', help='检查单向运动段的缺帧、时间回退和反向位移')
+    trace = commands.add_parser('trace', help='检查单向运动段的缺帧、时间回退和反向位移，定位最大顺向步长')
     trace.add_argument('record', type=Path)
+    review = commands.add_parser('review', help='对照预先列出的关系逐项核对原帧、偏差与人工复核缺口')
+    review.add_argument('plan', type=Path)
+    review.add_argument('evidence', type=Path)
     args = parser.parse_args()
     try:
         if args.command == 'mods':
@@ -327,6 +501,8 @@ def main():
             result = check_palette(args.image, args.colors, args.tolerance, args.max_other, args.roi)
         elif args.command == 'trace':
             result = check_trace(args.record)
+        elif args.command == 'review':
+            result = check_review(args.plan, args.evidence)
         else:
             result = check_wave(args.record)
         print(json.dumps(result, ensure_ascii=False))
