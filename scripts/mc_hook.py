@@ -73,7 +73,7 @@ DOMAINS = {
     'impact_frame': '画风突变 风格化突变 风格突变 风格化爆炸 瞬间变画风 画风切换 冲击帧 打击帧 爆炸画风变化 黑白斩击 水墨撕裂 限色剪影 反色闪屏 瞬间线稿化 局部空间错位 高速拉伸 破盾瞬间 故障失真',
     'vfx_timing': '动画平缓 线性曲线 冲击感 爆破感 爆发力 打击感 重量感 运动间距 挥击 后坐力 余烟 余波消失 残烟 烟尘消散 录像漏帧 没拍到重音 spacing hitstop',
     'camera': '第一人称镜头 摄像头震动 镜头震动 镜头抖动 相机震动 摄像机抖动 震屏 屏幕震动 受击倾斜 镜头后坐 冲刺变焦 动态视场 减震 晕动 fov',
-    'sound': '音效 声音 音频 sound sounds soundevent ogg 循环声 音源 听到 听见 音色 音效风格 声音风格 环境音 音画同步 立体声 单声道 距离衰减',
+    'sound': '音效 声音 音频 sound sounds soundevent ogg 循环声 循环音 音源 听到 听见 音色 音效风格 声音风格 环境音 音画同步 立体声 单声道 距离衰减 拟音 混音 声效 提示音 音响设计 音效库 听感 爆音 削波 试听 盲听 音画不同步 尾音 余响 foley sfx',
     'registry': '注册 注册表 注册事件 注册名 registry register deferredregister deferredholder registries',
     'build': '构建 打包 依赖 编译 gradle build jar loom forgegradle neogradle runclient runserver classpath toolchain',
     'client_setup': '测试端 离屏客户端 客户端验收 客户端实测 启动客户端 客户端测试 实机验收 request_mod readytorun autoinstallrunclient minecraftmcpbackground',
@@ -131,7 +131,7 @@ MEDIUM = set('模型 建模 造型 几何 图标 像素画 贴图 纹理 材质 
 GENERAL_CUES = MEDIUM | set('机器 设备 菜单 界面 面板 库存 配方 效果 显示 数量 保留 持续 伤害 判定 生物 行为 注册 玩家 客户端 服务端 目标'.split())
 TECHNICAL = re.compile(r'注册|路径|配置|加载器|接口|渲染器|代码|控制器|数据建模|数学建模|\b(?:register|path|loader|renderer|controller)\b', re.I)
 # 否定退化、删减等操作仍在讨论该对象；只有排除委托范围时才移除整段及其并列项。
-ASSET_NOUN = r'(?:模型|建模|动画|贴图|纹理|特效|粒子|着色器|音效|图标)'
+ASSET_NOUN = r'(?:模型|建模|动画|贴图|纹理|特效|粒子|着色器|音效|声音|音频|拟音|混音|声效|图标)'
 EXCLUDE = re.compile(
     rf'{ASSET_NOUN}(?:[、和与及]{ASSET_NOUN})*\s*(?:都|暂时|先|暂时都)?(?:不做|不改动?|不动|不需要|不涉及|不碰|不要|无需|(?:请?不要|别|无需|不能|禁止|不用)(?:再)?(?:做|动|改动?|修改|调整|碰))(?=\s*(?:[，。；！？,;!?\n]|$))|'
     r'(?:(?:不要|不用|不需要|无需)(?!\s*(?:再|随意|擅自|过度|直接|继续|随便|刻意)*'
@@ -149,7 +149,7 @@ LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
 def development_request(prompt):
     """维护对象是向导或检索系统时，示例不是委托；混合请求只取独立的开发部分。"""
     guide = (r'minecraft-modding-guide|我的世界模组开发向导|(?<![a-z0-9_])skill(?![a-z0-9_])|技能文档|'
-             r'(?:建模|模型|动画|特效|贴图|模组开发|mc\s*开发)\s*(?:相关的?)?(?:指导|指南|参考|规范|教程)|'
+             r'(?:建模|模型|动画|特效|贴图|音效(?:设计)?|声音设计|模组开发|mc\s*开发)\s*(?:相关的?)?(?:指导|指南|参考|规范|教程)|'
              r'(?:自动)?(?:检索|召回|推荐|注入)(?:代码|逻辑|机制|规则|脚本)')
     action = r'修改|修复|审查|审计|检查|排查|维护|更新|优化|完善|调整|重构|编辑|评估|清理|纠正'
     if not re.search(rf'(?:{action})[^，。；,;\n]{{0,32}}(?:{guide})|'
@@ -452,6 +452,12 @@ def analyze(prompt):
     positive = EXCLUDE.sub(' ', prompt)
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(text, DOMAINS)
+    # “给齿轮配咬合声”有听觉委托；“无声”“声明”“生成噪声贴图”则没有。
+    for part in re.split(r'[，。；,;!！?？\n]', positive):
+        if re.search(r'设计|制作|做|创作|合成|配(?!置|方|色)|验收|试听|听感|审听|听不清|刺耳', part):
+            for match in re.finditer(r'[一-鿿](?![无静噪])[一-鿿]声(?=$|[的和与、并太，。；！？\s])|[一-鿿]响(?=$|[的和与、并太\s])(?<!影响)', part):
+                if match[0] not in direct.setdefault('sound', []):
+                    direct['sound'].append(match[0])
     direct.pop('inventory_ui', None)
     if set(direct.get('gui', ())) - {'进度条'}:
         direct.update(inventory_regions(positive))
@@ -595,8 +601,37 @@ def analyze(prompt):
     return direct, inferred, sorted(negative), intents, targets, evidence, unrelated
 
 
+def sound_cues(text, terms, review):
+    """区分制作、听评与程序接入。只使用同一分句里的声音对象和任务证据。"""
+    if not terms:
+        return []
+    for part in re.split(r'[，。；,;!！?？\n]|并且?(?=在|接入|注册|播放|调用|触发|添加|实现)', text):
+        subject = next((t for t in terms if (re.search(rf'(?<![a-z0-9_]){re.escape(t)}(?![a-z0-9_])', part)
+                                            if t.isascii() else t in part)), None)
+        if not subject:
+            continue
+        if re.search(r'(?:只|仅)(?:修改?|调整|修复|更新)?[^，。；,;\n]*?(?:配置文件|文件路径|注册路径|事件映射|字幕|翻译)', part):
+            continue
+        if review:
+            action = re.search(r'试听|听评|盲听|听感|爆音|削波|刺耳|糊成|听不清|盖住|遮蔽|接缝|相消|破音|音画不同步|单薄|太薄|塑料感|没(?:有)?力度|听起来', part)
+        else:
+            action = re.search(r'拟音|混音|音效库|音响设计|(?:音效|声音|音频)(?:设计|创作|制作|合成|分层|素材)|\bfoley\b', part)
+            if not action and re.search(r'调整|修改?|优化|缩短|延长|增强|减弱|重做', part):
+                action = re.search(r'起音|尾音|余响|音色|质感|节奏|音高|包络|层次|混响|瞬态|低频|高频|主重音|材质', part)
+        # 注册或播放一个已有事件、改字幕等，不足以证明有声音创作或听评委托。
+        if not action and not re.search(r'注册|接入|引用|播放|广播|字幕|翻译|路径|接口|调用|代码|事件|触发|\b(?:register|play)\b', part):
+            action = re.search(r'验收|审查|审核|审听|测听|\breview\b' if review else
+                               r'设计|制作|创作|做(?!验收|审查|审核|听评|检查|测试)|合成|重制|配(?!置|方|色|比|套|表|额)|\b(?:design|create|make)\b', part)
+        if action:
+            return list(dict.fromkeys([subject, action[0]]))
+    return []
+
+
 def media_match(hints, text, words, direct):
     """手动和自动检索使用同一适用条件；匹配项只报告题面中的证据。"""
+    if hints[0] in ('音效创作', '音效验收'):
+        matched = sound_cues(text, direct.get('sound', ()), hints[0] == '音效验收')
+        return ('sound', matched, cue_score(matched) + 7) if matched else None
     route = next((MECHANISM_TAGS[t] for t in hints if t in MECHANISM_TAGS), None)
     actual = [t for t in hints if (t in words if t.isascii() else t in text)]
     if route:
@@ -794,6 +829,7 @@ def inject(request, debug=None):
                 return ''
             explicit = re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', subject)
             local_task = project['minecraft'] and (gameplay or asset or direct.keys() & {'client_setup', 'inventory_ui'} or direct.keys() & ASSET_MECHANISMS or
+                                                    any(sound_cues(subject, direct.get('sound', ()), review) for review in (True, False)) or
                                                    (evidence and direct.keys() & {'storage', 'energy', 'shader', 'item', 'registry', 'save', 'sync'}))
             if not (specific or explicit or targets['loaders'] or local_task or asset_workspace or
                     (asset and ('blockbench' in subject or 'bbmodel' in subject))):

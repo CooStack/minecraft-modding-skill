@@ -27,6 +27,7 @@
 |如何让机器运转、停止并显示当前状态？|对照 [Theurgy 的设备动画](references/community/geckolib/theurgy.md)和 [Farmer’s Delight 的加工与分装](references/community/mainline/farmers-delight.md)，分别追踪服务端结算与客户端反馈。|
 |结构没有生成，或生成后奖励不对？|从 [Moog’s 结构集与模板池](references/community/mainline/moogs.md)检查候选位置，再按 [Better Archeology 的奖励反查表](references/community/mainline/better-archeology-loot.md)查模板坐标与处理器。|
 |模型、贴图和音效怎样对应游戏里的动作？|查 [Blockbench 建模规则](references/blockbench-modeling.md)、[资源引用](references/community/resource-map.md)和[音效风格参考](references/community/audio.md)。|
+|怎样让一段音效听起来像画面里的动作？|从[声音设计与实例](references/sound-design.md)选做法，查[素材包及授权](references/sound-sources.md)，用[复听与验收](references/sound-review.md)定位重音错位、叠音和遮蔽。不限 MC 风格。可选离线工具用 NumPy，直接读 Vorbis 另需本机 FFmpeg。|
 
 社区研究覆盖 44 个主模组，另设 GeckoLib 和 Iris 专题。阅读时先看每篇标出的提交、游戏版本和加载器。`head` 指采集时锁定的官方默认分支，可能与 1.21.1 或 26.4 的发行版本不同。使用第三方代码、美术或声音前，请分别核对上游许可。
 
@@ -75,7 +76,11 @@ Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-gu
 
 > 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.15.0)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.16.2)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+
+DSH 的 **Modding Guide → 建模风格 → 分辨率偏向** 默认开启，开关自动保存。关闭后停用首选分布与锁定，重新开启恢复已保存的节点和比例，不影响其他风格设置。
+
+按每 16 模型单位的纹素数设置，和图集尺寸无关。默认 16x / 32x / 64x / 128x 分别为 80% / 10% / 7.5% / 2.5%。可增删节点，调整合计为 100% 后点击「保存偏向」。同一工作区的首选档保持稳定，实际可按需选中间值。单项设为 100% 则[只允许该档](references/styles.md#模型-uv-分辨率偏向)，其余节点暂存；降低该项并重新配平即可解锁。
 
 仅咨询不会启动游戏。模组需要客户端验收时，向导按[测试端流程](references/minecraft-mcp-recovery.md#启动客户端)优先复用同项目、已加载改动的实例；新开优先离屏。技能不附带服务或 JAR。外部服务发行包准备、受管目录安装、升级、回滚与客户端操作分别核权，已有授权无需重复确认。
 

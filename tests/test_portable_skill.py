@@ -203,13 +203,16 @@ def test_dsh_skill_registration_without_hook(tmp_path):
         import { readFileSync } from 'node:fs'
         import { resolve } from 'node:path'
         import { apply, inject } from './index.js'
-        assert.deepEqual(inject, ['skills'])
+        assert.deepEqual(inject, ['skills', 'systemPrompt'])
         const rows = []
-        let update, pixel = '偏写实'
-        apply({on: (name, fn) => { update = fn }, skills: {register: value => {
+        let section, update, pixel = '偏写实', resolution = '48:100', enabled = true
+        apply({systemPrompt: {section(value) { section = value }}, on: (name, fn) => { update = fn }, skills: {register: value => {
             rows.push(value)
             return () => rows.pop()
-        }}}, {pixelStyle: {get: () => pixel}})
+        }}}, {pixelStyle: {get: () => pixel}, modelResolution: {get: () => resolution},
+              modelResolutionEnabled: {get: () => enabled}})
+        assert.match(section.text({}), /硬锁定为 48x/)
+        resolution = '24:75,32:25'
         assert.equal(rows.length, 1)
         const [row] = rows
         assert.equal(row.resourceBase.path, resolve('skills', row.name))
@@ -219,6 +222,13 @@ def test_dsh_skill_registration_without_hook(tmp_path):
         assert.ok(row.content.includes('像素画画风=偏写实'))
         pixel = '自动'
         update()
+        assert.match(section.text({}), /24x 75%、32x 25%/)
+        enabled = false
+        update()
+        assert.match(section.text({}), /偏向已关闭/)
+        assert.doesNotMatch(section.text({}), /24x|32x|本工作区首选/)
+        resolution = 'invalid'
+        assert.doesNotMatch(section.text({}), /配置无效/)
         assert.equal(rows.length, 1)
         assert.ok(!rows[0].content.includes('像素画画风=偏写实'))
     '''], check=True, cwd=plugin)

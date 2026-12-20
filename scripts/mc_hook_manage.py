@@ -122,6 +122,7 @@ const cwd = process.cwd();
 const session = { id: 'benchmark-session', header: {} };
 const ctx = {
   workingDirectory: { host: () => null, get: () => cwd },
+  systemPrompt: { section: () => {} },
   on: (name, handler) => { if (name === 'agent/pre-step') callback = handler; },
 };
 apply(ctx);

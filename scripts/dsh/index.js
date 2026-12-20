@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { styleContext } from './styles.js'
+import { registerResolution, styleContext } from './styles.js'
 
 export { Config } from './styles.js'
 
@@ -21,9 +21,10 @@ function lookup(input, signal) {
   })
 }
 
-export const inject = ['workingDirectory']
+export const inject = ['workingDirectory', 'systemPrompt']
 
 export function apply(ctx, config = {}) {
+  registerResolution(ctx, config)
   const lifetime = new AbortController()
   ctx.on('dispose', () => lifetime.abort())
   ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {

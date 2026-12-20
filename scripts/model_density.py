@@ -1,4 +1,4 @@
-"""静态单图方盒：等权面密度 A/B，或用 --faces 统计图集原像素；不判断遮挡、动画或观感。"""
+"""静态单图方盒：等权面密度 A/B、--expect-x 逐轴验密度、--faces 统计图集原像素；不判断遮挡、动画或观感。"""
 
 import argparse
 import base64
@@ -87,8 +87,14 @@ def measure(model, texture, report=None):
         if prefix!='data:image/png;base64' or not encoded:
             raise ValueError('无内嵌 PNG，请用 --texture 指定实际贴图')
         texture = BytesIO(base64.b64decode(encoded,validate=True))
+    else:
+        sidecar = Path(str(texture)+'.mcmeta')
+        if sidecar.exists():
+            metadata = json.loads(sidecar.read_bytes())
+            if not isinstance(metadata,dict) or 'animation' in metadata:
+                raise ValueError('请提供单帧静态贴图')
     with Image.open(texture,formats=['PNG'] if embedded else None) as image:
-        if getattr(image,'is_animated',False) or (not embedded and Path(str(texture)+'.mcmeta').exists()):
+        if getattr(image,'is_animated',False):
             raise ValueError('请提供单帧静态贴图')
         image.load()
         pixels = image.size
@@ -182,12 +188,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('a',type=Path)
     parser.add_argument('b',type=Path,nargs='?')
-    parser.add_argument('--faces',action='store_true',help='单模型逐面 JSON，按图集行列统计；有覆盖缺口时退出 2')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--faces',action='store_true',help='单模型逐面 JSON，按图集行列统计；有覆盖缺口时退出 2')
+    mode.add_argument('--expect-x',type=int,help='每 16 模型单位的目标纹素数；任一启用面任一轴不符退出 1，无法测量退出 2')
     parser.add_argument('--texture',type=Path,help='单模型实际贴图，省略时读取工程内嵌 PNG')
     parser.add_argument('--texture-a',type=Path)
     parser.add_argument('--texture-b',type=Path)
     args = parser.parse_args()
     errors = (ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError,OSError,Image.DecompressionBombError)
+    if args.expect_x is not None:
+        if args.expect_x <= 0 or args.b or args.texture_a or args.texture_b:
+            parser.error('--expect-x 需要正整数、一个模型及可选 --texture')
+        try:
+            _,_,samples = measure(args.a,args.texture)
+        except errors as exc:
+            parser.error(f'无法测量：{exc}')
+        wrong = Counter((u*16,v*16) for u,v in samples if any(
+            not math.isclose(n*16,args.expect_x,rel_tol=1e-9) for n in (u,v)))
+        print(f'目标 {args.expect_x}x，检测 {len(samples)} 面，不符 {wrong.total()} 面')
+        for (u,v),count in wrong.most_common(5):
+            print(f'U={u:.12g}x V={v:.12g}x：{count} 面')
+        return int(bool(wrong))
     if args.faces:
         if args.b or args.texture_a or args.texture_b:
             parser.error('--faces 只接受一个模型及可选 --texture')

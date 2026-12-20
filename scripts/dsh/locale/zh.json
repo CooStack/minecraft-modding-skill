@@ -1,1 +1,1 @@
-{"meta":{"title":"Minecraft 模组开发知识","description":"把相关离线开发资料加入本地会话的「上下文注入」列表，不改写用户消息。在「插件 → 添加插件」安装。需要 Python 3.10+ 和完整的本地 Skill 目录；作用于当前配置档。","detail":"docs/DETAIL.zh.md"}}
+{"meta":{"title":"Minecraft 模组开发知识","description":"在 Modding Guide 设置画风、建模 UV 分辨率偏向和代码风格。将相关离线资料加入本地会话的「上下文注入」列表，不改写用户消息。需要 Python 3.10+ 和完整的本地 Skill 目录；作用于当前配置档。","detail":"docs/DETAIL.zh.md"}}

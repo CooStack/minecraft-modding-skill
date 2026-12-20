@@ -69,6 +69,33 @@ def test_canvas_and_pixels_independent_of_density(tmp_path):
     assert '逻辑画布 实际像素' in compare(tmp_path,java(2),b,1,(64,16))
 
 
+def test_resolution_lock_checks_every_face_axis_and_rotation(tmp_path):
+    path,texture = tmp_path/'model.json',tmp_path/'atlas.png'
+    def check(data,x,code,size=(256,256)):
+        write_json(path,data)
+        Image.new('RGBA',size).save(texture)
+        result = subprocess.run([sys.executable,'-B','-X','utf8',model_density.__file__,path,
+                                 '--expect-x',str(x),'--texture',texture],capture_output=True,encoding='utf8')
+        assert result.returncode==code, (result.stdout,result.stderr)
+        return result.stdout
+    data = java(0.125,0.125,0.125)
+    for element in data['elements']:
+        element['faces']['north']['uv'][3] = 0.25
+    check(data,16,0)
+    data['elements'][1]['faces']['north']['uv'][2] = 0.25
+    assert 'U=32x V=16x' in check(data,16,1)
+    turned = java(2)
+    turned['elements'][0]['faces']['north'].update(rotation=90,uv=[3,0,0,3])
+    check(turned,24,0,(32,16))
+    check(turned,32,1,(32,16))
+    check({'parent':'item/generated'},16,2)
+    meta = texture.with_suffix('.png.mcmeta')
+    write_json(meta,{'texture':{'blur':False}})
+    check(turned,24,0,(32,16))
+    write_json(meta,{'animation':{}})
+    check(turned,24,2,(32,16))
+
+
 @pytest.mark.parametrize('bad',[geo([15,15]),geo(dict(north=dict(uv=[0,0]))),java(0),dict(parent='item/generated')])
 def test_unknown_never_passes(tmp_path,bad):
     assert '无法比较' in compare(tmp_path,java(2),bad,2)
