@@ -50,6 +50,10 @@
 
 ## 5. GUI：滚动列表、文字与提示层
 
+**容器分段绘制**：先按[玩家区规范](../agent-art.md#容器界面)选择对应资源。Java 1.21.1 `ContainerScreen.renderBg:35–36` 和 26.4 `ContainerScreen.extractBackground:25–26` 都分两次绘制箱子背景，第二段随上方行数移动。复用时核对当前版本的资源标识、槽位原点和前景流程，不整屏叠画。
+
+**两份资源不能互相保证换肤。** 以 1.21.1 默认资源为例，箱子从 `generic_54.png` 逻辑坐标 `(0,126)` 取 `176×96`，含标题留白。个人背包 `InventoryScreen.renderBg:103` 用 `inventory.png`。两图从 `(0,139)` 和 `(0,83)` 起的 `176×83` 槽区及底边像素相同，但再往上取相同高度就会带入不同图案。若跟随个人背包，可从后者取槽区，另处理标题和接缝；首格物品原点相对该片段为 `(8,1)`。这只是该版本的定位示例，不是跨布局常量或任意包兼容保证。
+
 **1.21.1**：`Screen.render:120` 自己调用 `renderBackground:121`，再处理控件。自绘时确定背景、内容与控件的顺序，不要手绘背景后再无条件调用一次完整父流程。文字用 `GuiGraphics.drawString:266`，图片用 `blit`；`GuiGraphics:122` 会结束缓冲批次，不要每画一行就刷新。
 
 **26.4**：外层 `Screen.extractRenderStateWithTooltipAndSubtitles:111` 先提取背景，再调用 `extractRenderState:120` 遍历控件。通常覆盖内容提取方法并保留父类控件处理，不重复提取背景。`GuiGraphicsExtractor.mouseX/mouseY` 取当前鼠标，`pose:157` 是二维 `Matrix3x2fStack`，文字用 `text:263`，图片看 `blit:327` 起的重载。这里收集本帧状态，不要假设方法返回时已经写入屏幕。

@@ -40,6 +40,41 @@ class HookTest(unittest.TestCase):
             for prompt in ('给机器添加存储和界面', '用 BlockbenchMCP 制作 Minecraft 熔炉模型和纹理'):
                 self.assertTrue(mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh')), prompt)
 
+    def test_player_inventory_ui_needs_both_region_and_screen(self):
+        for prompt, expected in [
+            ('MC 容器UI 设计审查：终端的玩家背包、快捷栏改成了深色风格，材质包会跟随吗', True),
+            ('Minecraft 给炼金台做一个界面，右边显示玩家物品栏和快捷栏，左边是配方', True),
+            ('Minecraft 交易菜单只显示快捷栏供玩家取物', True),
+            ('Minecraft 交易菜单隐藏背包槽位，只显示玩家快捷栏供取物', True),
+            ('MC 炼金台界面展示玩家背包，也优化 HUD 的能量计', True),
+            ('MC 炼金台界面展示玩家背包并优化 HUD 能量计', True),
+            ('MC 交易界面展示背包区和剩余容量', True),
+            ('MC 容器界面显示玩家背包的槽位和物品数量', True),
+            ('Minecraft 设计玩家背包界面贴图', True),
+            ('Minecraft design a container screen with the player inventory', True),
+            ('Minecraft 给炼金台做一个界面，右边只显示配方预览和材料图标', False),
+            ('Minecraft 容器界面不包含玩家背包，只画机器槽位', False),
+            ('MC 在容器界面里显示玩家背包中材料总数，不显示实际槽位', False),
+            ('MC 在容器界面里只显示玩家背包中材料总数', False),
+            ('MC 交易菜单只显示玩家库存总数', False),
+            ('MC 交易菜单只显示玩家背包剩余空间', False),
+            ('MC 做一个容器 UI，隐藏玩家库存，只显示机器物品栏', False),
+            ('MC 在容器界面隐藏玩家背包槽位', False),
+            ('MC 给 HUD 加个快捷栏 UI 计时器', False),
+            ('Minecraft 服务端玩家背包和容器之间转移物品时数量不对', False),
+        ]:
+            with self.subTest(prompt=prompt):
+                text, trace = self.run_prompt(prompt)
+                self.assertNotIn('error', trace)
+                self.assertEqual('容器 UI 中玩家区' in text, expected, text)
+
+    def test_inventory_ui_in_local_dsh_project(self):
+        for minecraft in (False, True):
+            with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=minecraft, versions=[], loaders=[])):
+                for prompt in ('设计容器 UI，右侧放玩家背包', '交易菜单只显示快捷栏供玩家取物'):
+                    text = mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh', ttl=0))
+                    self.assertEqual('容器 UI 中玩家区' in text, minecraft, prompt)
+
     def test_explicit_opt_out_skips_automatic_recall(self):
         for host in ('codex', 'dsh'):
             for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide', '建模不允许参考该技能',

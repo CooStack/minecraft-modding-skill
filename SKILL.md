@@ -1,13 +1,13 @@
 ---
 name: minecraft-modding-guide
-description: Minecraft（MC、我的世界）客户端操作、观察、调试或验证必须触发，包括开发测试、游戏内建造与验收、指令输入与结果核对、菜单与容器操作、联机同步、截图录像、渲染与性能排查等。按实际任务意图判断，无需出现“测试”或“MCP”，无需模组源码或构建文件。MC GUI 技能表、模组界面学习与“梦”大纲离线检索也触发。Minecraft 粒子与技能特效的设计、截图打分、录像审查也适用。 Mandatory for Minecraft mod development and Minecraft asset creation, including standalone Blockbench models and GeckoLib animation sets. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，即使只说要做哪种生物也按设计选用制作经验。一句话模组创作、原画、音效、本地化、构建验证；Java 26.4/1.21.1 源码、API 与映射、迁移、Mixin、Java/Kotlin、UV、OpenGL/Iris 着色器开发与效果测试。
+description: Minecraft（MC、我的世界）客户端操作、观察、调试或验证必须触发，包括开发测试、游戏内建造与验收、指令与结果核对、菜单与容器操作、联机同步、截图录像、渲染与性能排查。按意图判断，无需“测试”或“MCP”字样、模组源码或构建文件。含容器 UI 设计与审查、MC GUI 技能表、界面学习与“梦”大纲离线检索、粒子与技能特效设计、截图打分和录像审查。Mandatory for Minecraft mod development and asset creation, including standalone Blockbench models and GeckoLib animations. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，即使只说要做哪种生物也按设计选用制作经验。一句话模组创作、原画、音效、本地化、构建验证；Java 26.4/1.21.1 源码、API 与映射、迁移、Mixin、Java/Kotlin、UV、OpenGL/Iris 着色器开发与效果测试。
 ---
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.14.65`.
+Skill version: `4.15.0`.
 
-版本缺失用 `1.0`，改规则递增并同步激活语与 `agents/openai.yaml`。
+缺版本用 `1.0`，改规则递增，同步激活语与 `agents/openai.yaml`。
 
 ## 适用范围与排除
 
@@ -19,9 +19,9 @@ Skill version: `4.14.65`.
 
 - 客户端及离线 GUI 任务按意图触发，不限措辞、源码或联网。纯语法、离线构思不授权操作游戏。
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
-- 确认 MC 项目后立即且仅一次原样回复，不等确认：
+- 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (4.14.65)`
+`我已知道这是一个MC项目 (4.15.0)`
 
 ## Outcome-driven task routing
 
@@ -67,7 +67,7 @@ Skill version: `4.14.65`.
 
 ### 资产与表现
 
-- 视觉创作、修改、委派、评审及验收先读[目标与反例](references/agent-art.md#创作与评审)。像素画、图标、平铺和模型贴图读[像素与贴图](references/agent-art.md#像素与贴图)。
+- 视觉创作、修改、委派、评审及验收先读[目标与反例](references/agent-art.md#创作与评审)。容器 UI 必读[玩家物品栏](references/agent-art.md#容器界面)。像素画、图标、平铺和模型贴图读[像素与贴图](references/agent-art.md#像素与贴图)。
 - 建模、UV、显示、动画先读[模型与动作](references/agent-art.md#模型与动作)。Blockbench 优先 MCP，展开后先[清理灰模占位](references/blockbench-modeling.md#灰模转正式贴图)，再按真实 UV 画，禁止堆叠取色。
 - 模型交付、修复及对照先读[导出验收](references/agent-art.md#导出验收)。闪面或覆盖不全不得交付。核心装备与遭遇读[反馈与恢复](references/encounter-review.md)。
 - 玩家持物动画在 Blockbench [先校握姿再打键，导出留臂，实机映射真手](references/encounter-review.md#手持动作与切换)。手持装备、射击、多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。

@@ -99,6 +99,7 @@ def test_skill_entry_routes():
         ('Java/Kotlin', ['agent-declarations-docs.md', 'agent-kotlin-rules.md']),
         ('每个新增物品', ['#mandatory-creative-inventory-inclusion']),
         ('建模、UV', ['agent-art.md#模型与动作']),
+        ('容器 UI', ['agent-art.md#容器界面']),
         ('GUI 离线查询', ['#coostackminecraft-mcp', 'agent-client.md#实操']),
         ('模组需客户端验收', ['agent-client.md#启动测试端', '主动复用', '受管安装', '优先离屏', 'readyToRun=true', '独立授权', '无 MCP 仅必要或用户要求时测客户端']),
         ('新增或修改着色器必须实测', ['agent-render-rules.md#着色器效果测试', '能离屏就必须跑']),

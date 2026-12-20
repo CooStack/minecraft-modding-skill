@@ -83,6 +83,7 @@ def experience_hits(folder, phrase):
     scoped = {t for d in direct for t in DOMAINS[d].split()}
     bias = preferences()
     words = set(re.findall(r'[a-z0-9_]+|[一-鿿]{2,}', positive))
+    words.update(direct.get('inventory_ui', ()))
     for path in sorted(folder.glob('*.md')):
         if path.stem=='index':
             continue

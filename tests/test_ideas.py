@@ -298,6 +298,17 @@ def test_camera_feedback_routes():
                    for h in read_cases('第一人称手臂握姿', '-v', 'guide', '--limit', '4'))
 
 
+def test_inventory_ui_uses_visible_regions_in_manual_search():
+    for prompt, expected in [('交易菜单隐藏背包槽位，只显示玩家快捷栏供取物', True),
+                             ('炼金台界面展示玩家背包并优化 HUD 能量计', True),
+                             ('交易菜单只显示玩家背包剩余空间', False),
+                             ('container screen with player inventory', True),
+                             ('在容器界面里只显示玩家背包中材料总数', False),
+                             ('服务端玩家背包和箱子之间转移物品', False)]:
+        results = read_cases(prompt, '-v', 'guide')
+        assert any(r.get('section') == '容器界面中的玩家物品栏' for r in results) == expected, prompt
+
+
 def test_experience_sources_and_sections():
     folder = root/'references/experience'
     for path in folder.glob('*.md'):

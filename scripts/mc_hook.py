@@ -17,7 +17,8 @@ INDEX = Path(__file__).resolve().parents[1] / 'assets/mc_hook.sqlite'
 DOMAINS = {
     'machine': '机器 加工 设备 machine machines 磨粉机 灌溉器 自动化 烤炉 熔炉 furnace',
     'storage': '库存 余量 漏斗 容器 背包 存储 储存 存放 箱子 仓储 物品运输 输送管 管道 管道网络 物流网络 inventory mailbox storage hopper chest itemhandler 槽位 slot',
-    'gui': '菜单 界面 面板 gui screen screens menu abstractcontainermenu containerscreen 进度条 窗口',
+    'gui': '菜单 界面 面板 gui ui screen screens menu abstractcontainermenu containerscreen 进度条 窗口',
+    'inventory_ui': '玩家背包 玩家物品栏 物品栏 快捷栏 热栏 playerinventory hotbar 玩家的背包 背包区 背包槽 玩家库存',
     'sync': '同步 快照 发包 网络 数据包传输 tracking payload custompacketpayload packet packets sync broadcast 迟加入 重连 联机 不刷新 不更新 不会更新 不一致 其他玩家',
     'side': '服务端 类加载 客户端 专服 服务器 server dedicated multiplayer client dist 单机 单人 联机 多人 noclassdeffounderror classnotfoundexception',
     'save': '存档 持久化 读档 保存 存盘 序列化 nbt compoundtag saveadditional loadadditional setchanged persistence persist 丢失 清零 重启 重进 重新进入 再进 退出游戏 reopen resets disappears',
@@ -429,12 +430,31 @@ def asset_briefs(positive):
     return result
 
 
+def inventory_regions(text):
+    # 按提及的区域排除数据来源和隐藏项，不让一个分句否决另一个仍可见的区域。
+    region = r'(?:玩家的?)?(?:背包|物品栏|快捷栏|热栏|库存)'
+    metric = r'(?:总数|数量|计数|余量|名称|(?:剩余|可用|空闲)(?:空间|容量))'
+    visible = []
+    for part in re.split(r'[，。；,;\n]|同时|以及|并且?', text.casefold()):
+        if re.search(r'(?<![a-z])hud(?![a-z])|抬头显示', part) and not re.search('容器|菜单|container|menu', part):
+            continue
+        part = re.sub(r'(?:机器|设备|容器|箱子|方块|宠物|载具)的?物品栏', ' ', part)
+        part = re.sub(rf'(?:不显示|不展示|不画|隐藏)(?:实际)?{region}(?!(?:槽位|格子|槽区|区)?提示)(?:槽位|格子|槽区|区)?', ' ', part)
+        # “背包的槽位和物品数量”同时要求可见槽位，统计修饰语不能跨过它。
+        part = re.sub(rf'{region}(?:[中里内的][^槽格栏区和与、]{{0,12}}?)?{metric}', ' ', part)
+        visible.append(re.sub(r'(?<![a-z])player[ _]+inventory(?![a-z])', 'playerinventory', part))
+    return matches(' '.join(visible), {'inventory_ui': DOMAINS['inventory_ui']})
+
+
 def analyze(prompt):
     prompt = prompt[:8192]
     excluded = ' '.join(EXCLUDE.findall(prompt))
     positive = EXCLUDE.sub(' ', prompt)
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(text, DOMAINS)
+    direct.pop('inventory_ui', None)
+    if set(direct.get('gui', ())) - {'进度条'}:
+        direct.update(inventory_regions(positive))
     # 对象与动作可以共同确认短句的上下文，即使它们最终只对应一个需要解决的问题。
     # 不把这些辅助词加回推荐分；例如库存是菜单的显示内容，不代表需要实现转运。
     explicit_game = re.search(r'minecraft|我的世界|(?<![a-z0-9_])mc(?![a-z0-9_])', positive, re.I)
@@ -507,6 +527,7 @@ def analyze(prompt):
     if 'side' in direct and 'diagnose' in intents and re.search(r'classnotfound|noclassdef|类加载', text):
         # 异常栈里引用了界面类，不表示要求设计界面或处理业务分发。
         direct.pop('gui', None)
+        direct.pop('inventory_ui', None)
         direct.pop('crash', None)
         direct['side'] = [t for t in direct['side'] if t.endswith(('exception', 'error')) or t == '类加载'] or direct['side']
     if direct.get('item') == ['item'] and re.search(r'\bitem\.[\w.-]+', positive) and 'resource' in direct:
@@ -772,7 +793,7 @@ def inject(request, debug=None):
             if tooling and not (gameplay or specific or asset or ('client_setup' in direct and not tool_setup)):
                 return ''
             explicit = re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', subject)
-            local_task = project['minecraft'] and (gameplay or asset or 'client_setup' in direct or direct.keys() & ASSET_MECHANISMS or
+            local_task = project['minecraft'] and (gameplay or asset or direct.keys() & {'client_setup', 'inventory_ui'} or direct.keys() & ASSET_MECHANISMS or
                                                    (evidence and direct.keys() & {'storage', 'energy', 'shader', 'item', 'registry', 'save', 'sync'}))
             if not (specific or explicit or targets['loaders'] or local_task or asset_workspace or
                     (asset and ('blockbench' in subject or 'bbmodel' in subject))):
