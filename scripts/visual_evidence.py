@@ -28,14 +28,14 @@ def number(value, field):
 
 def resolution(value):
     if not isinstance(value, list) or len(value) != 2 or not all(type(v) is int and v > 0 for v in value):
-        raise ValueError('resolution 需要正整数宽高')
+        raise ValueError('resolution 应为 [宽, 高]，两项均为正整数（像素）')
     return value
 
 
 def read_record(path):
     record = json.loads(path.read_text(encoding='utf-8-sig'))
     if not isinstance(record, dict) or record['source'] not in ('fixture', 'offline', 'client'):
-        raise ValueError('source 需要标明 fixture、offline 或 client')
+        raise ValueError(f'{path.name} 须为 JSON 对象，source 取 fixture、offline 或 client')
     return record
 
 
@@ -51,10 +51,10 @@ def inventory(folder, target):
                 item.update(id=text(meta['id'], 'id'), version=text(meta['version'], 'version'))
         jars[path.name] = item
     if target not in jars:
-        raise ValueError(f'目录内未找到目标模组 {target}')
+        raise ValueError(f'{folder} 顶层未找到目标模组 {target}，请核对非隐藏 JAR 的文件名')
     ids = [jar['id'] for jar in jars.values() if 'id' in jar]
     if len(ids) != len(set(ids)) or len({jar['sha256'] for jar in jars.values()}) != len(jars):
-        raise ValueError('模组 ID 或 JAR 内容重复')
+        raise ValueError(f'{folder} 存在重复的模组 ID 或相同内容的 JAR，请核对目录清单')
     return jars
 
 
@@ -68,10 +68,10 @@ def compare_mods(folders, targets):
         deps = {name: info for name, info in jars.items() if name != target}
         for name, dep in deps.items():
             if any(dep['sha256'] == s['sha256'] or ('id' in dep and dep['id'] == s.get('id')) for s in subjects):
-                raise ValueError(f'混装目标模组 {name}，只能用作兼容性观察')
+                raise ValueError(f'混装目标模组 {name}，该组仅供兼容性观察；主对照每个目录只放一个目标')
         common.append(deps)
     if common[0] != common[1]:
-        raise ValueError('前置模组文件名或内容不一致')
+        raise ValueError('两组前置模组的文件名或内容不一致，请核对除目标外的顶层 JAR')
     return dict(scope='top-level-jars', targets=dict(left=subjects[0], right=subjects[1]),
                 target_files=targets, common=common[0])
 
@@ -79,16 +79,16 @@ def compare_mods(folders, targets):
 def loaded_dependencies(run, target, common):
     loaded = run['loaded']
     if not isinstance(loaded, dict) or not loaded:
-        raise ValueError('client 需要 loaded 模组 ID 与版本表')
+        raise ValueError('source=client 时，loaded 须为非空对象，按本次加载日志填写“模组 ID: 版本字符串”')
     for key, version in loaded.items():
         text(key, 'loaded.id')
         text(version, 'loaded.version')
     subject = text(run['target_id'], 'target_id')
     if subject not in loaded or subject != target.get('id', subject):
-        raise ValueError('加载记录与目标模组不一致')
+        raise ValueError(f'target_id={subject} 须出现在 loaded 中；目标 JAR 有 Fabric 声明时，ID 须与声明一致')
     for item in [target, *common.values()]:
         if 'id' in item and loaded.get(item['id']) != item['version']:
-            raise ValueError(f"加载记录与 {item['id']} 版本不符")
+            raise ValueError(f"请核对 loaded 中的 {item['id']}：JAR 版本为 {item['version']}，记录为 {loaded.get(item['id'], '缺失')}")
     return {key: version for key, version in loaded.items() if key != subject}
 
 
@@ -103,7 +103,7 @@ def measure(path, screen=None):
             size = list(image.size)
             if screen is not None:
                 if size != screen['resolution']:
-                    raise ValueError(f'{path.name} 实际分辨率与记录不符')
+                    raise ValueError(f"{path.name} 实际分辨率 {size} 与 view.resolution {screen['resolution']} 不符（像素）")
                 image = image.crop(screen['roi'])
             rgba = np.asarray(image.convert('RGBA'))
     except (Image.DecompressionBombError, SyntaxError) as exc:
@@ -130,19 +130,19 @@ def check_view(run):
     width, height = resolution(view['resolution'])
     x, y, right, bottom = view['roi']
     if not all(type(v) is int for v in view['roi']) or not (0 <= x < right <= width and 0 <= y < bottom <= height):
-        raise ValueError('roi 需要画面内的整数左、上、右、下边界')
+        raise ValueError(f'view.roi 须为 {width}×{height} 画面内的非空选区，按左、上、右、下填整数像素边界，右下不含')
     if view['distance'] < 0 or view['tick'] < 0:
-        raise ValueError('distance 和 tick 不能为负数')
+        raise ValueError('view.distance（格）和 view.tick（动作相对刻）须为非负数')
     return view
 
 
 def compare_stages(paths, delta):
     if number(delta, 'delta') <= 0:
-        raise ValueError('delta 需要正数')
+        raise ValueError('--delta 须大于 0，按屏幕选区的 8 位亮度均值差设定')
     runs = [read_record(path) for path in paths]
     left, right = [check_view(run) for run in runs]
     if runs[0]['source'] != runs[1]['source'] or runs[0]['copy'] == runs[1]['copy']:
-        raise ValueError('需同一证据类型和独立的世界副本标识')
+        raise ValueError('两份清单的 source 须相同，世界副本标识 copy 须各自独立')
     if left != right:
         keys = [key for key in left.keys() | right.keys() if left.get(key) != right.get(key)]
         raise ValueError('取景条件不一致：' + ', '.join(sorted(keys)))
@@ -152,7 +152,7 @@ def compare_stages(paths, delta):
         loaded = [loaded_dependencies(run, mods['targets'][side], mods['common'])
                   for run, side in zip(runs, ('left', 'right'))]
         if loaded[0] != loaded[1]:
-            raise ValueError('实际加载的非目标模组不一致')
+            raise ValueError('两份 loaded 中的非目标模组或版本不一致，请核对两次加载日志')
     stages = {}
     first = None
     repeated = []
@@ -162,7 +162,7 @@ def compare_stages(paths, delta):
             file = text(run['stages'][stage], stage)
             path = (root / file).resolve()
             if PureWindowsPath(file).anchor or not path.is_relative_to(root):
-                raise ValueError(f'{stage} 需要清单目录内的相对路径')
+                raise ValueError(f'stages.{stage} 需要指向清单目录内 PNG 的相对路径')
             images.append(measure(path, None if stage == 'texture' else left))
         diff = round(images[1]['mean'] - images[0]['mean'], 4)
         stages[stage] = dict(left=images[0], right=images[1], mean_delta=diff)
@@ -186,7 +186,7 @@ def check_wave(path):
         text(variant, 'variant')
     tolerance = number(data['tolerance'], 'tolerance')
     if tolerance < 0 or not isinstance(data['rows'], list):
-        raise ValueError('需要非负 tolerance 和 rows 数组')
+        raise ValueError('波前容差 tolerance（格）须为非负数，rows 须为观测记录数组')
     scenes = ('flat', 'step', 'slope', 'wall', 'near', 'far')
     modes = ('on', 'off', 'reload', 'resize')
     missing = set(product(variants, scenes, modes))
@@ -195,22 +195,22 @@ def check_wave(path):
     for i, row in enumerate(data['rows'], 1):
         key = row['variant'], row['scene'], row['mode']
         if key not in missing:
-            raise ValueError(f'第 {i} 行场景组合未知或重复：{key}')
+            raise ValueError(f'第 {i} 行的 (variant, scene, mode) 未知或重复：{key}；按 variants、{scenes}、{modes} 各组合填一次')
         missing.remove(key)
-        text(row['proof'], 'proof')
+        text(row['proof'], f'第 {i} 行 proof')
         size = resolution(row['resolution'])
         if type(row['hit']) is not bool or type(row['expected_hit']) is not bool:
             raise ValueError(f'第 {i} 行需要布尔值 hit 和 expected_hit')
         for field in ('tick', 'distance', 'height', 'server'):
-            if number(row[field], field) < 0 and field != 'height':
-                raise ValueError(f'{field} 不能为负数')
+            if number(row[field], f'第 {i} 行 {field}') < 0 and field != 'height':
+                raise ValueError(f'第 {i} 行 {field} 须为非负数')
         state = [row[k] for k in ('tick', 'distance', 'height', 'server', 'expected_hit')]
         baseline, sizes = controls.setdefault(key[:2], (state, {}))
         if baseline != state:
-            raise ValueError(f'第 {i} 行与同场景的波前取样条件不一致')
+            raise ValueError(f'第 {i} 行与同波形、同场景的取样条件不一致，请核对 tick、distance、height、server 和 expected_hit')
         sizes[key[2]] = size
         if 'on' in sizes and any((s != sizes['on']) != (mode == 'resize') for mode, s in sizes.items()):
-            raise ValueError(f'第 {i} 行分辨率与模式不符')
+            raise ValueError(f'第 {i} 行所在组的分辨率与模式不符：off、reload 须与 on 一致，resize 须与 on 不同')
         issues = []
         if row['hit'] != row['expected_hit']:
             issues.append('hit')
@@ -218,7 +218,7 @@ def check_wave(path):
             issues.append('read')
         for field in ('center', 'particles'):
             radius = row[field]
-            if radius is None or number(radius, field) < 0 or abs(radius - row['server']) > tolerance:
+            if radius is None or number(radius, f'第 {i} 行 {field}') < 0 or abs(radius - row['server']) > tolerance:
                 issues.append(field)
         if issues:
             problems.append(dict(row=i, case=key, issues=issues))
@@ -235,23 +235,23 @@ def check_palette(path, colors, tolerance, max_other, roi):
         raise ValueError('未测图像，需要 Pillow 和 NumPy') from exc
     colors = [c.upper() for c in colors]
     if not 0 <= tolerance <= 255 or not 0 <= max_other < 1:
-        raise ValueError('容差应为 0–255，允许范围外占比应在 [0,1)')
+        raise ValueError('--tolerance 须为 0–255 的整数，--max-other 须在 [0, 1) 内')
     palette = []
     for color in colors:
         if len(color) != 6 or any(c not in '0123456789ABCDEF' for c in color):
-            raise ValueError('颜色使用六位 RRGGBB')
+            raise ValueError(f'--colors 中的 {color!r} 须改为六位十六进制 RRGGBB')
         rgb = np.array(list(bytes.fromhex(color)), dtype=np.int16)
         if any(np.max(np.abs(rgb - old)) <= 2 * tolerance for old in palette):
-            raise ValueError('目标色容差范围重叠')
+            raise ValueError(f'目标色 {color} 与前面的颜色容差范围重叠，请核对 --colors 和 --tolerance')
         palette.append(rgb)
     with Image.open(path, formats=['PNG']) as image:
         roi = roi or [0, 0, *image.size]
         x, y, right, bottom = roi
         if getattr(image, 'is_animated', False) or not (0 <= x < right <= image.width and 0 <= y < bottom <= image.height):
-            raise ValueError('需要单帧 PNG 和界内非空选区')
+            raise ValueError(f'需要单帧 PNG，--roi 须为 {image.width}×{image.height} 画面内的非空选区（左、上、右、下，右下不含）')
         pixels = np.asarray(image.crop(roi).convert('RGBA'))
     if np.any(pixels[:, :, 3] != 255):
-        raise ValueError('需使用已合成的不透明画面')
+        raise ValueError('选区含透明或半透明像素，请使用已合成的不透明画面')
     rgb = pixels[:, :, :3].astype(np.int16)
     counts = {name: int(np.count_nonzero(np.all(np.abs(rgb - color) <= tolerance, axis=2)))
               for name, color in zip(colors, palette)}
@@ -269,16 +269,16 @@ def check_trace(path):
     direction = data['direction']
     tolerance = number(data['tolerance'], 'tolerance')
     if direction not in ('increase', 'decrease') or tolerance < 0 or not isinstance(rows, list) or len(rows) < 3:
-        raise ValueError('单向段需给出方向、非负容差和至少三帧')
+        raise ValueError('direction 取 increase 或 decrease，tolerance 须为非负数，frames 数组至少含 3 帧')
     sign = 1 if direction == 'increase' else -1
     gaps, issues = [], []
     largest_steps = {}
     for i, row in enumerate(rows):
         frame = row['frame']
-        value = number(row['value'], 'value')
-        t = number(row['time'], 'time')
+        value = number(row['value'], f'frames[{i}].value')
+        t = number(row['time'], f'frames[{i}].time')
         if type(frame) is not int or frame < 0 or (i and frame <= prev):
-            raise ValueError('按原始帧号严格递增，不能重排或重复')
+            raise ValueError(f'frames[{i}].frame 须为非负整数，按原始帧号严格递增')
         if i:
             if frame != prev + 1:
                 gaps.append([prev, frame])
@@ -297,14 +297,14 @@ def check_trace(path):
 
 
 def relation_error(metric, frame):
-    """只比较同一最终画面的独立标注；方向输入是有向向量，不是屏幕位置。"""
+    """比较同一最终画面的独立标注：位置用同一坐标系的点，方向用有向向量。"""
     expected, actual = frame.get('expected'), frame.get('actual')
     if expected is None or actual is None:
         return None
     if metric == 'delta':
         return number(number(actual, 'actual') - number(expected, 'expected'), 'delta')
     if not all(isinstance(p, list) and len(p) == 2 for p in (expected, actual)):
-        raise ValueError('位置或方向需要二维标注')
+        raise ValueError(f'metric={metric} 时，expected 和 actual 均须为含两个数值的数组 [x, y]')
     x, y = (number(v, 'expected') for v in expected)
     u, v = (number(v, 'actual') for v in actual)
     if metric == 'offset':
@@ -318,20 +318,20 @@ def relation_error(metric, frame):
 def check_segment(case, frames, gaps):
     mode, metric = case['mode'], case.get('metric')
     if mode not in ('still', 'motion', 'smooth') or metric not in (None, 'delta', 'offset', 'angle'):
-        raise ValueError('未知验收模式或测量类型')
+        raise ValueError('mode 取 still、motion 或 smooth；metric 可省略或填 delta、offset、angle')
     if not isinstance(frames, list) or not all(isinstance(f, dict) for f in frames):
         raise ValueError('frames 需要原帧记录列表')
     if len(frames) < (1 if mode == 'still' else 3):
-        gaps.append('缺原帧或运动中段')
+        gaps.append('still 至少需要 1 帧' if mode == 'still' else '运动段至少需要 3 帧，请补齐原帧和运动中段')
     limit = number(case['tolerance'], 'tolerance') if metric else 0
     if limit < 0:
-        raise ValueError('容差不能为负')
+        raise ValueError('tolerance 须为非负数，单位与所选 metric 一致')
     summary = {'samples': len(frames)}
     stamps, headings, indices = [], [], []
     for f in frames:
         index = f['index']
         if type(index) is not int or index < 0 or (indices and index <= indices[-1]):
-            raise ValueError('归档索引须为递增的非负整数')
+            raise ValueError(f'frames[{len(indices)}].index 须为非负整数，按归档索引严格递增')
         indices.append(index)
         if mode != 'still':
             render = f.get('render')
@@ -354,37 +354,37 @@ def check_segment(case, frames, gaps):
     if indices:
         summary['range'] = [indices[0], indices[-1]]
     if 'unmeasured' in summary:
-        gaps.append('必要标注缺失或方向退化')
+        gaps.append(f"第 {summary['unmeasured']} 帧缺 expected 或 actual 标注，或方向向量为零")
     if 'turn' in case:
         turn = number(case['turn'], 'turn')
         if not turn or mode == 'still':
-            raise ValueError('转向段需要非零累计目标和运动模式')
+            raise ValueError('转向段的 turn 须为非零累计转角（度），mode 取 motion 或 smooth')
         if len(headings) != len(frames) or len(headings) < 3:
-            gaps.append('缺实测累计航向')
+            gaps.append('至少需要 3 帧，请逐帧填写连续展开的实测航向 yaw（度）')
         else:
             summary['turn'] = number(headings[-1]-headings[0], '累计转角')
             if any(abs(b-a) >= 180 for a, b in zip(headings, headings[1:])):
-                gaps.append('转向采样不足或航向未展开')
+                gaps.append('相邻帧 yaw 相差至少 180°，请核对航向展开或补采中间帧')
             if (summary['turn'] < turn if turn > 0 else summary['turn'] > turn):
-                gaps.append('转向或累计角度未覆盖')
+                gaps.append(f"实测累计转角 {summary['turn']}° 未覆盖目标 turn={turn}°")
     if mode == 'still':
         return summary
     if len(stamps) != len(frames):
-        gaps.append('缺采集时钟或渲染帧号')
+        gaps.append('逐帧补齐实际渲染帧号 render（非负整数）和同一采集时钟的 ms（毫秒）')
     elif len(stamps) > 1:
         pairs = list(zip(stamps, stamps[1:]))
         if any(b[1] <= a[1] or b[2] <= a[2] for a, b in pairs):
-            gaps.append('重复或倒退的渲染帧或采集时间，不能证明新帧率')
+            gaps.append('渲染帧号 render 或采集时间 ms 重复或倒退，请核对原始采集序列后重算帧率')
         else:
             a, b = max(pairs, key=lambda pair: pair[1][2]-pair[0][2])
             summary['longest'] = dict(indices=[a[0], b[0]], ms=number(b[2]-a[2], '间隔'))
             fps = number(1000 * (len(stamps)-1) / number(stamps[-1][2]-stamps[0][2], '时长'), 'fps')
             summary['fps'] = fps
             if mode == 'smooth' and fps < 24:
-                gaps.append('流畅性实采不足 24 FPS')
+                gaps.append(f'实采帧率 {fps} FPS，低于流畅性检查所需的 24 FPS，请补采')
         # 归档索引与渲染帧号不同：抽样时后者本来就可能跳号。
         if any(b[0] != a[0]+1 for a, b in pairs):
-            gaps.append('原片区间不完整')
+            gaps.append('原片区间的 index 跳号，请补齐连续归档帧')
     return summary
 
 
@@ -393,14 +393,14 @@ def check_review(plan_path, evidence_path):
     cases, rows = plan['cases'], evidence['records']
     build = text(plan['build'], 'build')
     if not isinstance(cases, list) or not cases or not isinstance(rows, list):
-        raise ValueError('需要非空验收计划和观测列表')
+        raise ValueError('计划 cases 须为非空数组，观测 records 须为数组')
 
     def keyed(items):
         by_id = {}
         for item in items:
             key = text(item['id'], 'id')
             if key in by_id:
-                raise ValueError('重复编号不能相互覆盖：' + key)
+                raise ValueError(f'重复编号 {key}，cases 和 records 中的 id 须各自唯一')
             by_id[key] = item
         return by_id
 
@@ -415,35 +415,35 @@ def check_review(plan_path, evidence_path):
         for field in ('track', 'condition'):
             text(case[field], field)
         if case['track'] == 'unverified' or (plan['source'] == 'client' and case['track'] == 'standalone_opengl'):
-            raise ValueError('不能用未知来源或独立 OpenGL 计划证明实机')
+            raise ValueError(f'{key} 的 track 须为已核实来源；source=client 需要实机记录，standalone_opengl 仅用于离线检查')
         matches = (plan['source'] == evidence['source'] and row.get('build') == build and
                    all(row.get(k) == case[k] for k in ('track', 'condition')))
         if not matches:
-            gaps.append('缺本项记录' if not row else '来源、构建、机位类型或条件不符')
+            gaps.append('records 缺本项记录' if not row else '请核对与计划不符的 source、build、track 或 condition')
         if 'turn' in case and row.get('driver') != text(case['driver'], 'driver'):
             matches = False
-            gaps.append('转向主体不符或未知')
+            gaps.append('转向主体 driver 缺失或与计划不符')
         absent = [field for field in ('media', 'observed', 'bad', 'boundary', 'reviewer')
                   if not isinstance(row.get(field), str) or not row[field].strip()]
         gaps.extend('缺 ' + field for field in absent)
         if row.get('covered') is not True:
-            gaps.append('未确认目标层和视角覆盖')
+            gaps.append('covered：待确认该视角覆盖目标层')
         if case['mode'] != 'still' and row.get('continuous') is not True:
-            gaps.append('未确认原速完整和关键动作无漏段')
+            gaps.append('continuous：待确认原速回放完整且关键动作无漏段')
         result.update(check_segment(case, row.get('frames', []), gaps))
         verdict = row.get('verdict')
         if verdict not in ('accept', 'reject'):
-            gaps.append('待独立复核')
+            gaps.append('待独立复核，并在 verdict 记录 accept 或 reject')
         visible_failure = False
         if verdict == 'reject':
             first = row.get('first')
             if type(first) is not int or not any(f['index'] == first for f in row.get('frames', [])):
-                gaps.append('缺首次违和原帧')
+                gaps.append('reject 需用 first 标明首次违和原帧，值须对应 frames 中的 index')
             elif 'media' not in absent and 'observed' not in absent:
                 visible_failure = True
             result['first'] = first
         result.update(media=row.get('media'), observed=row.get('observed'), verdict=verdict)
-        # 能看到的反例不因低采样或另一项缺证被冲销；错路、缺层则不能归罪于作品。
+        # 来源匹配且覆盖目标层时，可见反例优先于采样或其他证据缺口。
         if matches and row.get('covered') is True and visible_failure:
             result['status'] = '退回'
         elif gaps:
@@ -465,27 +465,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     mods = commands.add_parser('mods', help='检查两个独立目录内的顶层 JAR')
-    mods.add_argument('folders', type=Path, nargs=2)
-    mods.add_argument('--targets', required=True, nargs=2)
+    mods.add_argument('folders', type=Path, nargs=2, help='左、右两个独立的模组目录')
+    mods.add_argument('--targets', required=True, nargs=2, help='依次指定左、右目录顶层的目标 JAR 文件名')
     textures = commands.add_parser('texture', help='统计非透明 PNG 像素')
-    textures.add_argument('images', type=Path, nargs='+')
+    textures.add_argument('images', type=Path, nargs='+', help='一张或多张 PNG，统计 alpha > 0 的像素')
     pair = commands.add_parser('pair', help='比较同镜头四个阶段的 PNG')
-    pair.add_argument('records', type=Path, nargs=2)
-    pair.add_argument('--delta', required=True, type=float, help='屏幕区域均值差的复查阈值')
+    pair.add_argument('records', type=Path, nargs=2, help='左、右实例的 JSON 清单，view 须相同，copy 须独立')
+    pair.add_argument('--delta', required=True, type=float, help='屏幕选区亮度均值差绝对值的复查阈值（正数，按 8 位编码值计）')
     pair.add_argument('--full', action='store_true', help='附各图统计、文件摘要和模组清单')
     wave = commands.add_parser('wave', help='核对波前与命中观测矩阵')
-    wave.add_argument('record', type=Path)
+    wave.add_argument('record', type=Path, help='波前观测 JSON，含 source、variants、tolerance（格）及 rows')
     palette = commands.add_parser('palette', help='检查最终 PNG 指定区域的目标色和范围外像素')
-    palette.add_argument('image', type=Path)
-    palette.add_argument('--colors', nargs='+', required=True, metavar='RRGGBB')
-    palette.add_argument('--tolerance', type=int, default=0)
-    palette.add_argument('--max-other', type=float, default=0)
-    palette.add_argument('--roi', type=int, nargs=4)
+    palette.add_argument('image', type=Path, help='已合成的单帧 PNG，选区须完全不透明')
+    palette.add_argument('--colors', nargs='+', required=True, metavar='RRGGBB', help='选区内必须出现的六位十六进制目标色')
+    palette.add_argument('--tolerance', type=int, default=0, help='每个 RGB 通道的允许偏差，整数 0–255，默认 0；各色容差范围须互不重叠')
+    palette.add_argument('--max-other', type=float, default=0, help='允许的范围外像素占比上限，取 [0, 1)，默认 0')
+    palette.add_argument('--roi', type=int, nargs=4, metavar=('L', 'T', 'R', 'B'), help='选区左、上、右、下像素边界，右下不含；默认整图')
     trace = commands.add_parser('trace', help='检查单向运动段的缺帧、时间回退和反向位移，定位最大顺向步长')
-    trace.add_argument('record', type=Path)
+    trace.add_argument('record', type=Path, help='单向段 JSON，含 source、direction、tolerance 和至少 3 帧的 frames（frame、time、value）')
     review = commands.add_parser('review', help='对照预先列出的关系逐项核对原帧、偏差与人工复核缺口')
-    review.add_argument('plan', type=Path)
-    review.add_argument('evidence', type=Path)
+    review.add_argument('plan', type=Path, help='预先固定的验收计划 JSON，含 source、build 和非空 cases')
+    review.add_argument('evidence', type=Path, help='原帧观测 JSON，含 source 和按计划 id 对应的 records')
     args = parser.parse_args()
     try:
         if args.command == 'mods':
@@ -508,7 +508,7 @@ def main():
         print(json.dumps(result, ensure_ascii=False))
         return int(bool(result.get('missing') or result.get('flagged')))
     except (OSError, ValueError, KeyError, TypeError, OverflowError, BadZipFile, RuntimeError) as exc:
-        parser.error(f'未完成校验：{exc}')
+        parser.error(f'{args.command} 缺少必需字段：{exc}' if isinstance(exc, KeyError) else f'{args.command} 未完成校验：{exc}')
 
 
 if __name__ == '__main__':

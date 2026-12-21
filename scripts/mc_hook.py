@@ -125,9 +125,9 @@ ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs
 MEDIA_DOMAINS = ASSET_MECHANISMS | {'model', 'animation', 'resource', 'sound'}
 MEDIA = 'references/experience/media.md'
 MECHANISM_TAGS = {DOMAINS[key].split()[0]: key for key in ASSET_MECHANISMS}
-# 单说媒介可以找到通则，但不能作为推荐具体技术、玩法或项目案例的充分条件。
+# 单独命中媒介词时只查通则。
 MEDIUM = set('模型 建模 造型 几何 图标 像素画 贴图 纹理 材质 动画 动作 渲染 特效 粒子 着色器 发光 音效 声音 物品 实体 方块 model models modeling animation texture particle particles shader vfx'.split())
-# 这些词说明对象、媒介或一般操作，不足以把某个项目的具体解法推广到本次需求。
+# 推荐项目案例时还要匹配对象、媒介和一般操作之外的线索。
 GENERAL_CUES = MEDIUM | set('机器 设备 菜单 界面 面板 库存 配方 效果 显示 数量 保留 持续 伤害 判定 生物 行为 注册 玩家 客户端 服务端 目标'.split())
 TECHNICAL = re.compile(r'注册|路径|配置|加载器|接口|渲染器|代码|控制器|数据建模|数学建模|\b(?:register|path|loader|renderer|controller)\b', re.I)
 # 否定退化、删减等操作仍在讨论该对象；只有排除委托范围时才移除整段及其并列项。
@@ -147,7 +147,7 @@ LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
 
 
 def development_request(prompt):
-    """维护对象是向导或检索系统时，示例不是委托；混合请求只取独立的开发部分。"""
+    """跳过向导维护中的举例，保留单独提出的开发任务。"""
     guide = (r'minecraft-modding-guide|我的世界模组开发向导|(?<![a-z0-9_])skill(?![a-z0-9_])|技能文档|'
              r'(?:建模|模型|动画|特效|贴图|音效(?:设计)?|声音设计|模组开发|mc\s*开发)\s*(?:相关的?)?(?:指导|指南|参考|规范|教程)|'
              r'(?:自动)?(?:检索|召回|推荐|注入)(?:代码|逻辑|机制|规则|脚本)')
@@ -256,13 +256,13 @@ def asset_parts(text):
 
 
 def surface_edit(part):
-    """局部替换涂装不等于重新设计几何或持物动作。"""
+    """识别局部改色或更换纹理的分句。"""
     return ((LOCAL_EDIT.search(part) or re.search(r'替换|重绘|更换|重画', part)) and
             re.search(r'颜色|配色|改色|换色|重着色|贴图|纹理|木纹|recolou?r|textures?', part, re.I))
 
 
 def held_motion_cues(part, previous):
-    """直接命中与关系推断都须是玩家持物，而非静态题材或其他角色。"""
+    """只匹配玩家的持物动作。"""
     if FLAT_ART.search(part) or re.search('静态|雕像', part) or (surface_edit(part) and not re.search('映射|动作轨道', part)):
         return []
     # 省略持物者的动作续句沿用上句主体。被攻击的目标和观察视角都不决定持物者。
@@ -287,8 +287,8 @@ def held_motion_cues(part, previous):
 
 
 def visual_effects(text):
-    """优先找表现机制。题材名本身（护盾物品、黑洞吞噬判定等）不等于特效委托。"""
-    # 装备名里的媒介词不构成独立创作意图，保留同句另述的发射表现。
+    """按可见形态、运动与表现问题匹配特效。"""
+    # 跳过装备名中的「粒子」，保留同句的发射表现。
     text = re.sub(r'粒子(?=炮|枪|剑|刀|弓|弩|发射器|武器)', '', text)
     result = matches(text.casefold(), {d: DOMAINS[d] for d in VFX})
     # 分句筛掉只作图标题材、数值或配方的名词，不给后面的视觉分句虚增命中。
@@ -321,7 +321,7 @@ def visual_effects(text):
         source = re.search(r'(?:环境|周围|地表|地面|四周).{0,8}(?:取能|充能|抽取|吸取|汲取|汇聚)', part)
         if source and (visual or '效果' in part):
             result.setdefault('vfx_light', [source[0]])
-    # 描述可见形态及其变化也算视觉委托；「效果」本身既不代表药水，也不代表特效。
+    # 用同段的形态与变化识别隐含的视觉需求。
     scene = '，'.join(scenes)
     for part in scene.split('。'):
         shape = re.search(r'涟漪|波纹|光纹|光环|光晕|光柱|光带|流光|光斑|火花|冰晶|烟雾|辉光|残影|\b(?:ripples?|glow|aura)\b', part, re.I)
@@ -388,7 +388,7 @@ def asset_briefs(positive):
             continue
         result.update(matches(part, {'corolla': DOMAINS['corolla']}))
     if not (flat or technical or troubleshooting):
-        # 「建模」只说明媒介。接点、受力或形态返工需要另外的结构或问题线索。
+        # 接点、受力和形态返工各自匹配结构或问题线索。
         joint = matches(positive, {'attachment': DOMAINS['attachment']})
         shaping = re.search(r'建模|模型|造型|blockbench|bbmodel|\bmodel(?:s|ing)?\b', positive, re.I)
         if joint.get('attachment') == ['缠绕感'] and not (shaping or re.search('绳|藤|绑带|缆|线圈', positive)):
@@ -461,8 +461,7 @@ def analyze(prompt):
     direct.pop('inventory_ui', None)
     if set(direct.get('gui', ())) - {'进度条'}:
         direct.update(inventory_regions(positive))
-    # 对象与动作可以共同确认短句的上下文，即使它们最终只对应一个需要解决的问题。
-    # 不把这些辅助词加回推荐分；例如库存是菜单的显示内容，不代表需要实现转运。
+    # 对象与动作共同限定短句语境，辅助词不重复计分。
     explicit_game = re.search(r'minecraft|我的世界|(?<![a-z0-9_])mc(?![a-z0-9_])', positive, re.I)
     scoped_brief = explicit_game and len(independent_terms(t for hits in direct.values() for t in hits)) >= 2
     for domain in (*BRIEF_DOMAINS.values(), 'thin_form', 'held_motion'):
@@ -470,7 +469,7 @@ def analyze(prompt):
     briefs = asset_briefs(positive)
     direct.update(briefs)
     intents = list(matches(text, INTENTS))
-    # 玩家骨骼的映射不是版本迁移；保留其他分句或 Yarn 等独立迁移依据。
+    # 排除骨骼和按键映射，保留 Yarn 等独立迁移线索。
     if direct.get('migration') == ['映射'] and all(
             re.search(r'手臂|双臂|预览臂|左右臂|真手|[左右双]手|键位|按键', part) and not re.search(r'版本|旧版|新版|混淆|类名|方法名|\bapi\b', part, re.I)
             for part in re.split(r'[，。；,;\n]', positive) if '映射' in part):
@@ -479,18 +478,18 @@ def analyze(prompt):
     if 'vfx_light' in direct and direct.get('energy') == ['能量'] and not re.search(
             r'容量|消耗|能耗|上限|储能|传输|同步|扣除|配方|接口|逻辑|数值', positive):
         direct.pop('energy')
-    # 单独提到 runClient 也可能只是在排查依赖或编译，不能据此推断要准备游戏。
+    # runClient 与启动或实测需求同时出现时才准备测试端。
     if 'runclient' in direct.get('build', ()) and re.search(r'离屏|隐藏窗口|启动|实测|验收|offscreen', text):
         direct.setdefault('client_setup', ['runclient'])
     if 'client_setup' in direct and 'diagnose' not in intents:
-        # 测试端的名称并不意味着存档回归、逻辑侧隔离或构建故障。
+        # 移除测试端名称附带的泛词。
         for key, incidental in [('test', {'测试', '验收'}), ('side', {'客户端', 'client'}), ('build', {'runclient'})]:
             if key in direct and set(direct[key]) <= incidental:
                 direct.pop(key)
     if direct.keys() & {'shader', 'vfx_review'} and direct.get('clipping') == ['穿帮'] and '模型穿帮' not in positive:
         direct.pop('clipping')
     if FLAT_ART.search(positive) and ('one_sentence_art' in briefs or 'material' in direct):
-        # 图标的题材名不代表还要做物品逻辑或库存。保留其他分句中的独立需求。
+        # 图标题材只在其他分句另有需求时参与玩法匹配。
         other_clauses = ' '.join(s for s in re.split(r'[，。；,;\n]', positive) if not FLAT_ART.search(s))
         for domain, nouns in (('item', {'物品', '道具', 'item'}), ('storage', {'背包', '箱子'})):
             if domain in direct and set(direct[domain]) <= nouns and not any(t in other_clauses for t in direct[domain]):
@@ -531,7 +530,7 @@ def analyze(prompt):
     if direct.get('worldgen') == ['维度'] and not re.search(r'生成|创建|新增|添加|地形', positive):
         direct.pop('worldgen')
     if 'side' in direct and 'diagnose' in intents and re.search(r'classnotfound|noclassdef|类加载', text):
-        # 异常栈里引用了界面类，不表示要求设计界面或处理业务分发。
+        # 界面类的加载错误按逻辑侧问题排查。
         direct.pop('gui', None)
         direct.pop('inventory_ui', None)
         direct.pop('crash', None)
@@ -566,7 +565,7 @@ def analyze(prompt):
     if direct.get('worldgen') == ['结构'] and direct.keys() & MEDIA_DOMAINS:
         direct.pop('worldgen')
     if direct.keys() & MEDIA_DOMAINS and not re.search(r'注册|控制器|存储|配方|逻辑|联机|网络|同步|交互|掉落|代码|接口|报错|加载|属性|倍率|判定|指令', positive):
-        # 对象名不等于要求实现该对象的玩法。仅去掉同一个美术分句里的普通名词。
+        # 排除仅出现在美术分句中的题材名。
         clauses = re.split(r'[，。；,;\n]', positive.casefold())
         for d in ('machine', 'item', 'entity', 'storage', 'block', 'gui'):
             relevant = [p for p in clauses if any(t in p for t in direct.get(d, ()))]
@@ -618,7 +617,7 @@ def sound_cues(text, terms, review):
             action = re.search(r'拟音|混音|音效库|音响设计|(?:音效|声音|音频)(?:设计|创作|制作|合成|分层|素材)|\bfoley\b', part)
             if not action and re.search(r'调整|修改?|优化|缩短|延长|增强|减弱|重做', part):
                 action = re.search(r'起音|尾音|余响|音色|质感|节奏|音高|包络|层次|混响|瞬态|低频|高频|主重音|材质', part)
-        # 注册或播放一个已有事件、改字幕等，不足以证明有声音创作或听评委托。
+        # 排除已有声音事件的注册、播放和字幕维护。
         if not action and not re.search(r'注册|接入|引用|播放|广播|字幕|翻译|路径|接口|调用|代码|事件|触发|\b(?:register|play)\b', part):
             action = re.search(r'验收|审查|审核|审听|测听|\breview\b' if review else
                                r'设计|制作|创作|做(?!验收|审查|审核|听评|检查|测试)|合成|重制|配(?!置|方|色|比|套|表|额)|\b(?:design|create|make)\b', part)

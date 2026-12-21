@@ -2,13 +2,13 @@
 
 ## 功能发现
 
-**路径未漏收，但按类别找、按内容判断会漏。** 在 44 个主项目、63 个独立分片的 269,286 个非目录路径（含源码）上，ZIP 相对路径集合与 SQLite `files.path` 双向差集均为 0。这里只比较清单指定的源码快照和范围，不覆盖未提交或构建时生成的资源，也不证明发行包完整。
+**路径未漏收，但按类别找、按内容判断会漏。** 在 44 个主项目、63 个独立分片的 269,286 个非目录路径（含源码）上，ZIP 相对路径集合与 SQLite `files.path` 双向差集均为 0。本次只比较清单指定的源码快照。未提交资源、构建生成物和发行包完整性须另查。
 
 ### 1. 已入库但分类失真
 
 - 15 个项目的 192 个 `.png.mcmeta` 可解析为对象却没有顶层 `animation`，仍全部归为动画，占 3,146 条动画记录的 6.1%。Create 1.21.1 `src/main/resources/assets/create/textures/misc/package_blur.png.mcmeta:2` 只有纹理设置，第 3 行是 `blur`。`index_mods.py:60` 先按后缀判定，未验内容。
 - AnvilCraft 1.21.1 和 26.4 各有一条 `models` 下的动画被归为模型。1.21.1 `src/main/resources/assets/anvilcraft/models/block/celestial_forging_anvil_ring_big_ani.json:3` 有 `animations`；库里已提取一段时长 4、循环、4 骨的动画，但 `kind=model`。`index_mods.py:62` 与 `mc_community.py:48` 的精确过滤组合使动画查询漏掉它。
-- 未设专类不等于分类错误。按 `assets/<命名空间>/<目录>/` 匹配，归为 `other` 的有 items 1,654 条（7 项目）、particles 444（21）、shaders 276（20）、atlases 45（17）、lang 1,739（41）、sounds 8,969（32）。均是目录内文件数，不是独立效果或事件数。Create `src/main/resources/assets/create/particles/air.json:2` 的纹理列表不能用资源摘要查到。`index_mods.py:78` 兜底，`mc_community.py:46` 仍可按路径找。
+- 没有专类的目录归为 `other`。按 `assets/<命名空间>/<目录>/` 统计文件数： items 1,654 条（7 项目）、particles 444（21）、shaders 276（20）、atlases 45（17）、lang 1,739（41）、sounds 8,969（32）。Create `src/main/resources/assets/create/particles/air.json:2` 的纹理列表不能用资源摘要查到。`index_mods.py:78` 兜底，`mc_community.py:46` 仍可按路径找。
 
 ### 2. 已分类但细节不足
 
@@ -30,14 +30,14 @@
 
 ### 3. 解析异常与发布可见性
 
-非代码异常共 37 条。`index_mods.py:169` 保存异常类型，不保留错误位置；`publish.py:37` 将 `assets` 限定为纹理异常，故只计 31，另 6 条 JSON 错误不在这个计数内。第 64 行覆盖表只列 `parse`（代码）而非资源异常。不得由异常推断游戏必定加载失败。
+非代码异常共 37 条。`index_mods.py:169` 保存异常类型，不保留错误位置；`publish.py:37` 将 `assets` 限定为纹理异常，故只计 31，另 6 条 JSON 错误不在这个计数内。第 64 行覆盖表只列 `parse`（代码）。资源能否加载另查游戏日志。
 
 - PNG：Spectrum 28、Vampirism 2 条 `UnidentifiedImageError`，PneumaticCraft 1 条 `OSError`。其中 29 个无法识别的文件仍有 PNG 签名，Vampirism 另有一个空文件。二进制不虚构行号。例 `src/main/resources/assets/pneumaticcraft/textures/patchouli/electrostatic_compressor.png`。
-- 对 ZIP 字节重新做严格 JSON 解码：Ender IO 1.21.1 `enderio/src/main/resources/assets/enderio/textures/block/smelter_front_active.png.mcmeta:10` 第 8 列数组尾逗号；Integrated Dynamics 非冲突 1.21.1 `src/main/resources/assets/integrateddynamics/blockstates/part_extradimensional_reader.json:10` 第 2 列及同根 `models/item/` 下 `crystalized_chorus_brick_stairs.json`、`crystalized_menril_block_stairs.json`、`crystalized_menril_brick_stairs.json` 均第 4 行第 1 列有额外数据。Spectrum 的 `raw/wip/recipes/fusion_shrine/spectral_shard.json` 为空，解析位置 1:1，是工作稿而非发行资源证据。
+- 对 ZIP 字节重新做严格 JSON 解码：Ender IO 1.21.1 `enderio/src/main/resources/assets/enderio/textures/block/smelter_front_active.png.mcmeta:10` 第 8 列数组尾逗号；Integrated Dynamics 非冲突 1.21.1 `src/main/resources/assets/integrateddynamics/blockstates/part_extradimensional_reader.json:10` 第 2 列及同根 `models/item/` 下 `crystalized_chorus_brick_stairs.json`、`crystalized_menril_block_stairs.json`、`crystalized_menril_brick_stairs.json` 均第 4 行第 1 列有额外数据。Spectrum 的 `raw/wip/recipes/fusion_shrine/spectral_shard.json` 为空，解析位置 1:1，该工作稿是否打包另查。
 
 ### 4. GeckoLib 与相似格式
 
-在 `.java`、`.kt` 逐行去首尾空白，以 `import software.bernie.geckolib` 起始的文件每个只计一次。76 个文件分布于 Occultism 35、Theurgy 38、Epic Fight 3。前两者分别有 21/21、5/2 份几何/动画文件；Epic Fight 有导入不等于其自定义动画是 GeckoLib 格式。此法不检测全限定调用或传递依赖，不推断依赖版本。
+在 `.java`、`.kt` 逐行去首尾空白，以 `import software.bernie.geckolib` 起始的文件每个只计一次。76 个文件分布于 Occultism 35、Theurgy 38、Epic Fight 3。前两者分别有 21/21、5/2 份几何/动画文件；Epic Fight 的自定义动画格式需追查实际加载器。全限定调用、传递依赖和依赖版本另查。
 
 Occultism 1.21.1 `src/main/java/com/klikli_dev/occultism/client/model/entity/AfritWildModel.java:29` 导入 `DefaultedGeoModel`，第 39 行返回 `entity`，第 44 行使用纹理资源。对照 `src/main/resources/assets/occultism/geo/entity/afrit.geo.json`，摘要为 15 骨、18 立方体、64×64 图集但仅 8 个骨名；同资源根 `animations/entity/afrit.animation.json` 有 idle、attack、walk，attack 的 loop 是字符串 `hold_on_last_frame`，不可强转布尔。文件同名只是定位线索，不替代对资源定位器、控制器和贴图实际绑定的验证。
 
@@ -53,4 +53,4 @@ SELECT kind, CASE WHEN issue<>'' THEN issue WHEN detail='' THEN '空串'
        count(*) FROM files WHERE path LIKE ? GROUP BY kind,bucket;
 ```
 
-以上是索引功能和证据边界，不是对主模组或技能的违规判定。仅作静态核查，未运行上游代码、构建或游戏；未修改运行时技能，未触发安装副本同步。清单的版本线索不是兼容性背书，资源可定位也不代表许可复制，例如清单第 23 行单列 Create 资源权利保留。
+本次只静态核查索引，未运行上游代码、构建或游戏，也未修改或同步运行时技能。采用资源前另查目标版本兼容性和复制许可，例如清单第 23 行单列 Create 资源权利保留。

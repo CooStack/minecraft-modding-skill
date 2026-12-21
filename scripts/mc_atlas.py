@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 from zipfile import ZipFile
 import zlib
 
@@ -141,12 +142,12 @@ def build(version, source, out):
     with ZipFile(source) as archive:
         paths = sorted(p for p in archive.namelist() if p.endswith('.java'))
         if not paths:
-            raise ValueError('缺少 Java 源码')
+            raise ValueError(f'{source} 中没有 .java 文件；用 --source 指定原版源码 ZIP')
         for path in paths:
             if path.endswith('net/minecraft/SharedConstants.java'):
                 match = re.search(rb'\bVERSION_STRING\s*=\s*"([^"]+)"', archive.read(path))
                 if match and match[1].decode() != version:
-                    raise ValueError('版本冲突：' + match[1].decode())
+                    raise ValueError(f'--version 为 {version}，{path} 中的 VERSION_STRING 为 {match[1].decode()}')
         for fid, path in enumerate(paths, 1):
             raw = archive.read(path)
             text = raw.decode('utf-8-sig')
@@ -187,7 +188,7 @@ def docs(db, out, version, digest, packages, edges):
     cmd = f'python -X utf8 scripts/mc_atlas.py query --version {version}'
     index = [f'# Minecraft {version} 源码地图', summary, f'SHA-256：`{digest}`',
              '构建依赖 tree-sitter-language-pack==0.13.0。查询仅需标准库。版本由调用者按发行来源核实；存在 VERSION_STRING 时额外检查。',
-             '引用按 Java 标识符精确匹配，含声明、同名局部变量和导入，不含注释和字符串，不代表已解析调用。匿名类成员归入最近命名类型。语法恢复文件可能漏报。侧别按包路径推测。',
+             'ref 精确匹配 Java 标识符，含声明、同名局部变量和导入，跳过注释和字符串。调用目标需另查接收者类型和重载。匿名类成员归入最近的命名类型。语法恢复文件可能漏报。侧别按包路径推测。',
              '源码不入库；原文按文件和行号从同摘要 ZIP 获取，迁移后用 --source 指定。支持 --kind class/method/field/ref/line、--topic、--owner（包内类型名）、--limit。',
              '## 板块']
     for key, (title, anchor, flow, trouble) in topics.items():
@@ -238,19 +239,19 @@ def query(args, out):
 def query_rows(args, db):
     version, source, digest = db.execute('SELECT * FROM meta').fetchone()
     if version != args.version:
-        raise ValueError('数据库版本冲突')
+        raise ValueError(f'--version 为 {args.version}，atlas.sqlite 的 meta.version 为 {version}')
     if args.kind == 'line':
         path, _, number = args.term.rpartition(':')
         source = source_path(version, source, args.source)
         if not source.is_file():
-            raise ValueError('缺少原版源码，请用 --source 指定与索引摘要一致的 ZIP')
+            raise ValueError(f'找不到 {source}；用 --source 指定与索引 SHA-256 一致的源码 ZIP')
         if digest != sha256(source):
-            raise ValueError('源码摘要不匹配')
+            raise ValueError(f'{source} 与索引不匹配；--source 需要 SHA-256 为 {digest} 的源码 ZIP')
         with ZipFile(source) as archive:
             lines = archive.read(path).decode('utf-8-sig').splitlines()
             start = int(number)-1
             if not 0 <= start < len(lines):
-                raise ValueError('行号越界')
+                raise ValueError(f'{path} 共 {len(lines)} 行，指定的起始行 {number} 越界；行号从 1 开始')
             for i in range(start, min(len(lines),start+args.limit)):
                 yield dict(path=path,line=i+1,text=lines[i])
     elif args.kind == 'ref':
@@ -279,26 +280,28 @@ def main():
     else:
         import mc_output
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--json', action='store_true', help='原始 JSON Lines')
-    p.add_argument('action',choices=['build','query'])
-    p.add_argument('--version',required=True,choices=['1.21.1','26.4'])
-    p.add_argument('--source',type=Path)
-    p.add_argument('--kind',choices=['class','method','field','ref','line'],default='class')
-    p.add_argument('--topic')
-    p.add_argument('--owner')
-    p.add_argument('--limit',type=int,default=10)
-    p.add_argument('term',nargs='?')
+    p.add_argument('--json', action='store_true', help='每行一个 JSON 对象，结果截断提示写入标准错误')
+    p.add_argument('action',choices=['build','query'],help='build 重建索引与文档，query 查询现有索引')
+    p.add_argument('--version',required=True,choices=['1.21.1','26.4'],help='目标游戏版本')
+    p.add_argument('--source',type=Path,help='原版源码 ZIP；build 必填，line 可用它指定移位后的同一归档')
+    p.add_argument('--kind',choices=['class','method','field','ref','line'],default='class',
+                   help='查声明（默认 class）、标识符出现位置（ref）或源码原文（line）')
+    p.add_argument('--topic',help='按板块 ID 筛选声明或引用，如 world-item')
+    p.add_argument('--owner',help='按包内类型名筛选声明，嵌套类型用点分隔')
+    p.add_argument('--limit',type=int,default=10,help='最多返回的记录数或源码行数，至少 1，默认 10')
+    p.add_argument('term',nargs='?',help='query 的精确标识符；line 用 ZIP 内路径:起始行号（从 1 开始）')
     a = p.parse_intermixed_args()
     out = SKILL_DIR / 'references' / ('minecraft-'+a.version) / 'atlas'
     if a.action == 'build':
         if not a.source:
-            p.error('构建需要 --source')
+            p.error('build 需要 --source 指定原版源码 ZIP')
         build(a.version,a.source,out)
     else:
         if not a.term or a.limit <= 0:
-            p.error('需要检索词和正数上限')
+            p.error('query 需要检索词 term；查原文时填 ZIP 内路径:起始行号' if not a.term else
+                    f'--limit 至少为 1，当前为 {a.limit}')
         if a.owner and a.kind in ('ref','line'):
-            p.error('--owner 仅适用于声明')
+            p.error('--owner 仅适用于 --kind class、method 或 field')
         limit = a.limit
         if a.kind != 'line':
             a.limit += 1
@@ -308,10 +311,10 @@ def main():
                 print(json.dumps(row,ensure_ascii=False,separators=(',', ':')))
         elif rows:
             mc_output.atlas(rows[:limit])
-            if len(rows) > limit:
-                print('… --limit 或缩小范围')
         else:
-            print('未命中')
+            print('索引未命中；核对标识符大小写、--kind 和筛选条件')
+        if len(rows) > limit:
+            print('还有结果：增大 --limit 或用 --topic 缩小范围', file=sys.stderr if a.json else sys.stdout)
 
 
 if __name__ == '__main__':

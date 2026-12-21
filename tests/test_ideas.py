@@ -12,6 +12,23 @@ def read_cases(*args):
     return [json.loads(s) for s in result.splitlines()]
 
 
+def test_query_errors_point_to_the_option_to_fix():
+    for args, expected in [
+        (['-v','guide','库存','--limit','0'], ('--limit','1–44','收到 0')),
+        (['-v','guide','-m','create'], ('guide','需要检索词')),
+        (['-v','topics','-m','create'], ('topics','去掉 -m')),
+        (['-v','experience','库存','--focus','texture'], ('experience','去掉 --focus')),
+        (['-v','coverage','库存'], ('coverage','去掉检索词')),
+        (['-v','26.4','库存','--focus','texture'], ('--focus texture','--focus all')),
+    ]:
+        result = subprocess.run([sys.executable,'-B','-X','utf8',str(root/'scripts/mc_ideas.py'),*args],
+                                capture_output=True, encoding='utf8')
+        assert result.returncode == 2 and not result.stdout
+        error = result.stderr.splitlines()[-1]
+        assert all(part in error for part in expected), error
+    assert read_cases('-v','guide','no_match_3adc72bf','--limit','1') == [{'hits':0}]
+
+
 def test_studies():
     cards=json.loads((root/'references/community/studies.json').read_text(encoding='utf8'))
     assert len(cards)==len({c['id'] for c in cards})==44
@@ -267,7 +284,7 @@ def test_visual_guide_ranks_the_requested_decision_and_keeps_mixed_scopes():
         hits = read_cases(prompt, '-v', 'guide', '--limit', '4')
         assert expected <= {h.get('section') for h in hits[:3]}, (prompt,hits)
         assert all(h['doc'] == 'experience/media.md' and h['section'] not in (
-            '声音要分清尝试与成功', '零重面不等于没有可见穿模') for h in hits), (prompt,hits)
+            '声音要分清尝试与成功', '重面与可见穿模分开检查') for h in hits), (prompt,hits)
         assert all(term in prompt for h in hits for term in h['matched']), (prompt,hits)
     hits = read_cases('着色器关闭后，传送门特效怎样降级', '-v', 'guide')
     assert any(h.get('section') == '门、天空、粒子与后处理如何降级？' for h in hits)
@@ -398,6 +415,10 @@ def test_guide_combines_partial_terms_with_section_context():
     hits=read_cases('让两个人一起救倒地的队友，一个中途离开，另一个继续救','-v','guide','--limit','3')
     assert any(hit['doc'].endswith('/playerrevive.md') and '施救名单' in hit['decision'] for hit in hits)
     assert read_cases('一个可以一起继续的那个','-v','guide','-m','playerrevive')==[{'hits':0}]
+    for term in ('腐朽', '墓穴 装饰腐朽'):
+        hit, = read_cases(term,'-v','guide','-m','yungs-better-dungeons','--limit','1')
+        assert hit['line']==33 and '放置时' in hit['boundary']
+    assert not any(h.get('doc','').endswith('yungs-better-dungeons.md') for h in read_cases('腐朽','-v','guide'))
 
 
 def test_guide_reports_only_returned_clause_matches():

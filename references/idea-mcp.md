@@ -5,7 +5,7 @@ Use this reference when a Java/Gradle Minecraft Mod task can benefit from operat
 ## Discover Existing Capabilities
 
 - Treat IDEA MCP as an already implemented external IDE bridge. Do not create or modify an MCP server, connector, plugin, adapter, or replacement to provide IDEA access.
-- Inspect the currently callable tools and read their descriptions and schemas before invoking them. Confirm which project and IDE instance they target. Use project configuration or documentation only to identify an existing connection; configuration by itself does not prove that an MCP tool is available in this session.
+- Locate the connection in project settings or documentation. Before invoking a tool, check its live schema, target project and IDE instance.
 - Invoke an operation only when the exposed tool documentation describes that operation and its required inputs. Do not infer a tool name, argument shape, or support for IDE, build, log, run, or debugger operations.
 - If no IDEA MCP operation is exposed, state that IDE control is unavailable in this session. Continue with permitted local Gradle and static checks when they satisfy the task. Do not implement a bridge, invent a connection, or ask the user to configure a nonexistent tool.
 
@@ -18,7 +18,7 @@ Use debugger capabilities only when the current tool documentation confirms them
 ## Verify IDE Actions With IDE Evidence
 
 1. Before an IDE or debugger operation, confirm the target project, run/debug configuration, and documented operation. Check that the action is within the user's requested scope.
-2. After a build, read the resulting build status and relevant output or logs. A successful tool response alone is not proof that compilation or the requested build completed.
+2. Confirm the requested build task and its final status in the IDE output or build logs.
 3. After changing a breakpoint, read back the IDE state when supported and confirm the requested breakpoint location and enabled state. After starting, resuming, or stepping a debug session, inspect the resulting execution state. For a breakpoint task, verify the paused location and selected thread/frame before relying on the stack or locals; identify the frame and scope for reported values.
 4. Base conclusions on the observed IDE/build/debug output. Distinguish missing, stale, or inaccessible evidence from a verified success. Do not claim that a build, breakpoint, or game behavior was verified when the corresponding evidence was not returned.
 

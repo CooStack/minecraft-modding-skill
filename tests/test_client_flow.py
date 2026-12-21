@@ -26,7 +26,8 @@ def branch(section, condition):
 
 def test_consultation_does_not_grant_game_access():
     check(client.strip().split('\n\n')[0], '仅咨询', '不安装、不启动、不配对、不操作游戏', '已有授权', '不等用户重复要求')
-    check(client, 'minecraft-mcp-recovery.md#启动客户端', '不得切换到无 MCP 分支')
+    check(client, '`offline` 表示服务已响应、游戏实例未连接，走有 MCP 分支',
+          'minecraft-mcp-recovery.md#启动客户端', '不得切换到无 MCP 分支')
 
 
 def test_offscreen_client_and_shader_are_independent_routes(monkeypatch, tmp_path):
@@ -63,7 +64,7 @@ def test_module_and_dynamic_directory(loader, metadata):
 @pytest.mark.parametrize('condition,required', [
     ('已加载本次改动', ('复用', '#上线核验', '不另装、不另启')),
     ('指定实例离线', ('保持原目标', '不另起或回退')),
-    ('在线却缺', ('零匹配不等于离线', '不另起')),
+    ('在线却缺', ('零匹配时仍须核实原端连接状态', 'MCP 模组版本', '构建日志', '不另起')),
     ('已在启动', ('超时', '日志', '不重复启动')),
     ('已确认离线、未在启动且未指定实例', ('启动任务', '只读预览')),
 ])

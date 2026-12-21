@@ -2,17 +2,17 @@
 
 ## 前提与证据
 
-Before answering a question, proposing a design, or selecting numbers, people, or conclusions, independently inspect the request for false premises, logical jumps, and missing information that could materially change the result. Do not silently accept an unsupported premise or produce a confident answer merely because it is what the user appears to expect.
+Before answering, designing, or choosing values, check premises, reasoning and missing facts that could change the result. Correct unsupported assumptions explicitly.
 
 - Separate observed facts, sourced claims, inferences, assumptions, and subjective preferences. Label uncertainty instead of presenting inference as fact.
 - Verify names, numbers, dates, compatibility claims, and conclusions against the strongest available sources, prioritizing the current project, exact dependency or API versions, official documentation, tests, and reproducible runtime evidence. If verification is unavailable, say so and avoid invented precision or provenance.
-- When disagreeing, state the concrete basis, the affected risk, and at least one plausible alternative explanation or approach. Do not use agreement as a substitute for analysis.
+- When disagreeing, state the evidence, risk and at least one plausible alternative explanation or approach.
 - Surface variables, costs, constraints, trade-offs, and likely sources of bias that the request leaves implicit. Distinguish measured cost from an estimate and record the assumptions behind estimates.
 - Resolve material uncertainty under section 11 before committing to the affected decision.
 
 ## 11. Clarify decisions that change the outcome
 
-Check the conversation, project evidence and applicable defaults first. Identify what would actually change between plausible answers. A missing implementation detail discoverable in source calls for research, not a user decision. Creative latitude is not uncertainty about the goal.
+Check the conversation, project and applicable defaults first. Look up implementation details in source and use delegated creative freedom. Ask about choices that still change the outcome.
 
 - If an unresolved choice materially changes the result, compatibility, scope or permission, pause that decision and ask one specific question explaining the difference. Wait for the answer, then reassess. Continue independent work; never bundle a questionnaire. Explicit approval gates still apply.
 - Prefer the available `AskUserQuestion`, `request_user_input`, or equivalent ask tool; otherwise ask in plain text.
@@ -22,19 +22,19 @@ Check the conversation, project evidence and applicable defaults first. Identify
 
 ## 迁移与反例
 
-Before choosing a solution, state the rule without the example's proper names: what changes, what must remain true, where it stops. For category-level behavior or guidance, choose an independently derived in-scope case that breaks the sample's incidental assumptions and a close non-member that must not trigger it. Predict both results before implementation. Verify the example, the transfer case and the boundary through the actual entry point under Verification Scope. A renamed fixture or a second hard-coded branch is not transfer. For a deliberately unique asset or narrow fix, vary a real operating condition and preserve the requested identity and unrelated behavior instead of inventing a family.
+选方案前去掉示例专名，说明变化、不变量和适用边界。处理一类问题时，另选一个改变了非必要条件的合法案例和一个相近反例。先预测结果，再按 Verification Scope 从实际入口验证原例、变体和反例。变体须走共同逻辑。单件创作或窄修复只改变真实使用条件，保留对象特征和无关行为。
 
-When updating this Skill, fix the shared decision rule and its consumers first. Verify that removing example names still leaves a selection criterion, failure signal and corrective action. Evaluate against the [unassisted baseline](mod-cost.md#transfer-evaluation) on independent tasks; prompt edits and replays of tuning cases do not prove improvement.
+维护本技能时，先改共用判断和调用方。去掉案例名称后，仍应能说明选择条件、失败信号和修正办法。用独立任务对照[无技能基线](mod-cost.md#transfer-evaluation)，调优样本留作回归。
 
-技能的目标是让每个适用领域的实际成果都优于不用技能的同题结果。开工先找出普通可用方案最容易损失的用户价值，选择能改变结果的做法和能揭示差距的检查。交付前按领域核对实际收益与退步；若已有基线，逐项对照，退步先修，持平继续找有依据的改进。无可比证据时只报告已验证的质量和缺口，不虚构对照、不为凑差异扩大范围。不得用流程、篇幅、检索次数或审计通过代替收益。
+按领域确定最影响成品质量的问题、改进办法和对照检查。目标是优于未使用技能的同题结果。交付前逐项比较：先修退步，持平时在需求范围内继续寻找有依据的改进。缺可比基线时只报告已验证的质量和缺口。
 
-Start from the requested observable result, not a fixed implementation or a previous model's tool limits. Separate binding constraints, verified target capabilities, creative choices and missing evidence. Use only applicable routes in [the entry](../SKILL.md). For mixed projects, prove one representative interaction across gameplay, art, motion and export before repeating it. Automate measurements and reversible checks; use judgment for design alternatives and unresolved discrepancies. On failure revisit the responsible layer, recheck affected consumers and preserve working decisions. Never lower a requirement to satisfy a checker.
+按目标选择[入口](../SKILL.md)，区分硬约束、已核实的工具能力、创作选择和缺失证据。混合项目先用一次代表性交互跑通玩法、美术、动作和导出，再完成全部范围。测量和可逆检查可自动化；方案取舍和未决差异须逐项判断。失败时在问题所在层修正，复查相关调用方，保留有效设计。禁止为通过检查降低要求。
 
-For changed category behavior, report the changed assumption, expected versus observed result in the transfer case, and the boundary that remained unaffected. Identify untested conditions. When execution is not permitted or possible, give a falsifiable prediction and mark it unverified. A representative first slice is not completion. Existing verification [restrictions](../SKILL.md#verification-scope) still apply.
+类别行为变化时，说明改了哪条假设、变体的预期与实测、保持不变的边界和未测条件。受[验证范围](../SKILL.md#verification-scope)或环境限制时，列出能推翻预测的观察结果并标明未验证。
 
 ## 12. Sub-agent reviews must cover behavior and Skill compliance
 
-When a sub-agent performs a post-change review, including regression, impact, or dependency inspection, its review must include both of the following; completing only one is insufficient:
+Post-change reviews, including regression, impact and dependency checks, require two parts:
 
 1. Review the complete code change and affected call paths for functional correctness, regressions, exception handling, concurrency, lifecycle, performance, security, compatibility, and missing tests.
 2. Independently audit every changed file against all applicable constraints in this Skill. At minimum, check the highest-priority hard constraints, static value constant admission, numeric literal spelling, declaration imports and package-qualified references, interface method naming, Kotlin-native APIs and extension/property/direct-lambda rules, Simplified-Chinese comments and Javadoc/KDoc, loader/mappings/version/side/thread/lifecycle constraints, caller-impact tracing, verification scope, and the client-testing boundary.

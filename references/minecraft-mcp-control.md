@@ -4,7 +4,7 @@
 
 先写明用户要求的执行者、允许改变的对象和可观察终态。仅查询已有经验可直接跳到 [GUI 技能表](#gui-技能表)。实操按下面三步准备，按需读取表中相应章节。
 
-1. 先用 `session_prepare`。模组实测传 `purpose="mod_test"` 和 `requiredMods`，按当前工程模组 ID 和精确版本匹配 `loadedMods`，指定目标时附加限制而不省略工程核验。建造传 `build`，可跨工作区。非模组实测指定窗口传 `target` 和完整 `windowTitle`。用 `list_instances` 核对候选，唯一匹配且已授权才可直接用，多目标按用户指定 `instanceId`。筛选无结果不证明离线。模组开发需客户端验收时按[启动客户端](minecraft-mcp-recovery.md#启动客户端)主动复用或在授权内准备新端，不对指定目标另起实例。
+1. 先用 `session_prepare`。模组实测传 `purpose="mod_test"` 和 `requiredMods`，按当前工程模组 ID 和精确版本匹配 `loadedMods`，指定目标时附加限制而不省略工程核验。建造传 `build`，可跨工作区。非模组实测指定窗口传 `target` 和完整 `windowTitle`。用 `list_instances` 核对候选，唯一匹配且已授权才可直接用，多目标按用户指定 `instanceId`。筛选无结果时复核筛选条件和原目标连接状态。模组开发需客户端验收时按[启动客户端](minecraft-mcp-recovery.md#启动客户端)主动复用或在授权内准备新端，不对指定目标另起实例。
 
    同次 `session_prepare` 用 `requirements` 列必需能力，`describe` 同查最多 12 个方法，读 `methods` 的必填项、参数、示例和结果字段。地形编辑查 `["world.survey","world.draw"]`，同时描述 `["edit_query","edit_preview","edit_run"]`。按需追加供给、取证和清理。旧服务用 `list_instances`、`get_permission_status` 和实际目录。
 2. 查看 `status`、`nextAction`、`checks` 和 `targetRevision`。即使 `allAvailable=true`，`resourceReady=null` 仍要查物品、目标实体、可达性与区块。写入前标出受阻阶段，先验证替代路径也可用。只继续已授权且可独立验收的阶段。遇到陌生能力用 `capability_search(query=…)` 筛选，再用 `method` 查看当前 Schema 和可用示例。
@@ -50,7 +50,7 @@
 | 单步或连续菜单 | `screen_click` 或 `screen_batch` | 单步提供 `translationKey` 或 `label`，可附 `screen`。连续步骤一次提交，每步核对 `screen`，用 `expectScreen` 断言结果页。按暴露的字段类型填写。只有原子控件接口时才用 `screen_component_action`，切页重读 `screenId`、`widgetId`。 |
 | 工作台、机器或容器 | `actor_menu_state` → `actor_menu_click` → `actor_menu_state` | 假玩家已打开独立菜单时，核对容器、状态版本、槽位与物品变化。菜单跳转经验只能覆盖实际可见、可操作的控件。 |
 
-例如「打开某模组的按键配置」先按“按键配置”查大纲，加当前模组 ID，再看章节是否从当前页进入。语言改变时复核翻译键。若用户只要求查看设置，抵达目标页即停，不修改键位。若目标是确认机器产物，则按独立菜单的输出槽回读验证。不要用到达界面来证明产物已生成。
+例如「打开某模组的按键配置」先按“按键配置”查大纲，加当前模组 ID，再看章节是否从当前页进入。语言改变时复核翻译键。若用户只要求查看设置，抵达目标页即停，不修改键位。若目标是确认机器产物，打开独立菜单后还须回读输出槽，核对物品和数量。
 
 ### 自动学习与复用
 

@@ -2,7 +2,7 @@
 
 Generated: `2026-05-10T09:09:25.154179+00:00`
 
-This module indexes the full local Minecraft 1.21.1 Java source archive resolved by the target workspace. The primary namespace is Mojang/named. Yarn names are not the source of truth for this KB; the Loom `intermediary` namespace is available through the local `mappings.tiny` path when a bridge is needed.
+This index covers the project's complete Minecraft 1.21.1 Java source archive. Look up symbols in Mojang/named. For Yarn projects, match owners, members and descriptors through Loom's `intermediary` namespace using the local `mappings.tiny`.
 
 ## Coverage
 
@@ -26,12 +26,7 @@ This module indexes the full local Minecraft 1.21.1 Java source archive resolved
 
 ## Query Chain
 
-Default reading order for AI work:
-
-1. Read `project-structure.md` for the static Minecraft package/system map and common vanilla design patterns.
-2. Read `mod-development-flow.md` for the Mojmap mod development workflow derived from vanilla structure.
-3. Use `systems.md` for package volume and system counts when choosing an impact area.
-4. Use `scripts/mc1211_query.py` only when exact vanilla symbols, source excerpts, or mapping bridges are needed.
+Read `project-structure.md` for packages, systems and vanilla patterns, then `mod-development-flow.md` for the Mojmap workflow. Use `systems.md` for package sizes and system counts. Once the subsystem and side are clear, use `scripts/mc1211_query.py` for exact symbols, excerpts or mapping bridges.
 
 Run from the skill directory. Replace `<project-root>` with the project directory containing the matching cache. Manifest paths are relative to that directory.
 
@@ -47,13 +42,12 @@ python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" map net.m
 
 ## Use Rules For Agents
 
-1. Confirm the target project uses Minecraft `1.21.1` and Mojang/named mappings before trusting this KB.
-2. Start with the static docs (`project-structure.md`, then `mod-development-flow.md`) instead of immediately running scripts.
-3. Use `stats`, `route`, `search`, `package`, `class`, or `source` only after the subsystem and side boundary are understood.
-4. Use `source --grep` or `text` before changing behavior that depends on exact vanilla internals; do not guess vanilla signatures from memory.
-5. Treat client packages (`net.minecraft.client`, `com.mojang.blaze3d`) as client-only unless the local project already isolates them behind a client source set or loader hook.
-6. For Fabric/NeoForge mixed projects, prefer Mojang names from this KB and then verify loader-specific hooks in the target workspace.
-7. Do not copy large chunks of Minecraft source into answers or project docs; use the local query chain to inspect it.
+1. Confirm the target project uses Minecraft `1.21.1` and Mojang/named mappings before applying these names.
+2. Locate the target with `stats`, `route`, `search`, or `package`; inspect it with `class` or `source`.
+3. Before changing behavior that depends on vanilla internals, verify signatures and implementation with `source --grep` or `text`.
+4. Treat client packages (`net.minecraft.client`, `com.mojang.blaze3d`) as client-only unless the local project already isolates them behind a client source set or loader hook.
+5. For Fabric/NeoForge mixed projects, prefer Mojang names from this KB and then verify loader-specific hooks in the target workspace.
+6. Do not copy large chunks of Minecraft source into answers or project docs; use the local query chain to inspect it.
 
 ## Topic Routes
 

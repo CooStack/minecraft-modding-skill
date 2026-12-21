@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""Build a local Minecraft 1.21.1 Mojang-mapped knowledge base.
+"""从本地 NeoForm 源码 ZIP 构建 Minecraft 1.21.1 Mojang 映射知识库。
 
-This script indexes the full NeoForm/Mojang-named Minecraft source archive that is
-resolved by a local mod workspace. It stores symbol metadata and routing docs, but
-it does not copy the full Minecraft source or official mapping files into the KB.
-The query script reads the local source zip and mapping files on demand.
+知识库存储符号元数据和导航文档。查询脚本按需从本地读取源码和官方映射文件。
 """
 
 from __future__ import annotations
@@ -152,7 +149,7 @@ def pick_source_zip(project_root: Path, explicit: str | None) -> Path:
     if explicit:
         path = (project_root / Path(explicit).expanduser()).resolve()
         if not path.exists():
-            raise FileNotFoundError(path)
+            raise FileNotFoundError(f"找不到 --source-zip 指定的源码 ZIP：{path}")
         return path
 
     candidates: list[Path] = []
@@ -161,7 +158,7 @@ def pick_source_zip(project_root: Path, explicit: str | None) -> Path:
     candidates = [p for p in candidates if p.exists() and p.stat().st_size > 1_000_000]
     if not candidates:
         raise FileNotFoundError(
-            "Could not find NeoForm Minecraft source zip. Pass --source-zip or run a Gradle task that resolves NeoForm sources."
+            "项目缓存中未找到 NeoForm 源码 ZIP；用 --source-zip 指定路径，或先运行解析 NeoForm 源码的 Gradle 任务"
         )
 
     def rank(path: Path) -> tuple[int, float]:
@@ -640,7 +637,7 @@ def write_docs(out_dir: Path, manifest: dict, package_index: list[dict]) -> None
 
 Generated: `{manifest['generated_at']}`
 
-This module indexes the full local Minecraft {MC_VERSION} Java source archive resolved by the target workspace. The primary namespace is Mojang/named. Yarn names are not the source of truth for this KB; the Loom `intermediary` namespace is available through the local `mappings.tiny` path when a bridge is needed.
+This index covers the project's complete Minecraft {MC_VERSION} Java source archive. Look up symbols in Mojang/named. For Yarn projects, match owners, members and descriptors through Loom's `intermediary` namespace using the local `mappings.tiny`.
 
 ## Coverage
 
@@ -662,6 +659,8 @@ This module indexes the full local Minecraft {MC_VERSION} Java source archive re
     index += f"""
 ## Query Chain
 
+Read `project-structure.md` for packages, systems and vanilla patterns, then `mod-development-flow.md` for the Mojmap workflow. Use `systems.md` for package sizes and system counts. Once the subsystem and side are clear, use `scripts/mc1211_query.py` for exact symbols, excerpts or mapping bridges.
+
 Run from the skill directory. Replace `<project-root>` with the project directory containing the matching cache. Manifest paths are relative to that directory.
 
 ```powershell
@@ -676,9 +675,9 @@ python -X utf8 scripts/mc1211_query.py --project-root "<project-root>" map net.m
 
 ## Use Rules For Agents
 
-1. Confirm the target project uses Minecraft `1.21.1` and Mojang/named mappings before trusting this KB.
-2. Start with `stats`, `route`, `search`, or `package`; then inspect the exact class with `class` or `source`.
-3. Use `source --grep` or `text` before changing behavior; do not guess vanilla signatures from memory.
+1. Confirm the target project uses Minecraft `1.21.1` and Mojang/named mappings before applying these names.
+2. Locate the target with `stats`, `route`, `search`, or `package`; inspect it with `class` or `source`.
+3. Before changing behavior that depends on vanilla internals, verify signatures and implementation with `source --grep` or `text`.
 4. Treat client packages (`net.minecraft.client`, `com.mojang.blaze3d`) as client-only unless the local project already isolates them behind a client source set or loader hook.
 5. For Fabric/NeoForge mixed projects, prefer Mojang names from this KB and then verify loader-specific hooks in the target workspace.
 6. Do not copy large chunks of Minecraft source into answers or project docs; use the local query chain to inspect it.
@@ -714,9 +713,9 @@ def validate_source_zip(source_zip: Path) -> list[str]:
     }
     missing = sorted(required - set(java_names))
     if missing:
-        raise RuntimeError(f"Source zip is not a complete Minecraft 1.21.1 source archive; missing: {missing}")
+        raise RuntimeError(f"{source_zip} 缺少 Minecraft {MC_VERSION} 必需的源码文件：{missing}")
     if len(java_names) < 5000:
-        raise RuntimeError(f"Expected full Minecraft source, got only {len(java_names)} Java files")
+        raise RuntimeError(f"{source_zip} 只有 {len(java_names)} 个 .java 文件；请提供完整的 {MC_VERSION} 源码 ZIP（至少 5000 个 .java 文件）")
     return sorted(java_names)
 
 
@@ -745,7 +744,7 @@ def build(args: argparse.Namespace) -> dict:
                 source = raw.decode("utf-8", errors="replace")
             classes.append(parse_class(name, source))
             if args.verbose and index % 500 == 0:
-                print(f"indexed {index}/{len(java_names)} java files", file=sys.stderr)
+                print(f"已索引 {index}/{len(java_names)} 个 Java 文件", file=sys.stderr)
 
     package_index = build_package_index(classes)
     class_rows = []
@@ -798,8 +797,8 @@ def build(args: argparse.Namespace) -> dict:
         "counts": counts,
         "notes": [
             "The KB indexes every Java source entry in the local NeoForm patched source zip.",
-            "The full source text is not copied into the skill data; query scripts read the local source zip on demand.",
-            "Mojang/named mappings are the primary namespace. Yarn names are not used as authoritative names for this project.",
+            "The KB stores symbol metadata. Queries read source text from the local ZIP on demand.",
+            "Use Mojang/named for lookups. Resolve Yarn names through the project's mappings.",
         ],
     }
 
@@ -816,10 +815,10 @@ def build(args: argparse.Namespace) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project-root", default=".", help="Workspace that resolved Minecraft 1.21.1 dependencies")
-    parser.add_argument("--source-zip", help="NeoForm patched source zip, relative to --project-root or absolute. For external archives pass --source-zip again when querying.")
-    parser.add_argument("--out", help="Output KB directory; defaults to references/minecraft-1.21.1")
-    parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--project-root", default=".", help="已解析 Minecraft 1.21.1 依赖的项目根目录，默认当前目录")
+    parser.add_argument("--source-zip", help="NeoForm 补丁源码 ZIP，使用绝对路径或相对 --project-root 的路径；项目外的 ZIP 在查询时也需指定")
+    parser.add_argument("--out", help="知识库输出目录，默认 references/minecraft-1.21.1")
+    parser.add_argument("--verbose", action="store_true", help="每处理 500 个 Java 文件向标准错误输出进度")
     args = parser.parse_args(argv)
     manifest = build(args)
     print(json.dumps({"ok": True, "counts": manifest["counts"], "source_zip": manifest["source"]["zip_path"]}, ensure_ascii=False, indent=2))

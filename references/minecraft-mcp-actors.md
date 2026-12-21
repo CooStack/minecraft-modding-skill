@@ -36,7 +36,7 @@
 
 ## 骑乘与飞行
 
-**适用与能力**　需分别检查 `fake_player.mount`、`fake_player.ride_input`、观测和下乘。飞行还需目标模组的操控、离地、降落和状态反馈。当前没有通用适配器实测能证明所有载具可控。
+**适用与能力**　对目标载具分别检查 `fake_player.mount`、`fake_player.ride_input`、观测和下乘。飞行还需目标模组的操控、离地、降落和状态反馈。通用适配器对未测载具的控制能力标为未知。
 
 **最短路径与判据**　先查归属、装备、空手要求、距离及降落区域。用目标实体交互并按 Schema 传 `mount=true`。检查 `mounted`、`reachedTarget`，再核对 `isPassenger`、`vehicleUUID`、`vehicleConfirmed` 和 `controllingVehicle`。获得控制并确认输入适配后，在安全范围短时执行，回读坐骑自身位置、高度和飞行状态，按时间对照多帧及降落结果。
 

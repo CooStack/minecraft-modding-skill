@@ -58,7 +58,7 @@ if __name__=='__main__':
     validate(cards,rows)
     if args.inputs:
         (out/'studies.json').write_text(json.dumps(cards,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-        lines = ['# 社区模组设计案例 · 1.21.1','', '每项选取一个机制。原作实现为静态研究，原创变体与验收场景均为建议，不代表已实现或运行通过。资源分析不授予复用许可。','']
+        lines = ['# 社区模组设计案例 · 1.21.1','', '每个模组选取一个机制，按所列提交分析源码和资源。“原创变体”是设计提案，“待验场景”列出测试条件与预期结果。复用资源前须另核许可。','']
         for c in cards:
             row = next(r for r in rows if r['id']==c['id'] and r['sha']==c['sha'])
             base = row['repo']+('/-/blob/' if 'gitlab.com' in row['repo'] else '/blob/')+row['sha']+'/'

@@ -7,18 +7,18 @@ import re
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mod_id')
-    parser.add_argument('--name', required=True)
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('mod_id', help='命名空间，匹配 [a-z][a-z0-9_]{1,63}，如 rain_bell')
+    parser.add_argument('--name', required=True, help='模组展示名，如“听雨风铃”；使用单行可打印文字，排除 $')
+    parser.add_argument('--out', type=Path, required=True, help='工程根目录，指定新路径或已有空目录')
     args = parser.parse_args()
     key = args.mod_id
     if not re.fullmatch('[a-z][a-z0-9_]{1,63}', key):
-        parser.error('模组 ID 需要 2 到 64 个小写字母、数字或下划线，以字母开头')
+        parser.error('mod_id 长度为 2–64，以 a–z 开头，其余字符限 a–z、0–9 和下划线')
     if not args.name.strip() or not args.name.isprintable() or '$' in args.name:
-        parser.error('请使用非空、无模板变量的单行展示名')
+        parser.error('--name 需要非空的单行展示名，去掉 $、换行和其他不可打印字符')
     dest = args.out
     if dest.is_symlink() or dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
-        parser.error('目标目录已有内容或为链接，请保留原工程并使用新目录')
+        parser.error(f'--out 需要新路径或非符号链接的空目录：{dest}')
     template = Path(__file__).resolve().parents[1] / 'assets/templates/neoforge-1.21.1'
     files = {}
     for filename in ('settings.gradle', 'build.gradle', 'gradle.properties',
@@ -31,7 +31,7 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('x', encoding='utf8', newline='\n') as output:
             output.write(code)
-    print(f'{key} · 已生成构建配置和入口类。继续实现玩法、注册和资源，完成后用系统 gradle build 打包。')
+    print(f'{key} · 已在 {dest} 生成构建配置和入口类。打包命令：gradle build')
 
 
 if __name__ == '__main__':

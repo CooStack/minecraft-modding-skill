@@ -2,7 +2,7 @@
 
 93 个分片，351688 条记录，1932180 条引用，245172 条有候选，24448 条异常或未支持。
 
-按项目和提交定位；同提交同范围只计一次。HEAD 是默认分支快照，不保证对应目标版本。测试、生成目录和工作稿均保留，不能据此推断发行包或使用许可。
+按项目和提交定位；同提交同范围只计一次。HEAD 指采集时的默认分支快照，目标版本按发布记录定位提交。索引保留测试、生成目录和工作稿；确认资源是否随包发布时查发行包，使用前另核文件许可。
 
 从研究仓库根目录运行（运行时技能副本不含归档与附加索引）：
 
@@ -15,9 +15,9 @@ python -X utf8 research/community-mods-2026-12-13/resource_links.py find occulti
 
 可加 `--sha` 提交前缀、`--issues`、`--offset`。精确路径返回完整内容、引用与模型父链；`--pointer` 是内容内的 JSON Pointer。二进制仅保留路径、字节数、解析状态或图像统计。颜色计 RGBA，主色仅全不透明。OBJ 读 vt 与 f；Java 模型读 elements/faces，未声明 UV 不补造；几何读全部 minecraft:geometry；动画读 animations、animation 或 bbmodel 的 animators/keyframes，循环值、事件和插值不改写。
 
-引用以 JSON 指针或代码行定位。父模型、模型及纹理按 assets 命名空间查找，缺省 minecraft；空目标表示本片未定位或仅标识符，# 变量需结合父链。多路径不裁决资源包优先级。GeckoLib 只计显式导入源码；locator_candidate 是定位器字面量与路径的候选，须核资源返回值、控制器和注册调用，不把格式或同名推作实际加载。
+引用以 JSON 指针或代码行定位。父模型、模型及纹理按 assets 命名空间查找，缺省 minecraft；空目标表示本片未定位或仅标识符，# 变量需结合父链。命中多条路径时需另查资源包优先级。GeckoLib 只计显式导入源码；locator_candidate 按定位器字面量和路径给出候选，实际加载须核对资源返回值、控制器和注册调用。
 
-`--feature` 选 `bone`（几何骨或动画目标）、`clip`、`track`、`keyframe`、`uv`，`--name` 精确匹配原名或时间。返回指针后用 `--path` 和 `--pointer` 取值。指针计显式字段，不等于运行时展开后的实际帧数；Epic Fight 的 time 与 transform 按数组下标对照。`epic_meta` 是蒙版、拖尾等配置，不算轨道。`--issues` 同时包括未解析的 OGG、NBT 等及非游戏辅助文件，不能当成损坏资源数。
+`--feature` 选 `bone`（几何骨或动画目标）、`clip`、`track`、`keyframe`、`uv`，`--name` 精确匹配原名或时间。返回指针后用 `--path` 和 `--pointer` 取值。指针统计显式字段，实际帧数需按运行时展开规则计算。Epic Fight 的 time 与 transform 按数组下标对照。`epic_meta` 记录蒙版、拖尾等配置，单独列在轨道统计之外。`--issues` 包含未解析的 OGG、NBT 等及非游戏辅助文件；排查损坏资源时按文件类型复核解码错误。
 
 静态绑定核例（Occultism `ed24ee03c4`，源码根 `src/main/java/com/klikli_dev/occultism/`）：`handlers/ClientSetupEventHandler.java:137` 将 AFRIT_WILD 注册给 AfritWildRenderer；`client/render/entity/AfritWildRenderer.java:34` 构造 AfritWildModel；`client/model/entity/AfritWildModel.java:34` 传入 afrit，39 行返回 entity，44 行调用 getTextureResource。`common/entity/spirit/AfritWildEntity.java:137,145,148` 注册控制器并选择 attack、walk、idle。与 `animations/entity/afrit.animation.json` 三段吻合；`geo/entity/afrit.geo.json` 和 `textures/entity/afrit.png` 是默认路径候选，仍须按该版本库的路径规则与资源包覆盖复核。
 

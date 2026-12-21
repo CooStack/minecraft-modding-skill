@@ -1,26 +1,26 @@
 # Roguelike Dungeons（随机地牢）
 
-本文以 Greymerk 原版 Minecraft **1.21.1 / Fabric** 为准：清单记录发行 `2.1.0-1.21.1-fabric`，源码 `heads/1.21.1`、提交 `0b4c53ce3a4dbd37004c6261f297cde14d093c65`；构建基线为 Yarn `1.21.1+build.1`、Fabric API `0.102.0+1.21.1`（`gradle.properties:7`）。先统计 SQLite 的文件、声明和证据表，再对照 ZIP 源码；索引含 332 个代码文件（含 15 个测试、2 个客户端样板）、17 个战利品表、2 个 PNG。主体分为地牢布局、世界编辑、楼层设置及主题、事件与存档、怪物和战利品。它不是同名重铸版；以下是静态观察，不是客户端实测。标注路径均以归档根为基准。
+本文以 Greymerk 原版 Minecraft **1.21.1 / Fabric** 为准：清单记录发行 `2.1.0-1.21.1-fabric`，源码 `heads/1.21.1`、提交 `0b4c53ce3a4dbd37004c6261f297cde14d093c65`；构建基线为 Yarn `1.21.1+build.1`、Fabric API `0.102.0+1.21.1`（`gradle.properties:7`）。先统计 SQLite 的文件、声明和证据表，再对照 ZIP 源码；索引含 332 个代码文件（含 15 个测试、2 个客户端样板）、17 个战利品表、2 个 PNG。主体分为地牢布局、世界编辑、楼层设置及主题、事件与存档、怪物和战利品。本文只静态核对原版归档，未涉及同名重铸版或客户端实测。标注路径均以归档根为基准。
 
 ## 到哪里找入口，怎样开关自然生成？
 
-探索新地形时，可在村庄周边找带塔楼的入口，不是每个村都保证有一座。Fabric 入口注册规则、服务器事件、命令与配置；自然生成实际由 `ChunkGenerator.generateFeatures` 的 HEAD Mixin 调用。默认启用的游戏规则 `roguelikeDungeonsGenerate` 控制这一入口，配置 `frequency` 限幅至 0～1，只影响符合选址条件的区块，不是全地图地牢密度。排查时先核对世界规则和区块是否新生成，再查概率。见 `src/main/java/com/greymerk/roguelike/mixin/ChunkFeatureMixin.java:30`、`src/main/java/com/greymerk/roguelike/gamerules/RoguelikeRules.java:10`。
+探索新地形时，可在村庄周边找带塔楼的入口，部分村庄附近没有地牢。Fabric 入口注册规则、服务器事件、命令与配置；自然生成实际由 `ChunkGenerator.generateFeatures` 的 HEAD Mixin 调用。默认启用的游戏规则 `roguelikeDungeonsGenerate` 控制这一入口，配置 `frequency` 限幅至 0～1，只控制符合选址条件的区块中的生成概率。排查时先核对世界规则和区块是否新生成，再查概率。见 `src/main/java/com/greymerk/roguelike/mixin/ChunkFeatureMixin.java:30`、`src/main/java/com/greymerk/roguelike/gamerules/RoguelikeRules.java:10`。
 
 ## 村庄、试炼密室与地表如何影响选址？
 
-候选区块在半开 20×20 区块窗内按遍历顺序取首个村庄候选；与它的区块曼哈顿距离必须恰为 6，还要通过以村庄坐标播种的方向投影。这里查的是结构集 `shouldGenerate`，不是确认已有村庄方块。随后要求主世界型维度、合适地面，并扫描附近试炼密室候选（距离参数 300，碰撞检查参数 50）；未通过就退出。整合包改写结构集时，优先对照候选坐标与真实结构，不宜只数已生成村庄。见 `src/main/java/com/greymerk/roguelike/dungeon/DungeonPlacement.java:17`、`src/main/java/com/greymerk/roguelike/dungeon/Dungeon.java:69`、`src/main/java/com/greymerk/roguelike/editor/WorldInfo.java:102`。
+候选区块在半开 20×20 区块窗内按遍历顺序取首个村庄候选；与它的区块曼哈顿距离必须恰为 6，还要通过以村庄坐标播种的方向投影。候选由结构集 `shouldGenerate` 判定，无需现场已有村庄方块。随后要求主世界型维度、合适地面，并扫描附近试炼密室候选（距离参数 300，碰撞检查参数 50）；未通过就退出。整合包改写结构集时，优先对照候选坐标与实际生成的村庄位置。见 `src/main/java/com/greymerk/roguelike/dungeon/DungeonPlacement.java:17`、`src/main/java/com/greymerk/roguelike/dungeon/Dungeon.java:69`、`src/main/java/com/greymerk/roguelike/editor/WorldInfo.java:102`。
 
 ## 如何手动生成、调参和重载？
 
-权限等级 2 的操作者可用 `/roguelike dungeon here`；命令取执行实体坐标并强制生成，绕过自然选址，不能把它当作防覆盖的安全方式，且代码在异常捕获前就访问实体。建议只在可丢弃地图复现。`/roguelike config reload` 重读 `config/roguelike-dungeons.json`，不会重排已落地的房间。配置还管 `debug`、`mob_drops`、`below_sea_level`、`rooms_per_level` 和 `roguelike_loot`；缺字段沿用当前值，异常打日志，重载不是清空全局状态。见 `src/main/java/com/greymerk/roguelike/commands/RoguelikeCommand.java:16`、`src/main/java/com/greymerk/roguelike/commands/RoguelikeCommandDungeon.java:28`、`src/main/java/com/greymerk/roguelike/commands/RoguelikeCommandConfig.java:18`、`src/main/java/com/greymerk/roguelike/config/ConfigSettings.java:60`。
+权限等级 2 的操作者可用 `/roguelike dungeon here`；命令取执行实体坐标并强制生成，绕过自然选址，可能覆盖原有建筑，且代码在异常捕获前就访问实体。建议只在可丢弃地图复现。`/roguelike config reload` 重读 `config/roguelike-dungeons.json`，不会重排已落地的房间。配置还管 `debug`、`mob_drops`、`below_sea_level`、`rooms_per_level` 和 `roguelike_loot`；重载时保留全局状态，缺字段沿用当前值，异常写入日志。见 `src/main/java/com/greymerk/roguelike/commands/RoguelikeCommand.java:16`、`src/main/java/com/greymerk/roguelike/commands/RoguelikeCommandDungeon.java:28`、`src/main/java/com/greymerk/roguelike/commands/RoguelikeCommandConfig.java:18`、`src/main/java/com/greymerk/roguelike/config/ConfigSettings.java:60`。
 
 ## 从塔楼到深层，楼层高度怎么定？
 
-初次生成先找地表，入口高度按地表向下对齐到十格后再减十；橡木入口与塔楼立即落方块，塔内螺旋楼梯接到入口，其余房间先仅布局。楼层每降十格建一层；末层按世界底部对齐后加二十，`below_sea_level` 默认开启，海平面阈值以上以楼梯向下过渡。高原与低地并不必然有相同楼层数；新维度移植时应测极端高度及空楼层边界。见 `src/main/java/com/greymerk/roguelike/dungeon/Dungeon.java:90`、`src/main/java/com/greymerk/roguelike/dungeon/tower/RogueTower.java:119`、`src/main/java/com/greymerk/roguelike/dungeon/layout/LayoutManager.java:70`、`src/main/java/com/greymerk/roguelike/editor/WorldInfo.java:118`。
+初次生成先找地表，入口高度按地表向下对齐到十格后再减十；橡木入口与塔楼立即落方块，塔内螺旋楼梯接到入口，其余房间先仅布局。楼层每降十格建一层；末层按世界底部对齐后加二十，`below_sea_level` 默认开启，海平面阈值以上以楼梯向下过渡。高原与低地的楼层数可能不同；新维度移植时应测极端高度及空楼层边界。见 `src/main/java/com/greymerk/roguelike/dungeon/Dungeon.java:90`、`src/main/java/com/greymerk/roguelike/dungeon/tower/RogueTower.java:119`、`src/main/java/com/greymerk/roguelike/dungeon/layout/LayoutManager.java:70`、`src/main/java/com/greymerk/roguelike/editor/WorldInfo.java:118`。
 
 ## 为什么每层房间种类和数量不同？
 
-默认深度序列从橡木、云杉、深色橡木进入石材、风化石、苔石和深板岩瓦；`Accordion` 按可用层数伸缩，越界取首尾。每层设置负责主题、难度、房间池；例如橡木层先列厨房和音乐室，卧室列在尾部。池里还有加权随机项、概率附加项与楼梯，布局将配置目标限制为 1～1000；单次名单已达目标会提前返回，候选也可能摆不下，所以配置数既不是保证数也不是硬上限。扩展先测小房间数是否仍有下行通路。见 `src/main/java/com/greymerk/roguelike/settings/dungeon/DungeonSettingsDefault.java:20`、`src/main/java/com/greymerk/roguelike/dungeon/room/RoomProvider.java:51`、`src/main/java/com/greymerk/roguelike/settings/level/LevelSettingsOak.java:18`。
+默认深度序列从橡木、云杉、深色橡木进入石材、风化石、苔石和深板岩瓦；`Accordion` 按可用层数伸缩，越界取首尾。每层设置负责主题、难度、房间池；例如橡木层先列厨房和音乐室，卧室列在尾部。池里还有加权随机项、概率附加项与楼梯，布局将配置目标限制为 1～1000；单次生成的名单达到或超过目标就提前返回，候选也可能摆不下，实际房间数可高于或低于配置值。扩展先测小房间数是否仍有下行通路。见 `src/main/java/com/greymerk/roguelike/settings/dungeon/DungeonSettingsDefault.java:20`、`src/main/java/com/greymerk/roguelike/dungeon/room/RoomProvider.java:51`、`src/main/java/com/greymerk/roguelike/settings/level/LevelSettingsOak.java:18`。
 
 ## 岔路、走廊与跨层房间如何拼接？
 
@@ -28,11 +28,11 @@
 
 ## 门洞、壁龛和墙饰是怎样挑选的？
 
-玩家看到的通路不是由房间贴图决定。布局完成后，单元根据相邻单元和墙边判定门、壁龛或墙；房间落地时逐个执行，门生成拱门，其他由楼层权重选片段。深板岩瓦层可出现陶罐墙、刷怪墙、箱墙和墓穴壁龛；缺壁龛池则回退墙片段，空墙池则用空墙。改装时优先增补片段权重，避免把可通行门边与装饰位混用。见 `src/main/java/com/greymerk/roguelike/dungeon/layout/LayoutManager.java:103`、`src/main/java/com/greymerk/roguelike/dungeon/room/AbstractRoom.java:135`、`src/main/java/com/greymerk/roguelike/settings/level/LevelSettingsTiledDeepslate.java:32`。
+布局决定通路：每个单元根据相邻单元和墙边判定门、壁龛或墙；房间落地时逐个执行，门生成拱门，其他由楼层权重选片段。深板岩瓦层可出现陶罐墙、刷怪墙、箱墙和墓穴壁龛；缺壁龛池则回退墙片段，空墙池则用空墙。改装时优先增补片段权重，避免把可通行门边与装饰位混用。见 `src/main/java/com/greymerk/roguelike/dungeon/layout/LayoutManager.java:103`、`src/main/java/com/greymerk/roguelike/dungeon/room/AbstractRoom.java:135`、`src/main/java/com/greymerk/roguelike/settings/level/LevelSettingsTiledDeepslate.java:32`。
 
 ## 为什么靠近后房间才出现，重启会丢吗？
 
-加载区块会置检查标记；世界刻开始时扫描未完成房间，房间中心周围 3×3 区块均已加载且为 `FULL` 才入选。排序从低 Y 到高 Y，依次施工、过滤、标记完成；每维度 `PersistentState` 保存待施工地牢，记录房间名、设置名、坐标、朝向、出口和完成标记，全完工后从队列移除，不是永久地牢名录。跨维度共用静态检查标记，解码又直接取结果；扩展应测试切维、重启和旧存档损坏，而非承诺无损恢复。见 `src/main/java/com/greymerk/roguelike/events/WorldTickGenerateRooms.java:13`、`src/main/java/com/greymerk/roguelike/editor/WorldEditor.java:96`、`src/main/java/com/greymerk/roguelike/state/RoguelikeState.java:64`、`src/main/java/com/greymerk/roguelike/dungeon/room/Room.java:56`。
+加载区块会置检查标记；世界刻开始时扫描未完成房间，房间中心周围 3×3 区块均已加载且为 `FULL` 才入选。排序从低 Y 到高 Y，依次施工、过滤、标记完成；每维度 `PersistentState` 保存待施工地牢，记录房间名、设置名、坐标、朝向、出口和完成标记，全部完工后从队列移除。跨维度共用静态检查标记，解码又直接取结果；扩展应在切维、重启和旧存档损坏时测试能恢复哪些房间数据。见 `src/main/java/com/greymerk/roguelike/events/WorldTickGenerateRooms.java:13`、`src/main/java/com/greymerk/roguelike/editor/WorldEditor.java:96`、`src/main/java/com/greymerk/roguelike/state/RoguelikeState.java:64`、`src/main/java/com/greymerk/roguelike/dungeon/room/Room.java:56`。
 
 ## 拆建算法怎样保护方块，又为什么会留下缺口？
 
@@ -40,11 +40,11 @@
 
 ## 陷阱、幽匿及破败效果何时生成？
 
-房间施工后，楼层按自己的过滤器清单处理包围盒；类型涵盖藤蔓、包覆、线框、蛛网、泥、陶罐、幽匿、爆炸机关与锁链，并非每层全开。爆炸过滤器抽中位置后，还要求空气、承托整面、下方埋点被围住且无方块实体；合格也只有一半写入 TNT，不能把每块压力板都当作实弹。幽匿过滤器有随机入口和有限递归，可放入允许召唤的尖啸体。原创改动应测过滤后门道是否仍通、关键容器是否保留。见 `src/main/java/com/greymerk/roguelike/filter/Filter.java:6`、`src/main/java/com/greymerk/roguelike/filter/ExplosiveTrapFilter.java:16`、`src/main/java/com/greymerk/roguelike/filter/SculkFilter.java:20`。
+房间施工后，各楼层只用本层启用的过滤器处理包围盒；可选类型有藤蔓、包覆、线框、蛛网、泥、陶罐、幽匿、爆炸机关与锁链。爆炸过滤器抽中位置后，还要求空气、承托整面、下方埋点被围住且无方块实体；合格位置的压力板下有一半概率写入 TNT。幽匿过滤器有随机入口和有限递归，可放入允许召唤的尖啸体。原创改动应测过滤后门道是否仍通、关键容器是否保留。见 `src/main/java/com/greymerk/roguelike/filter/Filter.java:6`、`src/main/java/com/greymerk/roguelike/filter/ExplosiveTrapFilter.java:16`、`src/main/java/com/greymerk/roguelike/filter/SculkFilter.java:20`。
 
 ## 刷怪笼如何决定敌人和装备？
 
-靠近刷怪笼后的出怪由原版机制驱动；房间和片段生成时把 `SpawnData`、`SpawnPotentials` 写入刷怪笼 NBT，方块实体缺失或不是刷怪笼则返回。带挖掘疲劳标记的僵尸或骷髅加载时移除效果，以其等级映射五档难度，再走对应装备配置；不是任何地牢怪、也不是任何自然出现的怪都走该链。`mob_drops` 调整模组装入槽位的掉落概率（8.5% 或 0），不等于关闭全部怪物掉落。加新怪前测状态效果误判、重载二次装备和难度端点。见 `src/main/java/com/greymerk/roguelike/editor/blocks/spawners/Spawnable.java:27`、`src/main/java/com/greymerk/roguelike/events/EntityLoadEvent.java:25`、`src/main/java/com/greymerk/roguelike/monster/MetaEntity.java:28`。
+靠近刷怪笼后的出怪由原版机制驱动；房间和片段生成时把 `SpawnData`、`SpawnPotentials` 写入刷怪笼 NBT，未找到刷怪笼方块实体则直接返回。装备流程只处理带挖掘疲劳标记的僵尸或骷髅：加载时移除该效果，以效果等级映射五档难度，再应用对应装备配置。`mob_drops` 只调整模组装入槽位的掉落概率（8.5% 或 0）。加新怪前测状态效果误判、重载二次装备和难度端点。见 `src/main/java/com/greymerk/roguelike/editor/blocks/spawners/Spawnable.java:27`、`src/main/java/com/greymerk/roguelike/events/EntityLoadEvent.java:25`、`src/main/java/com/greymerk/roguelike/monster/MetaEntity.java:28`。
 
 ## 箱子为什么有不同奖池？数据包能改哪一层？
 
@@ -56,13 +56,13 @@
 
 ## 材质、几何、UV 和动画来自哪里？
 
-玩家看到的体积来自世界中的原版方块：塔楼用盒体墙、柱和楼梯塑形，不是一个带 UV 的塔模型；楼层主题重配地面、墙、柱、楼梯等。归档中两个 PNG 均实测 128×128：元数据指向 `icon.png`，非透明像素高频色有浅蓝 `#83AEFF`、淡蓝 `#BCD5FF`、灰蓝 `#A9B1C1`；`assets/modid/icon.png` 仅黑白。未见自定义模型、UV、纹理动画元数据、渲染注册或动画控制器；原版方块和生物的视觉时序不由本模组定义，施工按前述服务器刻顺序。视觉扩展可先换主题，避免把图标误当方块贴图。见 `src/main/resources/fabric.mod.json:16`、`src/main/java/com/greymerk/roguelike/dungeon/tower/RogueTower.java:32`、`src/main/java/com/greymerk/roguelike/theme/themes/ThemeOak.java:21`。
+玩家看到的体积来自世界中的原版方块：塔楼用盒体墙、柱和楼梯塑形；楼层主题重配地面、墙、柱、楼梯等。归档中两个 PNG 均实测 128×128：元数据指向 `icon.png`，非透明像素高频色有浅蓝 `#83AEFF`、淡蓝 `#BCD5FF`、灰蓝 `#A9B1C1`；`assets/modid/icon.png` 仅黑白。未见自定义模型、UV、纹理动画元数据、渲染注册或动画控制器；原版方块和生物的视觉时序不由本模组定义，施工按前述服务器刻顺序。视觉扩展可先更换主题所用的原版方块。见 `src/main/resources/fabric.mod.json:16`、`src/main/java/com/greymerk/roguelike/dungeon/tower/RogueTower.java:32`、`src/main/java/com/greymerk/roguelike/theme/themes/ThemeOak.java:21`。
 
 ## 整合包兼容与 26.4 有什么边界？
 
-清单和两份归档都只证实 Fabric；没有 Forge、NeoForge 或专用附属兼容入口的证据。1.21.1 的客户端入口为空，`another-mod` 仅为元数据占位；优先通过数据包、配置、规则及结构集兼容测试扩展。归档根 `LICENSE:1` 是 GPLv3，发行清单为 `GPL-3.0-only`，但 `src/main/resources/fabric.mod.json:15` 写 CC0，两处不一致，不能据此认定贴图可复用。
+清单和两份归档都只证实 Fabric；没有 Forge、NeoForge 或专用附属兼容入口的证据。1.21.1 的客户端入口为空，`another-mod` 仅为元数据占位；优先通过数据包、配置、规则及结构集兼容测试扩展。归档根 `LICENSE:1` 是 GPLv3，发行清单为 `GPL-3.0-only`，但 `src/main/resources/fabric.mod.json:15` 写 CC0，许可标注存在冲突，复用贴图前须另核授权。
 
-**隔离的 26.4 线索**：`heads/master` 提交 `5a972ad2d2be1ac80e9b87b4fb987512b4e11bc4`，清单发行 `fabric-2.1.4+mc26.4`，源码 `gradle.properties:15` 却为 `2.1.3`，不是同一制品的证明。在该归档中，`src/main/resources/roguelike.mixins.json:5` 的混入列表为空，改由 `src/main/java/com/greymerk/roguelike/events/ChunkDungeonGenerate.java:19` 登记候选、再在世界刻处理布局；状态迁到 `SavedData`（`src/main/java/com/greymerk/roguelike/state/RoguelikeState.java:24`），还新增铜主题、落叶过滤等。不要沿用 1.21.1 的注入目标或假设存档格式互通。
+**隔离的 26.4 线索**：`heads/master` 提交 `5a972ad2d2be1ac80e9b87b4fb987512b4e11bc4`，清单发行 `fabric-2.1.4+mc26.4`，源码 `gradle.properties:15` 为 `2.1.3`，两者的制品对应关系待核。在该归档中，`src/main/resources/roguelike.mixins.json:5` 的混入列表为空，改由 `src/main/java/com/greymerk/roguelike/events/ChunkDungeonGenerate.java:19` 登记候选、再在世界刻处理布局；状态迁到 `SavedData`（`src/main/java/com/greymerk/roguelike/state/RoguelikeState.java:24`），还新增铜主题、落叶过滤等。不要沿用 1.21.1 的注入目标或假设存档格式互通。
 
 ## 如何验证一个原创房间玩法？
 

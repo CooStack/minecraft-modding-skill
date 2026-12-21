@@ -2,25 +2,25 @@
 
 ## 创作与评审
 
-- 创作、修改、委派或评审模型、像素图、贴图和动画，即使没有自动提示也先按[视觉目标与取舍](blockbench-modeling.md#视觉目标与取舍)分别确定身份与结构可信度、Minecraft 画风和各状态的气质强度。方块化不默认极简。仅能辨认、气势不足或夸张到变了身份都必须返工。建模与绘画按[建模提示词](blockbench-modeling.md#建模提示词)取证、试形；按实际部位、阶段和动作选用[生物制作经验](blockbench-modeling.md#生物制作经验)。委派使用[分工模板](blockbench-modeling.md#分工模板)，整合后按同一目标复验。
+- 创作、修改、委派或评审模型、像素图、贴图和动画，即使没有自动提示也先按[视觉目标与取舍](blockbench-modeling.md#视觉目标与取舍)分别确定身份与结构可信度、Minecraft 画风和各状态的气质强度。方块化造型的繁简按题意和观看尺度决定。仅能辨认、气势不足或夸张到变了身份都必须返工。建模与绘画按[建模提示词](blockbench-modeling.md#建模提示词)取证、试形；按实际部位、阶段和动作选用[生物制作经验](blockbench-modeling.md#生物制作经验)。委派使用[分工模板](blockbench-modeling.md#分工模板)，整合后按同一目标复验。
 
 **先找能推翻方案的操作。** 把每项关键意图写成 `谁在什么条件下看或做什么 → 必须读出的关系 → 怎样就算失败`。从真实用途挑最容易误读的条件，与常态只变一个因素对照。用实际尺度的小样先验承担该关系的最少部分，再原位恢复其余层。只隐藏辅助表现，不撤掉必要线索或改变动作逻辑。基础关系错就停在该步；叠加后才错就修干扰层。复验原操作与反例，保留已认可的部分。表现与功能质量相当再比较成本。
 
-**按证据下结论。** 逐项区分构建或导出、独立渲染、指定机位实机观察、玩家操作全过程，注明实际条件、预期与所见。反例已失败就判该项不通过，未覆盖写未验证；不拿别项成功、统计值或精选帧抵消。读错不必等到查明根因才退回，但不能把观感写成实现事实。只评来图或只交资源时不扩大[测试范围](../SKILL.md#verification-scope)。
+**按证据下结论。** 分列构建或导出、独立渲染、指定机位实机观察、玩家操作全过程，注明实际条件、预期与所见。任一反例失败即判该项不通过，未覆盖写未验证。出现误读立即退回，分开记录可见问题与待查原因。只评来图或只交资源时不扩大[测试范围](../SKILL.md#verification-scope)。
 
 ## 容器界面
 
 **先分区，再定风格。** 设计、实现、生成模板和审查都按槽位归属判断，不按界面名称、位置或是否继承某个类判断。凡容器界面呈现玩家背包、快捷栏等玩家库存区域，必须保留对应的原版物品栏 UI。只展示其中一部分就保护该部分，不补画整张个人背包。机器槽、配方预览、按钮和装饰可以有自己的主题；只读库存总数、HUD 提示等不呈现玩家槽区的内容不套此限制。
 
-1. **优先组合。** 查目标版本原版同类界面的背景、槽位布局和前景绘制。能直接沿用就沿用；否则把自定义功能区与经当前资源系统解析的原版玩家区组合。可复用独立组件，也可按原版实际绘制区域取整段底板、槽框和边缘。按同一布局对齐标题、物品、悬停和命中区域，接缝不重描，不让主题底图改变原版颜色或透明效果。沿用原版槽位和物品绘制不代表已画出原版背景。
-2. **确认跟随哪份资源。** 按需对照[分段绘制与重载](atlas-guides/render.md#5-gui滚动列表文字与提示层)。核对目标资源标识、逻辑尺寸、裁切边界与重载路径。要求跟随个人背包时，不能因默认外观相同就改用另一张容器图。复制默认纹理到模组、写死屏幕像素或只换槽内图标，都不能证明跟随资源包。
-3. **受阻才降级。** 没有独立控件不等于不能组合。仅在组合不可行或须依赖侵入式改写、脆弱裁切等难维护手段时，说明具体障碍，仅对受阻部分按同版本原版样式实现，注明不保证随包变化。对照底板与边框、凹槽亮暗方向、槽距、快捷栏间隔、文字和留白。默认原版下改成主题色平面网格即退回；资源包本身的深色外观不是问题。
+1. **优先组合。** 分别查目标版本原版同类界面的背景、槽位布局和物品等前景绘制。能直接沿用就沿用；否则把自定义功能区与经当前资源系统解析的原版玩家区组合。可复用独立组件，缺少组件时也可按原版实际绘制区域取整段底板、槽框和边缘。按同一布局对齐标题、物品、悬停和命中区域，接缝不重描，不让主题底图改变原版颜色或透明效果。
+2. **确认跟随哪份资源。** 按需对照[分段绘制与重载](atlas-guides/render.md#5-gui滚动列表文字与提示层)。从玩家区底板追到目标资源标识，核对逻辑尺寸、裁切边界与重载路径。要求跟随个人背包时，必须使用对应资源，不能因默认外观相同就改用另一张容器图。若复制了默认纹理、写死屏幕像素或只替换槽内图标，检查换包后底板的来源和对齐。
+3. **受阻才降级。** 仅在组合不可行或须依赖侵入式改写、脆弱裁切等难维护手段时，说明具体障碍，仅对受阻部分按同版本原版样式实现，注明随包变化的限制。对照底板与边框、凹槽亮暗方向、槽距、快捷栏间隔、文字和留白。默认原版下改成主题色平面网格即退回；资源包自带深色外观时按该包原版参照判断。
 
-**分项验收，不能互相抵消。** 只审来图就指出可见差异和修法，不推断代码、交互或换包结果。涉及实机交付按[逐关系验收](visual-evidence.md#逐关系验收)取证，逐项记参照、所见和缺口：
+**各项须独立通过。** 只审来图就指出可见差异和修法，不推断代码、交互或换包结果。涉及实机交付按[逐关系验收](visual-evidence.md#逐关系验收)取证，逐项记参照、所见和缺口：
 
 - **外观**：同版本、同包、同 GUI 缩放并排看原版对应区与候选，检查空槽、满栈、耐久条和边界槽；换缩放复查拼缝、裁切和标题遮挡。只看有物品的格子容易漏掉错误底板。
-- **资源跟随**：默认包与明显替换目标背景的包分别对照。重载后先确认原版参照确实变化，再看候选是否同步变化，切回后复查恢复。未覆盖该资源的包不能证明兼容或失败；缺证标未验证，不能据此改走降级。
-- **交互**：对可操作槽核对悬停、高亮、提示、点击、拖分和快速转移等适用操作。指向的槽与命中槽一致，源槽和目标槽按规则变化，物品和数量不重复绘制。画面像原版不能抵消错槽。
+- **资源跟随**：默认包与明显替换目标背景的包分别对照。重载后先确认原版参照确实变化，再看候选是否同步变化，切回后复查恢复。包未覆盖目标资源或缺少对照时标未验证，不得据此降级。
+- **交互**：对可操作槽核对悬停、高亮、提示、点击、拖分和快速转移等适用操作。指向的槽与命中槽一致，源槽和目标槽按规则变化，物品和数量不重复绘制。
 
 ## 像素与贴图
 
@@ -33,7 +33,7 @@
 
 ## 装备与伤害
 
-- 手持装备在第一人称使用距离检查[外露材质](pixel-art.md#小尺寸材质的复查方法)与装配。认出整件不等于认得局部：木柄能否分清树皮、切面和纹路，叶簇能否看清着生和层次？单张截图不推断 UV 或光照根因。
+- 手持装备在第一人称使用距离检查[外露材质](pixel-art.md#小尺寸材质的复查方法)与装配。分别辨认整件和外露局部：木柄能否分清树皮、切面和纹路，叶簇能否看清着生和层次？单张截图只记可见差异，UV 或光照根因另查。
 - 玩家持物动画按[手持动作与切换](encounter-review.md#手持动作与切换)从正式工程、导出轨道追到各视角真手，分查握持、机构、声音和切槽。原版玩家第三人称每臂保持单段，只绕肩旋转，禁止新增肘关节或拉伸手臂。射击与多段伤害另按[逐次击发与伤害](encounter-review.md#逐次击发与伤害)分开验证可见轨迹、视线和实际结算。只做资源时列明缺少的运行证据。
 
 ## 模型与动作
@@ -44,11 +44,11 @@
 
 按材料、截面、视差和动作选择几何与贴图，不从部件名推断厚度。用透明纹理裁轮廓且无需可见侧壁的薄盒，建盒时就按[局部法向厚度 0.01](blockbench-modeling.md#局部厚薄比例)制作，复制前连邻件掠视查[双边与空缝](blockbench-modeling.md#边缘表达)；仅花卉另查[花冠的分件判断](blockbench-modeling.md#花冠的分件判断)。加层、填缝或改裁边后，先在完整装配近看改动处和邻件，再缩看全形；[同骨相交也须逐对交代](model-audit.md#可见穿模)。已指出的缺陷按原观察方向和放大程度复验，不能拿总览代替。
 
-造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点，二者不可相互替代。薄片及收尖部位在复制前先过[局部厚薄比例](blockbench-modeling.md#局部厚薄比例)，焦点附近的可选细节先做[有无对照](blockbench-modeling.md#焦点附近的细节取舍)。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
+造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点。薄片及收尖部位在复制前先过[局部厚薄比例](blockbench-modeling.md#局部厚薄比例)，焦点附近的可选细节先做[有无对照](blockbench-modeling.md#焦点附近的细节取舍)。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
 
 For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset.
 
-- 动画起稿和修订先按[姿态与定拍](animation-authoring.md#姿态与定拍)试演，按实际驱动和约束[选择运动](animation-authoring.md#按部位和受力阶段选择运动)。插值和混合后做[速度与轮廓对照](animation-authoring.md#速度与轮廓对照)，灰模与最终导出都要检查[运动连续性与支撑变化](animation-authoring.md#惯性与承重检查)。检索命中不能证明某种结构或动力存在。
+- 动画起稿和修订先按[姿态与定拍](animation-authoring.md#姿态与定拍)试演。借鉴检索案例前，先从目标装配和状态变化确认结构、驱动和约束，再[选择运动](animation-authoring.md#按部位和受力阶段选择运动)。插值和混合后做[速度与轮廓对照](animation-authoring.md#速度与轮廓对照)，灰模与最终导出都要检查[运动连续性与支撑变化](animation-authoring.md#惯性与承重检查)。
 - 贴图按最终装配在各视角、状态与动作中**可能看见的面**制作，不能只画默认姿态的外表。展开前找出遮挡会变化的区域，按真实 UV 试画，交付前用最新导出逐项做[显露面验收](blockbench-modeling.md#显露面验收)。有动作时结合[完整时域回看](animation-authoring.md#动作清单与完整时域关卡)检查每段、交接和末键后保持区。只修贴图时保留已认可的动作。
 
 立体模型按结构、比例和用途选择检查，不依赖用户逐项点名。有附属形时，样段必须包含[主体与次形的接点](blockbench-modeling.md#附着位置与过渡)，不能只验单件。修薄、改姿态、裁切或合并后重看受影响的接点，保留已认可且不受影响的设计。有活动部件先试行程和交接，按版本区分已认可与已否定的片段。展开后将主面与易漏面贴回试画，样段通过再扩展。
@@ -57,7 +57,7 @@ For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-m
 
 Apply [all seven checks](blockbench-modeling.md#completion-checks) to final model exports. Preserve authored curves. Unsupported interpolation blocks sign-off until equivalent target-backend verification.
 
-- 每个模型独立审查[可见穿模](model-audit.md#可见穿模)。静态装配与动作都要查，不能拿零重面或无新增碰撞代替。非设计的穿出只要在适用视角或状态可见就返工；穿入部分始终完全不可见可保留，证据不足不得按内藏放行。
+- 每个模型独立审查[可见穿模](model-audit.md#可见穿模)。静态装配与动作都要查，包含零重面或无新增碰撞的模型。非设计的穿出只要在适用视角或状态可见就返工；穿入部分始终完全不可见可保留，证据不足不得按内藏放行。
 
 - For every model, including Java blocks/items, Blockbench projects and GeckoLib assets, prevent Z-fighting. Unresolved overlaps, flicker or incomplete coverage MUST block delivery. Start read-only. Use native Blockbench edits; try offline fixes on a new copy only where authorized and permitted. For unsupported geometry require [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染), never replace geometry for the scanner. Re-export and [scan the final assets](model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](encounter-review.md). Report unavailable evidence, not a pass.
 

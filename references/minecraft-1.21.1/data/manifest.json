@@ -53,7 +53,7 @@
   },
   "notes": [
     "The KB indexes every Java source entry in the local NeoForm patched source zip.",
-    "The full source text is not copied into the skill data; query scripts read the local source zip on demand.",
-    "Mojang/named mappings are the primary namespace. Yarn names are not used as authoritative names for this project."
+    "The KB stores symbol metadata. Queries read source text from the local ZIP on demand.",
+    "Use Mojang/named for lookups. Resolve Yarn names through the project's mappings."
   ]
 }

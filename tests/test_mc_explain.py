@@ -52,6 +52,15 @@ class ExplainTests(unittest.TestCase):
         self.assertNotIn('ItemGroupEvents', flow)
         self.assertNotIn('EntityType.register(', flow)
 
+    def test_offset_past_last_record(self):
+        result = subprocess.run([sys.executable, '-B', '-S', '-X', 'utf8', explain.__file__,
+                                 '--version', '26.4', 'CompoundTag#getString', '--offset', '100'],
+                                capture_output=True, encoding='utf8')
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(result.stdout)
+        for detail in ('共 1 条', '--offset 100', '--offset 0'):
+            self.assertIn(detail, result.stderr.splitlines()[-1])
+
     def test_scope(self):
         from tree_sitter_language_pack import get_parser
         root = get_parser('java').parse(b'class A { int f(int i){Runnable r=()->{hidden();}; if(i<0) throw new Error(); this.x=i; return i;} }').root_node

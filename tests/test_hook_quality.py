@@ -42,7 +42,7 @@ def evaluate():
 
 
 def exposure(rows):
-    """仅汇总固定集上真实选中的卡；领域偏离是待复核信号，不是用户差评。"""
+    """汇总固定集上入选的卡，标记领域偏离的题号供复核。"""
     by_id = defaultdict(list)
     for row in rows:
         for card in row['selected']:

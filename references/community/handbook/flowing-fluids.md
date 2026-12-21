@@ -64,7 +64,7 @@
 
 ## Create 的泵、软管和水车怎样接入？
 
-1.21.1 发行组中，归档仅给 NeoForge 分支启用 Create 编译变量，依赖版本为 6.0.10-280。Fabric 与 Forge 的其他代构建条件不能从 README 的宽泛表述移植过来。管口抽液先从连通格筹齐 8 级，模拟时不提交。软管滑轮能处理部分水量，并识别无限源设置。水车监听格点近期真实流动，也可依模式选河流向量，监听量按时效失效。可搭闭环水车泵，比较接收不足、最近流动超时、自然河水驱动和无限管选项。26.4 分支无此编译条件。`build.gradle.kts:159`、`src/main/java/traben/flowing_fluids/mixin/Plugin.java:31`、`src/main/java/traben/flowing_fluids/mixin/mixins/create/MixinPipe.java:78`、`src/main/java/traben/flowing_fluids/mixin/mixins/create/MixinHosePulley.java:391`、`src/main/java/traben/flowing_fluids/mixin/mixins/create/MixinWaterWheel.java:186`
+1.21.1 发行组中，归档仅给 NeoForge 分支启用 Create 编译变量，依赖版本为 6.0.10-280。README 概述了多代支持范围，Fabric 与 Forge 的实际接入须按目标版本核对编译条件。管口抽液先从连通格筹齐 8 级，模拟时不提交。软管滑轮能处理部分水量，并识别无限源设置。水车监听格点近期真实流动，也可依模式选河流向量，监听量按时效失效。可搭闭环水车泵，比较接收不足、最近流动超时、自然河水驱动和无限管选项。26.4 分支无此编译条件。`build.gradle.kts:159`、`src/main/java/traben/flowing_fluids/mixin/Plugin.java:31`、`src/main/java/traben/flowing_fluids/mixin/mixins/create/MixinPipe.java:78`、`src/main/java/traben/flowing_fluids/mixin/mixins/create/MixinHosePulley.java:391`、`src/main/java/traben/flowing_fluids/mixin/mixins/create/MixinWaterWheel.java:186`
 
 ## 怎么兼容其他模组并复用流体 API？
 

@@ -76,4 +76,4 @@
 
 ## 原创玩法试验和未读范围
 
-建议构思一座「折叠观测站」，窗户是可旋转的缩放门，展台以 GUI 预览远端景观，地图边缘用全局门闭合。先用双人验证门可见、无加载画面地通行、听声出口正确，再测试退出重登、拆框、存档恢复、切换着色器及撤销加载器后的区块回落。这里是建议用例。静态取证未逐一读完 Mixin 注入与可选兼容分支，未穷尽图形驱动差异、混沌地形公式、发行资源权利或 Forge 对应实现，也未运行客户端或服务端。`src/main/java/qouteall/imm_ptl/core/api/PortalAPI.java:122` `src/main/java/qouteall/imm_ptl/core/api/example/ExampleGuiPortalRendering.java:183` `README.md:9`
+建议构思一座「折叠观测站」，窗户是可旋转的缩放门，展台以 GUI 预览远端景观，地图边缘用全局门闭合。先用双人验证门可见、无加载画面地通行、听声出口正确，再测试退出重登、拆框、存档恢复、切换着色器及撤销加载器后的区块回落。本次静态查阅未逐一读完 Mixin 注入与可选兼容分支，未穷尽图形驱动差异、混沌地形公式、发行资源权利或 Forge 对应实现，也未运行客户端或服务端。`src/main/java/qouteall/imm_ptl/core/api/PortalAPI.java:122` `src/main/java/qouteall/imm_ptl/core/api/example/ExampleGuiPortalRendering.java:183` `README.md:9`

@@ -1,18 +1,18 @@
 # Vampirism / 吸血鬼生存
 
-本手册对应 Minecraft **1.21.1 / NeoForge**。清单发行记录为 `1.21-1.10.13`，源码取 `heads/version/1.21/latest` 的 `8ebbdd62ad8d8e71c917b9c3e8b4a9bdf7445947`，不把分支快照当作发行包逐字复刻。归档的构建基线写 `1.21`，部署列出 `1.21.1, 1.21`（`gradle.properties:7`、`gradle/deploy.gradle:101`）；本地清单没有该项目的 Fabric、独立 Forge 或 26.4 条目，不能据此断言项目从未支持它们。以下为源码与资源的静态核查，未运行上游代码或启动游戏。
+本手册对应 Minecraft **1.21.1 / NeoForge**。清单发行记录为 `1.21-1.10.13`，源码取 `heads/version/1.21/latest` 的 `8ebbdd62ad8d8e71c917b9c3e8b4a9bdf7445947`，分支快照与发行包的逐项对应关系待核。归档的构建基线写 `1.21`，部署列出 `1.21.1, 1.21`（`gradle.properties:7`、`gradle/deploy.gradle:101`）；本地清单没有该项目的 Fabric、独立 Forge 或 26.4 条目，历史支持情况需另查上游记录。以下为源码与资源的静态核查，未运行上游代码或启动游戏。
 
 ## 从哪里查内容注册与配置？
 
-进存档前，模组构造器把注册、网络、迁移和事件分别挂到 NeoForge 的模组总线和游戏总线。索引分出 37 个 `core` 文件、25 个 `network` 文件；资源类别有 822 模型、693 纹理、576 配方条目（包含生成输出，不等于独立玩家内容数）。物品、方块、实体、菜单、技能和世界生成注册集中在 `core`；生存平衡还有独立服务端配置。扩展先定内容 ID、侧别和存档迁移，不把渲染类型放进共用初始化。`src/main/java/de/teamlapen/vampirism/VampirismMod.java:104` `src/main/java/de/teamlapen/vampirism/core/RegistryManager.java:34` `src/main/java/de/teamlapen/vampirism/config/VampirismConfig.java:101`
+进存档前，模组构造器把注册、网络、迁移和事件分别挂到 NeoForge 的模组总线和游戏总线。索引分出 37 个 `core` 文件、25 个 `network` 文件；资源类别有 822 模型、693 纹理、576 配方条目（按文件计，含生成输出）。物品、方块、实体、菜单、技能和世界生成注册集中在 `core`；生存平衡还有独立服务端配置。扩展先定内容 ID、侧别和存档迁移，渲染类型仅在客户端初始化。`src/main/java/de/teamlapen/vampirism/VampirismMod.java:104` `src/main/java/de/teamlapen/vampirism/core/RegistryManager.java:34` `src/main/java/de/teamlapen/vampirism/config/VampirismConfig.java:101`
 
 ## 如何感染、入会与退回人类？
 
-中 Sanguinare 后，效果到剩余 2 tick 才由服务端对活着的玩家触发阵营转换；寻路生物走扩展生物转换而不是玩家入会。用大蒜注射器右击医疗椅能加入猎人，已在不兼容阵营不能直接切换；猎人在椅上用感染注射器打开退会菜单，吸血鬼则空手右击教堂祭坛打开退会界面。治愈未完成的感染与退出已加入的阵营不是一回事；可治愈性和感染开关受配置限制。新增入会物品应调用阵营判定，而非直接写玩家等级。`src/main/java/de/teamlapen/vampirism/effects/SanguinareEffect.java:53` `src/main/java/de/teamlapen/vampirism/blocks/MedChairBlock.java:95` `src/main/java/de/teamlapen/vampirism/blocks/AltarCleansingBlock.java:69`
+中 Sanguinare 后，效果到剩余 2 tick 才由服务端对活着的玩家触发阵营转换；寻路生物单独走扩展生物转换流程。用大蒜注射器右击医疗椅能加入猎人，已在不兼容阵营不能直接切换；猎人在椅上用感染注射器打开退会菜单，吸血鬼则空手右击教堂祭坛打开退会界面。配置决定是否启用感染、感染完成前能否治愈；入会后需走退会流程。新增入会物品应通过阵营判定处理加入请求，避免直接写玩家等级。`src/main/java/de/teamlapen/vampirism/effects/SanguinareEffect.java:53` `src/main/java/de/teamlapen/vampirism/blocks/MedChairBlock.java:95` `src/main/java/de/teamlapen/vampirism/blocks/AltarCleansingBlock.java:69`
 
 ## 吸血如何成为玩家自己的血量？
 
-对准生物或可吸取方块按 V（默认键）发起进食，客户端只送目标，服务端用当前世界查实体或方块，并核对触及距离。生物入口还拒绝未入会、旁观者、蝙蝠状态；咬到猎人生物会中毒，普通有效目标才进入持续吸食，并同步受害者 ID。血量、饱和度和消耗归玩家的 `BloodStats`，不等于方块储罐内流体。拓展猎物时分别测能否咬、能否持续进食和血量结算，不能只看准星提示。`src/main/java/de/teamlapen/vampirism/client/core/ModKeys.java:55` `src/main/java/de/teamlapen/vampirism/server/ServerPayloadHandler.java:187` `src/main/java/de/teamlapen/vampirism/entity/player/vampire/VampirePlayer.java:226` `src/main/java/de/teamlapen/vampirism/entity/player/vampire/BloodStats.java:84`
+对准生物或可吸取方块按 V（默认键）发起进食，客户端只送目标，服务端用当前世界查实体或方块，并核对触及距离。生物入口还拒绝未入会、旁观者、蝙蝠状态；咬到猎人生物会中毒，普通有效目标才进入持续吸食，并同步受害者 ID。玩家的 `BloodStats` 记录血量、饱和度和消耗，方块储罐单独保存流体。拓展猎物时分别测准星提示、能否咬、能否持续进食和血量结算。`src/main/java/de/teamlapen/vampirism/client/core/ModKeys.java:55` `src/main/java/de/teamlapen/vampirism/server/ServerPayloadHandler.java:187` `src/main/java/de/teamlapen/vampirism/entity/player/vampire/VampirePlayer.java:226` `src/main/java/de/teamlapen/vampirism/entity/player/vampire/BloodStats.java:84`
 
 ## 阳光、大蒜与防护怎样叠加？
 
@@ -20,27 +20,27 @@
 
 ## 吸血鬼如何完成两类升级仪式？
 
-先按目标等级查升级要求。灵感祭坛看血罐容量，缺血或等级不符不启动，服务端倒数至 1 tick 扣血并提升阵营等级；最后阶段还能回血、回满血食。注魔祭坛检查夜间、柱阵强度和祭品，最长按 450 tick 流程控制，粒子与遮罩只是表现，参与者无效不能当成功结算。祭坛方块实体拥有仪式进度，玩家附件拥有等级；新增仪式先定义扣费时点，并测试断线、死亡及区块重载。`src/main/java/de/teamlapen/vampirism/blockentity/AltarInspirationBlockEntity.java:131` `src/main/java/de/teamlapen/vampirism/blockentity/AltarInfusionBlockEntity.java:85` `src/main/java/de/teamlapen/vampirism/blockentity/AltarInfusionBlockEntity.java:257`
+先按目标等级查升级要求。灵感祭坛看血罐容量，缺血或等级不符不启动，服务端倒数至 1 tick 扣血并提升阵营等级；最后阶段还能回血、回满血食。注魔祭坛检查夜间、柱阵强度和祭品，最长按 450 tick 流程控制，出现粒子与遮罩后仍需检查参与者是否有效，无效时不得按成功结算。祭坛方块实体拥有仪式进度，玩家附件拥有等级；新增仪式先定义扣费时点，并测试断线、死亡及区块重载。`src/main/java/de/teamlapen/vampirism/blockentity/AltarInspirationBlockEntity.java:131` `src/main/java/de/teamlapen/vampirism/blockentity/AltarInfusionBlockEntity.java:85` `src/main/java/de/teamlapen/vampirism/blockentity/AltarInfusionBlockEntity.java:257`
 
 ## 猎人何时用工作台，何时找教官？
 
-猎人升级要求按阶段分表：猎人训练台和训练师不是同一个入口。对教官主手普通交互时，先尝试治感染，再按下一等级决定是否打开训练菜单；教官有当前学员、忙时不会再打开。由训练菜单实际验证物品并提交下一等级，教官不保存玩家的阵营等级。扩展等级宜同时补升级门槛、菜单反馈和新一档没有匹配要求的情况。`src/main/java/de/teamlapen/vampirism/entity/player/hunter/HunterLeveling.java:31` `src/main/java/de/teamlapen/vampirism/entity/hunter/HunterTrainerEntity.java:127` `src/main/java/de/teamlapen/vampirism/inventory/HunterTrainerMenu.java:98`
+猎人升级要求按阶段分表，训练台与训练师各有升级入口。对教官主手普通交互时，先尝试治感染，再按下一等级决定是否打开训练菜单；教官有当前学员、忙时不会再打开。由训练菜单实际验证物品并提交下一等级，教官不保存玩家的阵营等级。扩展等级宜同时补升级门槛、菜单反馈和新一档没有匹配要求的情况。`src/main/java/de/teamlapen/vampirism/entity/player/hunter/HunterLeveling.java:31` `src/main/java/de/teamlapen/vampirism/entity/hunter/HunterTrainerEntity.java:127` `src/main/java/de/teamlapen/vampirism/inventory/HunterTrainerMenu.java:98`
 
 ## 技能点、技能树与遗忘如何运作？
 
-玩家打开技能界面点节点；客户端请求技能树或解锁，服务端根据当前阵营树核对节点锁、前置与剩余点数。数据包重载器读树定义；已买技能、解锁树和精炼数据是玩家侧 `SkillHandler` 所有，遗忘效果负责重置技能。不要把一个节点的显示状态当作已获能力；加树时保留稳定的节点 ID，测缺前置和移除技能所用的数据包。`src/main/java/de/teamlapen/vampirism/data/reloadlistener/SkillTreeReloadListener.java:34` `src/main/java/de/teamlapen/vampirism/entity/player/skills/SkillHandler.java:79` `src/main/java/de/teamlapen/vampirism/effects/OblivionEffect.java:39`
+玩家打开技能界面点节点；客户端请求技能树或解锁，服务端根据当前阵营树核对节点锁、前置与剩余点数。数据包重载器读树定义；已买技能、解锁树和精炼数据是玩家侧 `SkillHandler` 所有，遗忘效果负责重置技能。确认玩家已获能力时查技能处理器记录；加树时保留稳定的节点 ID，测缺前置和移除技能所用的数据包。`src/main/java/de/teamlapen/vampirism/data/reloadlistener/SkillTreeReloadListener.java:34` `src/main/java/de/teamlapen/vampirism/entity/player/skills/SkillHandler.java:79` `src/main/java/de/teamlapen/vampirism/effects/OblivionEffect.java:39`
 
 ## 主动技能、变蝠与视觉如何触发？
 
-默认 R 是动作入口，Alt+1～3 有快捷绑定，N 切换视觉。动作包传动作 ID 与可选目标，服务端动作处理器判定已解锁、权限和冷却，按 tick 更新持续效果，动作计时有独立保存和同步。变蝠有效时不能吸血；血视与夜视是视觉通道，不等同于直接获得任意主动技能。拓展瞬发或持续动作时分清启动、终止、重新载入和目标失效。`src/main/java/de/teamlapen/vampirism/client/core/ModKeys.java:56` `src/main/java/de/teamlapen/vampirism/entity/player/actions/ActionHandler.java:312` `src/main/java/de/teamlapen/vampirism/entity/player/actions/ActionHandler.java:409`
+默认 R 是动作入口，Alt+1～3 有快捷绑定，N 切换视觉。动作包传动作 ID 与可选目标，服务端动作处理器判定已解锁、权限和冷却，按 tick 更新持续效果，动作计时有独立保存和同步。变蝠有效时不能吸血；血视与夜视属于视觉通道，主动技能需另行解锁。拓展瞬发或持续动作时分清启动、终止、重新载入和目标失效。`src/main/java/de/teamlapen/vampirism/client/core/ModKeys.java:56` `src/main/java/de/teamlapen/vampirism/entity/player/actions/ActionHandler.java:312` `src/main/java/de/teamlapen/vampirism/entity/player/actions/ActionHandler.java:409`
 
 ## 精炼、武器油、弹药和装备限制放在哪里？
 
-精炼物品装备后进入技能处理器的精炼槽逻辑，可失效或移除；武器上油、储血与弹药则有独立物品栈组件，注册时指定持久化、网络编码。猎人十字弩提供可用弹药、最低等级和专属阵营接口；玩家使用物品还走通用事件判定。新增一种箭或油应把数据留在物品栈，不把已装填弹药或已涂油误做角色全局状态，并测切换武器、存读和组栈。`src/main/java/de/teamlapen/vampirism/entity/player/skills/SkillHandler.java:177` `src/main/java/de/teamlapen/vampirism/core/ModDataComponents.java:19` `src/main/java/de/teamlapen/vampirism/items/crossbow/VampirismCrossbowItem.java:93` `src/main/java/de/teamlapen/vampirism/entity/player/ModPlayerEventHandler.java:474`
+精炼物品装备后进入技能处理器的精炼槽逻辑，可失效或移除；武器上油、储血与弹药则有独立物品栈组件，注册时指定持久化、网络编码。猎人十字弩提供可用弹药、最低等级和专属阵营接口；玩家使用物品还走通用事件判定。新增一种箭或油时，应将装填或涂油状态保存在对应的物品栈，并测切换武器、存读和组栈。`src/main/java/de/teamlapen/vampirism/entity/player/skills/SkillHandler.java:177` `src/main/java/de/teamlapen/vampirism/core/ModDataComponents.java:19` `src/main/java/de/teamlapen/vampirism/items/crossbow/VampirismCrossbowItem.java:93` `src/main/java/de/teamlapen/vampirism/entity/player/ModPlayerEventHandler.java:474`
 
 ## 血罐、血液换算和生物转化如何接入？
 
-血罐保存流体，液位和纯／不纯提示交给模型数据；物品含血量、实体含血量、流体换算、实体转换均注册为同步数据映射。无正血量条目不视为可换算物品；转换实体不是填血罐，而是从生物附件进入 `makeVampire`。扩展模组的食物或生物宜先试对应数据映射，再做行为适配；测试同一种生物的剩余血量、感染与变种结果。`src/main/java/de/teamlapen/vampirism/blockentity/BloodContainerBlockEntity.java:47` `src/main/java/de/teamlapen/vampirism/world/BloodConversionRegistry.java:36` `src/main/java/de/teamlapen/vampirism/core/ModDataMaps.java:24` `src/main/java/de/teamlapen/vampirism/entity/ExtendedCreature.java:176`
+血罐保存流体，液位和纯／不纯提示交给模型数据；物品含血量、实体含血量、流体换算、实体转换均注册为同步数据映射。物品的含血量条目为正时才能换算；实体转换从生物附件调用 `makeVampire`，与血罐灌装分开处理。扩展模组的食物或生物宜先试对应数据映射，再做行为适配；测试同一种生物的剩余血量、感染与变种结果。`src/main/java/de/teamlapen/vampirism/blockentity/BloodContainerBlockEntity.java:47` `src/main/java/de/teamlapen/vampirism/world/BloodConversionRegistry.java:36` `src/main/java/de/teamlapen/vampirism/core/ModDataMaps.java:24` `src/main/java/de/teamlapen/vampirism/entity/ExtendedCreature.java:176`
 
 ## 武器台、炼金台、炼金锅分别做什么？
 
@@ -56,7 +56,7 @@
 
 ## 仆从为何换维度仍归同一领主？
 
-领主通过仆从界面选择工作或升级属性；选择请求发给服务端，不是客户端直接给实体换 AI。仆从控制器按领主 UUID 管理，全服读主世界的 `SavedData`，不是每个维度各保存一份。阵营附件提供可拥有数量，管理器有清理控制器入口；加仆从任务应保留领主校验，测试跨维度与领主资格变化，以及任务被锁定时不误覆盖。`src/main/java/de/teamlapen/vampirism/server/ServerPayloadHandler.java:103` `src/main/java/de/teamlapen/vampirism/world/MinionWorldData.java:36` `src/main/java/de/teamlapen/vampirism/entity/factions/FactionPlayerHandler.java:174`
+领主通过仆从界面选择工作或升级属性；客户端提交选择，服务端处理任务或属性变更。仆从控制器按领主 UUID 管理，所有维度共用主世界的 `SavedData`。阵营附件提供可拥有数量，管理器有清理控制器入口；加仆从任务应保留领主校验，测试跨维度与领主资格变化，以及任务被锁定时不误覆盖。`src/main/java/de/teamlapen/vampirism/server/ServerPayloadHandler.java:103` `src/main/java/de/teamlapen/vampirism/world/MinionWorldData.java:36` `src/main/java/de/teamlapen/vampirism/entity/factions/FactionPlayerHandler.java:174`
 
 ## 哪里会生成吸血鬼森林和阵营建筑？
 
@@ -64,7 +64,7 @@
 
 ## Mother 树为何不能像普通方块直接拆？
 
-探索到 Mother 结构后，战斗由核心方块实体更新而非普通生物血条；结构完整性、破坏许可、弱点命中、参与者集合和结束回调均有独立入口。不要把任何一个部件的变更直接当作全队击杀；附属可接独立的挑战奖励，测试两人并行处理弱点、离开范围和保存后续战。`src/main/java/de/teamlapen/vampirism/core/ModStructures.java:65` `src/main/java/de/teamlapen/vampirism/blockentity/MotherBlockEntity.java:150` `src/main/java/de/teamlapen/vampirism/blockentity/MotherBlockEntity.java:214` `src/main/java/de/teamlapen/vampirism/blockentity/MotherBlockEntity.java:323`
+探索到 Mother 结构后，战斗状态由核心方块实体更新；结构完整性、破坏许可、弱点命中、参与者集合和结束回调均有独立入口。核算全队击杀时应查参与者集合和结束回调；附属可接独立的挑战奖励，测试两人并行处理弱点、离开范围和保存后续战。`src/main/java/de/teamlapen/vampirism/core/ModStructures.java:65` `src/main/java/de/teamlapen/vampirism/blockentity/MotherBlockEntity.java:150` `src/main/java/de/teamlapen/vampirism/blockentity/MotherBlockEntity.java:214` `src/main/java/de/teamlapen/vampirism/blockentity/MotherBlockEntity.java:323`
 
 ## 棺材怎么睡、怎样绘制和开盖？
 
@@ -76,6 +76,6 @@
 
 ## 可以怎样设计原创玩法并验收？
 
-建议做「黎明换防」：猎人提前用补给加固村庄，吸血鬼在日出前从侧路撤离；用图腾开战事件控制准入，用任务奖励发战后补给，另存附属任务状态，不劫持原本的阵营等级或图腾存档。拟测：无阵营／同阵营误触无效、夜转昼只触发一次、两队争抢不重复结算、服务端重启及断线不复制耗材、缺可选模组仍能玩。先查事件是否足够，不能把文档中的想法说成上游已有内容。`src/main/java/de/teamlapen/vampirism/blockentity/TotemBlockEntity.java:895` `src/main/java/de/teamlapen/vampirism/entity/player/TaskManager.java:126`
+建议做「黎明换防」：猎人提前用补给加固村庄，吸血鬼在日出前从侧路撤离；用图腾开战事件控制准入，用任务奖励发战后补给，另存附属任务状态，不劫持原本的阵营等级或图腾存档。拟测：无阵营／同阵营误触无效、夜转昼只触发一次、两队争抢不重复结算、服务端重启及断线不复制耗材、缺可选模组仍能玩。实现这条原创路线前，先核对现有事件能否覆盖上述触发条件。`src/main/java/de/teamlapen/vampirism/blockentity/TotemBlockEntity.java:895` `src/main/java/de/teamlapen/vampirism/entity/player/TaskManager.java:126`
 
 **未逐项核查：**全量掉落、交易、成就、配方、战斗 AI 目标优先级、每份模型与音效、命令与迁移、全部第三方附属与资产许可；未做多人联机、数据包热重载实测或客户端视觉验证。`src/main/java/de/teamlapen/vampirism/VampirismMod.java:140` 仅证实本分支注册了相关重载器。

@@ -362,7 +362,7 @@ class HookTest(unittest.TestCase):
     def test_visible_clipping_is_separate_from_parallel_faces(self):
         for prompt in ('模型审查', '花瓣互穿', '施法时护甲穿模，完全内藏的部分不改'):
             text, _ = self.run_prompt('Minecraft ' + prompt)
-            self.assertIn('零重面不能排除斜穿', text, prompt)
+            self.assertIn('零重面时仍须查斜穿', text, prompt)
             self.assertIn('始终完全不可见可保留', text, prompt)
             self.assertIn('同骨邻件不能跳过', text, prompt)
 
@@ -401,7 +401,7 @@ class HookTest(unittest.TestCase):
     def test_form_context_is_about_shape_not_object_names(self):
         for prompt in ('Minecraft 盆栽建模', 'Blockbench 制作提起来的布袋模型', 'Minecraft 屋檐模型太有拼装感'):
             text, _ = self.run_prompt(prompt)
-            self.assertIn('部件齐全也可能读错状态', text, prompt)
+            self.assertIn('按整体走势辨认状态', text, prompt)
             self.assertIn('保留该有的刚性', text, prompt)
         for prompt in ('Minecraft 只改硬箱模型贴图颜色', 'Minecraft 配置模型路径', 'Minecraft 写植物生长代码',
                        'Minecraft 画一张盆栽图标', 'Minecraft 数据建模'):
@@ -423,7 +423,7 @@ class HookTest(unittest.TestCase):
             self.assertIn('先看整朵花冠', text, prompt)
             self.assertIn('侧影、遮挡与动作分件', text, prompt)
             self.assertIn('杯状包合', text, prompt)
-            self.assertIn('不把整朵花等同于单张平面', text, prompt)
+            self.assertIn('按层或按瓣保留真实几何', text, prompt)
         for prompt in ('翼膜收尖', '风帆的帆布厚薄比例', '制作带金属风扇叶片的机械模型', '制作厚重的铸铁花瓣模型'):
             text, trace = self.run_prompt('Minecraft ' + prompt)
             self.assertIn('单片厚度', text, prompt)
@@ -437,7 +437,7 @@ class HookTest(unittest.TestCase):
         for prompt in ('制作一把花杖模型', '建模，做有叶片的花盆', '叶子像纸片插在根茎上面',
                        '模型的翅膀像贴上去的', '设计折叠风车模型与启停动画', '只改叶柄的位置'):
             text, _ = self.run_prompt('Minecraft ' + prompt)
-            self.assertIn('单件比例不代替接点', text, prompt)
+            self.assertIn('连主体试一处接点', text, prompt)
             if '叶片' in prompt:
                 self.assertIn('单片厚度', text)
         for prompt in ('给叶柄模型只改色', '画一个叶柄图标', '注册嵌板模型加载器', '插在槽里的物品配方', '数据建模'):

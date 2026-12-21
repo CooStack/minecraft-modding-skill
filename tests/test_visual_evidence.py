@@ -54,7 +54,7 @@ def test_trace_reversal_gaps_and_contraction(tmp_path):
     assert check([(1, 0, 1), (4, 1, 3), (5, 2, 4)], code=1)['gaps'] == [[1, 4]]
     assert '帧号' in check([(1, 0, 1), (2, 1, 3), (2, 2, 4)], code=2)
 
-    # 单调并不代表连续。时间前跳和最大位移可在不同位置，不能直接把瞬时爆发判错。
+    # 单调轨迹中分别定位最大时间前跳和最大位移，保留不同帧段，允许瞬时爆发。
     report = check([(1, 0, 1), (2, 8, 2), (3, 9, 9)])
     assert report['flagged'] == 0
     assert report['largest_steps'] == {'time': {'frames': [1, 2], 'step': 8},
@@ -106,7 +106,7 @@ def test_anchor_reversal_and_released_boundary(tmp_path, segment):
     for f, x, stale in zip(row['frames'], [0, 4, 4, 0, 0], [0, 0, 4, 4, 0]):
         f.update(expected=[x, 2], actual=[stale, 2])
     assert review(tmp_path, [case], [row])['results'][0]['first_alert']['vector'] == [-4, 0]
-    # 解除约束后的货物按自身世界轨迹作参照，而非仍要求跟随平台。
+    # 解除约束后改用货物自身的世界轨迹，此处平台返回，货物停在释放点。
     for f in row['frames']:
         f.update(expected=[4, 2], actual=[4, 2])
     assert review(tmp_path, [case], [row], 0)['flagged'] == 0

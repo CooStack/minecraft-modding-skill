@@ -55,7 +55,7 @@ def verify(row):
         if files or not db.execute('select 1 from files where instr(path,?)=1 limit 1',(row['scope'],)).fetchone():
             raise ValueError('路径范围缺失')
         if not db.execute("select 1 from files where kind='code' and instr(path,?)=1 limit 1",(row['scope'],)).fetchone():
-            row['notes'] += '默认分支没有 Java、Kotlin 或 Scala 源码，不能据此推断模组实现。'
+            row['notes'] += '默认分支没有 Java、Kotlin 或 Scala 源码；请查数据包或目标发行版本对应的源码。'
         if pointers:
             row['notes'] += f'LFS 指针 {pointers} 个，未收录对应对象。'
     bare = cache/(sha+'.git')

@@ -127,7 +127,7 @@ One smoke scenario should prove one integration path. Record offscreen compilati
 
 ## 8. Reuse existing runtime harnesses
 
-Reuse the mod's runtime test harness on the [verified client](minecraft-mcp-recovery.md#启动客户端). Do not let the harness launch a second client. An offscreen GL test does not establish that a game window is hidden.
+Bind the mod's runtime test harness to the [verified client](minecraft-mcp-recovery.md#启动客户端) without launching a second client. For hidden runs, check the client's actual window visibility.
 
 For CooParticlesAPI-style code:
 

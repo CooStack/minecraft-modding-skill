@@ -1,20 +1,20 @@
 # Spectrum / 频谱世界
 
-本文以 Minecraft Java 1.21.1、Fabric `heads/1.21.1-fabric` 的提交 `290af943e1b9de520fd58b44e39c9c4af4859062` 为准：配置标注模组 1.10.6、Fabric Loader 0.16.14、Parchment 2024.11.17（`gradle.properties:6`）。独立的 NeoForge `heads/1.21.1-neoforge` 提交 `2122827f27ced60788365e9c43ed9acef39e0f88` 标注 NeoForge 21.1.249、模组 `1.13.2-1.21.1-neo`，与清单列出的 1.13.1 发行版不同；其加载器与 Curios 依赖见该归档 `gradle.properties:12`、`src/main/templates/META-INF/neoforge.mods.toml:50`，不把实现混入下文。清单没有 Spectrum 的 26.4 条目，不能推出上游不存在移植。
+本文以 Minecraft Java 1.21.1、Fabric `heads/1.21.1-fabric` 的提交 `290af943e1b9de520fd58b44e39c9c4af4859062` 为准：配置标注模组 1.10.6、Fabric Loader 0.16.14、Parchment 2024.11.17（`gradle.properties:6`）。独立的 NeoForge `heads/1.21.1-neoforge` 提交 `2122827f27ced60788365e9c43ed9acef39e0f88` 标注 NeoForge 21.1.249、模组 `1.13.2-1.21.1-neo`，与清单列出的 1.13.1 发行版不同；其加载器与 Curios 依赖见该归档 `gradle.properties:12`、`src/main/templates/META-INF/neoforge.mods.toml:50`。下文仅讨论 Fabric 实现；清单未列 Spectrum 的 26.4 条目，移植情况需另查上游。
 
-Fabric 索引分类计数含 1770 个代码、3617 个模型、2978 个纹理、2857 个配方、200 个动画文件；大包包括注册、揭示进度、交互装置、REI/EMI、Modonomicon、生物、世界生成和客户端表现。配方、战利品、进度、结构及手册条目分属数据资源，视觉分属资产资源。以下是代表性调用链、源码静态观察和独立扩展建议，并非运行结果。
+Fabric 索引分类计数含 1770 个代码、3617 个模型、2978 个纹理、2857 个配方、200 个动画文件；大包包括注册、揭示进度、交互装置、REI/EMI、Modonomicon、生物、世界生成和客户端表现。配方、战利品、进度、结构及手册条目分属数据资源，视觉分属资产资源。以下按代表性调用链整理源码静态观察与独立扩展建议，未做运行验证。
 
 ## 入口如何分开注册、存档和表现？
 
-Fabric 分 common/client 入口，也声明 CCA、REI、EMI 入口。common 先注册内部注册表、墨色和物品数据组件，再装方块、物品、配方类型与序列化器、实体、网络及数据重载；客户端另装模型层、接收器、HUD 和粒子工厂。方块实体 NBT、物品组件、玩家/实体 CCA 与世界 SavedData 不是同一个状态源。加装置时用服务器决定产出，再同步表现；建议先以专服缺客户端类为失败用例。`src/main/resources/fabric.mod.json:31`、`src/main/java/de/dafuqs/spectrum/SpectrumCommon.java:106`、`src/main/java/de/dafuqs/spectrum/SpectrumClient.java:33`。
+Fabric 分 common/client 入口，也声明 CCA、REI、EMI 入口。common 先注册内部注册表、墨色和物品数据组件，再装方块、物品、配方类型与序列化器、实体、网络及数据重载；客户端另装模型层、接收器、HUD 和粒子工厂。排查状态时按归属查方块实体 NBT、物品组件、玩家/实体 CCA 或世界 SavedData。加装置时用服务器决定产出，再同步表现；建议先以专服缺客户端类为失败用例。`src/main/resources/fabric.mod.json:31`、`src/main/java/de/dafuqs/spectrum/SpectrumCommon.java:106`、`src/main/java/de/dafuqs/spectrum/SpectrumClient.java:33`。
 
 ## 为什么发现前看不到某些颜色或配方？
 
-通过探索和制作获得进度；基座配方可同时要求配方阶级和特定进度。配方的秘密标志另有提示文本约定，不等于服务器授权；客户端收到非入服的进度更新后处理解锁提示。揭示与染色显示也有单独客户端回调。扩展时请分开“玩家进度”“浏览器是否显示”和“机器能否执行”，测试新玩家与已解锁玩家并存。`src/main/java/de/dafuqs/spectrum/recipe/pedestal/PedestalRecipe.java:227`、`src/main/java/de/dafuqs/spectrum/api/recipe/GatedRecipe.java:50`、`src/main/java/de/dafuqs/spectrum/SpectrumClient.java:104`。
+通过探索和制作获得进度；基座配方可同时要求配方阶级和特定进度。配方的秘密标志对应提示文本，执行资格由服务器另行检查；客户端收到非入服的进度更新后处理解锁提示。揭示与染色显示也有单独客户端回调。扩展时请分开“玩家进度”“浏览器是否显示”和“机器能否执行”，测试新玩家与已解锁玩家并存。`src/main/java/de/dafuqs/spectrum/recipe/pedestal/PedestalRecipe.java:227`、`src/main/java/de/dafuqs/spectrum/api/recipe/GatedRecipe.java:50`、`src/main/java/de/dafuqs/spectrum/SpectrumClient.java:104`。
 
 ## 基座、配方板与自动出货如何配合？
 
-右击开菜单，格子含制作材料、五种宝石粉、配方板和输出。服务端优先匹配基座配方，可按配置回退原版制作，配方板把候选限制为指定配方；结构阶级、玩家资格、容量都可能挡住制作，不能以配方浏览器显示为准。基座自己存物品、所有者、进度、经验和当前配方标识；成品可尝试送入相邻容器或成为掉落物。扩展先测错误配方板和输出塞满。`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlock.java:178`、`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlockEntity.java:284`、`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlockEntity.java:588`。
+右击开菜单，格子含制作材料、五种宝石粉、配方板和输出。服务端优先匹配基座配方，可按配置回退原版制作，配方板把候选限制为指定配方；选定配方后，服务端还会检查结构阶级、玩家资格和容量。基座自己存物品、所有者、进度、经验和当前配方标识；成品可尝试送入相邻容器或成为掉落物。扩展先测错误配方板和输出塞满。`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlock.java:178`、`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlockEntity.java:284`、`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlockEntity.java:588`。
 
 ## 铁砧破碎和余烬炉何时出货？
 
@@ -30,27 +30,27 @@ Spectrum 附魔台先验结构，手持物品交换，经验存储物可放独�
 
 ## 药剂工坊和发酵桶为何不共享计时？
 
-药剂工坊投基底与试剂，由方块实体走酿造、物品制作或反应三类配方；启动前检查输出空间，数字进度用于菜单。滴定桶装入材料和液体后用彩色木板封桶，右击查询，达到配方时长后潜行右击开桶；无合格配方不能封，未到时不能开。桶的封/开时间是方块实体存的现实时间戳，不是工坊那样按游戏刻推进。扩展发酵配方应测试停服及系统时钟回拨。`src/main/java/de/dafuqs/spectrum/registries/SpectrumRecipeTypes.java:27`、`src/main/java/de/dafuqs/spectrum/blocks/potion_workshop/PotionWorkshopBlockEntity.java:119`、`src/main/java/de/dafuqs/spectrum/blocks/titration_barrel/TitrationBarrelBlock.java:105`、`src/main/java/de/dafuqs/spectrum/blocks/titration_barrel/TitrationBarrelBlockEntity.java:101`。
+药剂工坊投基底与试剂，由方块实体走酿造、物品制作或反应三类配方；启动前检查输出空间，数字进度用于菜单。滴定桶装入材料和液体后用彩色木板封桶，右击查询，达到配方时长后潜行右击开桶；无合格配方不能封，未到时不能开。工坊按游戏刻推进，滴定桶则按方块实体保存的现实时间戳计算封桶和开桶时间。扩展发酵配方应测试停服及系统时钟回拨。`src/main/java/de/dafuqs/spectrum/registries/SpectrumRecipeTypes.java:27`、`src/main/java/de/dafuqs/spectrum/blocks/potion_workshop/PotionWorkshopBlockEntity.java:119`、`src/main/java/de/dafuqs/spectrum/blocks/titration_barrel/TitrationBarrelBlock.java:105`、`src/main/java/de/dafuqs/spectrum/blocks/titration_barrel/TitrationBarrelBlockEntity.java:101`。
 
 ## 宝石采集、墨能与选色器如何衔接？
 
-母岩随机刻生长宝石；水晶药房按周边合格方块和数据加载的模拟条目计算产出，别把所有收集都当成实体掉落吸取。选色器菜单选注册表上的墨色，方块实体另存选色与受容量约束的墨容器；空选择与墨量不足要区别于真实颜色。扩展可先增加模拟条目，另测有效邻居、没有可选墨色和容器已满。`src/main/java/de/dafuqs/spectrum/blocks/gemstone/SpectrumBuddingBlock.java:36`、`src/main/java/de/dafuqs/spectrum/blocks/energy/CrystalApothecaryBlockEntity.java:79`、`src/main/java/de/dafuqs/spectrum/blocks/energy/ColorPickerBlockEntity.java:103`。
+母岩随机刻生长宝石；水晶药房按周边合格方块和数据加载的模拟条目计算产出，这部分产出无需吸取实体掉落物。选色器菜单选注册表上的墨色，方块实体另存选色与受容量约束的墨容器；空选择与墨量不足要区别于真实颜色。扩展可先增加模拟条目，另测有效邻居、没有可选墨色和容器已满。`src/main/java/de/dafuqs/spectrum/blocks/gemstone/SpectrumBuddingBlock.java:36`、`src/main/java/de/dafuqs/spectrum/blocks/energy/CrystalApothecaryBlockEntity.java:79`、`src/main/java/de/dafuqs/spectrum/blocks/energy/ColorPickerBlockEntity.java:103`。
 
 ## 晶体培养装置何时停止生长？
 
 供给配方对应的培养液与墨色；某些配方还要催化剂，催化剂分别修正成长速度与耗墨。服务端方块实体推进阶段，无必要催化剂、介质不符或墨不足不能继续；介质、墨存量和成长阶段属于装置，不由光环决定。扩展建议按配方测试移走介质、误接墨色、重载后的边界。`src/main/java/de/dafuqs/spectrum/blocks/crystallarieum/CrystallarieumBlockEntity.java:140`、`src/main/java/de/dafuqs/spectrum/blocks/crystallarieum/CrystallarieumBlockEntity.java:244`。
 
-## Pastel 网络怎样运输而不只是画连线？
+## Pastel 网络怎样选路和运输物品？
 
-连接节点与容器，支持筛选的节点右击进入菜单；解锁后可持升级件装环，潜行空手卸环。服务端用网络图求路径，按节点优先级推进有耗时的传输，路径不存在不创建传输；世界 SavedData 管理网络，客户端网络类负责呈现。适配其他库存先测节点断开、区块离线或目的端拒收，核算在途货物而非只看连线。`src/main/java/de/dafuqs/spectrum/blocks/pastel_network/nodes/PastelNodeBlock.java:124`、`src/main/java/de/dafuqs/spectrum/blocks/pastel_network/network/PastelTransmissionLogic.java:163`、`src/main/java/de/dafuqs/spectrum/blocks/pastel_network/network/ServerPastelNetworkManager.java:55`。
+连接节点与容器，支持筛选的节点右击进入菜单；解锁后可持升级件装环，潜行空手卸环。服务端用网络图求路径，按节点优先级推进有耗时的传输，路径不存在不创建传输；世界 SavedData 管理网络，客户端网络类负责呈现。适配其他库存先测节点断开、区块离线或目的端拒收，核算来源、在途与目的端的货物总量。`src/main/java/de/dafuqs/spectrum/blocks/pastel_network/nodes/PastelNodeBlock.java:124`、`src/main/java/de/dafuqs/spectrum/blocks/pastel_network/network/PastelTransmissionLogic.java:163`、`src/main/java/de/dafuqs/spectrum/blocks/pastel_network/network/ServerPastelNetworkManager.java:55`。
 
 ## 红石频道、容器权限和接口有什么分别？
 
-给红石收发器对频道，接收端的事件条件检查染料颜色与当前频道，频道取自方块状态。心契箱另用所有者 UUID 和姓名记录身份；通用物品传输查询明确得到空存储，不应假设漏斗能代替本人。滴定桶和神龛则有定向流体接口注册。扩展自动化宜用接口白名单，测错频道和非所有者，不从 GUI 是否能开推导管道权限。`src/main/java/de/dafuqs/spectrum/blocks/redstone/RedstoneTransceiverBlockEntity.java:82`、`src/main/java/de/dafuqs/spectrum/blocks/chests/HeartboundChestBlockEntity.java:93`、`src/main/java/de/dafuqs/spectrum/SpectrumCommon.java:262`。
+给红石收发器对频道，接收端的事件条件检查染料颜色与当前频道，频道取自方块状态。心契箱另用所有者 UUID 和姓名记录身份；通用物品传输查询返回空存储，漏斗无法通过该接口代理所有者取放。滴定桶和神龛则有定向流体接口注册。扩展自动化宜用接口白名单，用错频道和非所有者分别测试 GUI 访问与管道权限。`src/main/java/de/dafuqs/spectrum/blocks/redstone/RedstoneTransceiverBlockEntity.java:82`、`src/main/java/de/dafuqs/spectrum/blocks/chests/HeartboundChestBlockEntity.java:93`、`src/main/java/de/dafuqs/spectrum/SpectrumCommon.java:262`。
 
 ## 如何进入 Deeper Down，维度配置在哪？
 
-指南以破开基岩后出现暗色门作为线索；实际碰撞传送只在服务端允许过门且无冷却时处理。地狱中另有上下基岩层互通路径；Deeper Down 用独立噪声、多噪声生物群系配置，晶体花园、龙腐沼泽等是不同键。维度配置归数据包，冷却归实体。新增入口应测试重入冷却、阻塞落点和返回路径；不要把地狱顶底互通当作进入深层的通用规则。`src/main/resources/assets/spectrum/lang/en_us.json:2522`、`src/main/java/de/dafuqs/spectrum/blocks/DeeperDownPortalBlock.java:119`、`src/main/resources/data/spectrum/dimension/deeper_down.json:4`。
+指南以破开基岩后出现暗色门作为线索；实际碰撞传送只在服务端允许过门且无冷却时处理。地狱中另有上下基岩层互通路径；Deeper Down 用独立噪声、多噪声生物群系配置，晶体花园、龙腐沼泽等是不同键。维度配置归数据包，冷却归实体。新增入口应测试重入冷却、阻塞落点和返回路径；下界顶底互通与进入深层要分开验证。`src/main/resources/assets/spectrum/lang/en_us.json:2522`、`src/main/java/de/dafuqs/spectrum/blocks/DeeperDownPortalBlock.java:119`、`src/main/resources/data/spectrum/dimension/deeper_down.json:4`。
 
 ## 夜间流星、钓鱼和玉藤由谁推进？
 
@@ -70,10 +70,10 @@ Spectrum 附魔台先验结构，手持物品交换，经验存储物可放独�
 
 ## 附属该接数据包、浏览器还是可选集成？
 
-优先添加配方、标签、世界生成或 reload 监听器已有的数据资源，沿服务端配方执行验证，再加 EMI/REI 浏览；Modonomicon 提供游戏内手册。Fabric 集成包按模组已加载、且不在配置跳过名单时启用，Alloy Forgery、Traveler’s Backpack 有注册调用；Create、AE2、Botania 的调用在该快照被注释，不能仅凭类或资源存在认定已启用。附属应分别测本体、两者同装、缺可选依赖、专服，NeoForge 另审。`src/main/java/de/dafuqs/spectrum/SpectrumCommon.java:215`、`src/main/java/de/dafuqs/spectrum/compat/SpectrumIntegrationPacks.java:29`、`src/main/java/de/dafuqs/spectrum/compat/emi/SpectrumEmiPlugin.java:122`、`src/main/java/de/dafuqs/spectrum/compat/REI/REIClientIntegration.java:109`。
+优先添加配方、标签、世界生成或 reload 监听器已有的数据资源，沿服务端配方执行验证，再加 EMI/REI 浏览；Modonomicon 提供游戏内手册。Fabric 集成包按模组已加载、且不在配置跳过名单时启用，Alloy Forgery、Traveler’s Backpack 有注册调用；Create、AE2、Botania 的调用在该快照被注释，这些入口未启用。附属应分别测本体、两者同装、缺可选依赖、专服，NeoForge 另审。`src/main/java/de/dafuqs/spectrum/SpectrumCommon.java:215`、`src/main/java/de/dafuqs/spectrum/compat/SpectrumIntegrationPacks.java:29`、`src/main/java/de/dafuqs/spectrum/compat/emi/SpectrumEmiPlugin.java:122`、`src/main/java/de/dafuqs/spectrum/compat/REI/REIClientIntegration.java:109`。
 
 ## 原创实验与未读范围
 
-建议做一台原创调色气象仪：首次采样只授予发现，后续才允许用带标签的天气样本和指定墨色换滤片，物流只搬滤片。借鉴神龛的定期复核与基座输出检查：双玩家在同台测试权限隔离，将输出塞满、切换天气、卸载区块后重启，核算输入、在制品和产出，确认失败时只有客户端提示而不会多扣料。建议测试而非上游功能。`src/main/java/de/dafuqs/spectrum/blocks/fusion_shrine/FusionShrineBlockEntity.java:147`、`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlockEntity.java:332`。
+建议做一台原创调色气象仪：首次采样只授予发现，后续才允许用带标签的天气样本和指定墨色换滤片，物流只搬滤片。借鉴神龛的定期复核与基座输出检查：双玩家在同台测试权限隔离，将输出塞满、切换天气、卸载区块后重启，核算输入、在制品和产出，确认失败时只有客户端提示而不会多扣料。`src/main/java/de/dafuqs/spectrum/blocks/fusion_shrine/FusionShrineBlockEntity.java:147`、`src/main/java/de/dafuqs/spectrum/blocks/pedestal/PedestalBlockEntity.java:332`。
 
 未逐项读完装饰、作物、食物、雕像、头颅、记忆、爆炸配置、每种生物 AI、结构模板、全配方与全部兼容标签；未做 NeoForge 玩法差异审计、资产许可证审查或任何客户端、专服运行验证。

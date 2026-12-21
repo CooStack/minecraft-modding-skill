@@ -32,16 +32,16 @@ OVERRIDES = {
     'farmers-delight-refabricated': ('MIT', 'https://api.modrinth.com/v2/project/farmers-delight-refabricated', 'Modrinth 项目许可；本体与移植不共用分支或依赖坐标。'),
     'eternal-starlight': ('MIT', 'https://github.com/LeoMinecraftModding/eternal-starlight/blob/1.21.1-arch/LICENSE', '分支根 MIT；复用具体资源前检查资产目录内的例外和来源。'),
     'techreborn': ('MIT', 'https://github.com/TechReborn/TechReborn/blob/26.4/LICENSE.md', '26.4 分支根 MIT；复用具体资源前检查资产目录内的例外和来源。'),
-    'integrated-dynamics': ('MIT', 'https://github.com/CyclopsMC/IntegratedDynamics/tree/master-26#license', '仓库说明代码及图像采用 MIT；本表不默认准许提取任何具体文件。'),
+    'integrated-dynamics': ('MIT', 'https://github.com/CyclopsMC/IntegratedDynamics/tree/master-26#license', '仓库说明代码及图像采用 MIT；提取文件前须逐项核对来源与许可例外。'),
     'toil-and-trouble': ('MIT', 'https://github.com/cassiancc/Toil-and-Trouble#license', '仓库声明 MIT，沿用其内容须保留署名及许可证。'),
-    'enhancedvisuals': ('LGPL；版本待核', f'{MR}/project/enhancedvisuals', '发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。'),
-    'playerrevive': ('LGPL；版本待核', f'{MR}/project/playerrevive', '发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。'),
+    'enhancedvisuals': ('LGPL；版本待核', f'{MR}/project/enhancedvisuals', '发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；核实目标发行版本许可前只供阅读，禁止复制。'),
+    'playerrevive': ('LGPL；版本待核', f'{MR}/project/playerrevive', '发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；核实目标发行版本许可前只供阅读，禁止复制。'),
 }
 
 ASSETS = {
     'farmers-delight': ('https://github.com/vectorwing/FarmersDelight/tree/1.21/src/main/resources/assets/farmersdelight', '1.21', ['models', 'textures'], '案板、烹饪器具及食物模型与贴图的搭配。', 'https://github.com/vectorwing/FarmersDelight/discussions/946'),
     'eternal-starlight': ('https://github.com/LeoMinecraftModding/eternal-starlight/tree/1.21.1-arch/common/src/main/resources/assets/eternal_starlight', '1.21.1-arch', ['models', 'textures'], '方块／物品模型和贴图，另有独立 shaders 目录用于查阅效果边界。', None),
-    'techreborn': ('https://github.com/TechReborn/TechReborn/tree/26.4/src/main/resources/assets/techreborn', '26.4', ['textures'], '机器贴图与状态辨识；这个目录不含模型，不推断模型目录。', None),
+    'techreborn': ('https://github.com/TechReborn/TechReborn/tree/26.4/src/main/resources/assets/techreborn', '26.4', ['textures'], '按机器贴图辨认运行状态；该目录不含模型，模型路径需另查。', None),
 }
 
 ADDON = {
@@ -49,7 +49,7 @@ ADDON = {
     'ae2': ('public_api_hint', 'https://guide.appliedenergistics.org/1.19.2/api', '先区分加工样板与真正的存储／网络扩展。示例文档是旧版，仅定位概念；目标版本查 appeng.api 与对应发行 tag。'),
     'farmers-delight': ('data_pack_hint', 'https://github.com/vectorwing/FarmersDelight/wiki', '只新增菜谱先检查烹饪锅／案板配方与标签；只有新增交互才查 Java，分别对 NeoForge 本体和 Fabric 移植验证。'),
     'cobblemon': ('data_pack_hint', 'https://wiki.cobblemon.com/', '先判断需求是独立的物种／生成数据、外观资源，还是对战规则。实现与素材的授权分别审查。'),
-    'neo-origins': ('data_pack_hint', 'https://github.com/cyberday1/neoorigins', '优先查种族、能力和条件的数据扩展；同名 Origins 扩展不能自动推断兼容。'),
+    'neo-origins': ('data_pack_hint', 'https://github.com/cyberday1/neoorigins', '优先查种族、能力和条件的数据扩展；同名 Origins 扩展须按目标版本核对数据格式和加载条件。'),
     'epic-fight': ('extension_discovery', 'https://github.com/Yesssssman/epicfightmod', '先区分武器兼容数据与技能／动作扩展，再核目标 tag 的公开入口与动作资源契约。'),
     'anvilcraft': ('data_pack_hint', 'https://github.com/Anvil-Dev/AnvilCraft', '新增铁砧砸击工艺优先查配方序列化和数据样例；不要直接复用保留权利的模型和纹理。'),
     'integrated-dynamics': ('extension_discovery', 'https://github.com/CyclopsMC/IntegratedDynamics', '先区分新增方面、运算符和目标机器接口，再按版本验证注册及必需依赖。'),
@@ -68,10 +68,10 @@ malum||单模组展示|BV1DY4y1C7Rp|Malum 灵灾：在 Minecraft 中成为黑魔
 aether||本体及附属实况|BV16UR1YuEsn|完全焕然一新的天堂你见过吗
 twilight-forest|1.21.1|生存实况|BV1ShkpzBE4m|让暮色森林升起太阳
 cobblemon|1.21.1|整合包实况|BV1wKQ6YXEgB|空岛奇遇：Cobblemon 1.6.1
-deeperdarker||整合包实况|BV1ZBDvYhEox|幽匿病毒整合包 EP2（并非单模组）
+deeperdarker||整合包实况|BV1ZBDvYhEox|幽匿病毒整合包 EP2
 yungs-better-dungeons||结构展示|BV129speaEbv|YUNG 的更好的地下城展示视频
 farmers-delight|1.20.1|本体玩法展示|BV1berXBNE74|农夫乐事：烹饪锅、煎锅、案板
-farmers-delight|1.21.1|Fabric 移植的多模组实况|BV1qPHazxEW6|隐居山谷 02（非专片）
+farmers-delight|1.21.1|Fabric 移植的多模组实况|BV1qPHazxEW6|隐居山谷 02
 epic-fight||附属联动实机|BV1tw1PBqEqR|天神剑技：武器招式全演示
 combat-roll||多模组合集|BV1NP411S7WW|合集含 Combat Roll；飞行滚筒是另一模组'''
 
@@ -227,8 +227,8 @@ with (ROOT / 'index.tsv').open('w', encoding='utf-8', newline='') as stream:
                          ','.join(a for asset in r['asset_refs'] for a in asset['kinds']), str(bool(r['addon_route'])).lower()])
 
 out = ['# Minecraft Java 开源模组清单', '',
-       f"截止 {CUTOFF.isoformat()}。共 **{len(records)}** 个去重项目。先按玩法分类，再列优先阅读项；Star 属于对应仓库，不代表实测质量。",
-       '', '版本逐个链接到代表构建。† 表示该精确游戏版本仅确认有 Alpha/Beta 模组文件；其他加载器与发行状态见 JSONL。`—` 表示没有已收录证据。部分模型／纹理有限制，代码许可不是素材许可。', '']
+       f"截止 {CUTOFF.isoformat()}。共 **{len(records)}** 个去重项目。按玩法分类，优先阅读项排在各类前面；Star 记录各仓库在采集时的关注度。",
+       '', '版本逐个链接到代表构建。† 表示该精确游戏版本仅确认有 Alpha/Beta 模组文件；其他加载器与发行状态见 JSONL。`—` 表示没有已收录证据。部分模型／纹理另有限制，须与代码分开核对许可。', '']
 for cat, name in CATEGORIES.items():
     out += [f'## {name}类', '', '| 模组 | 已确认版本 | Git / Stars / 代码许可 | 玩法看点 | 国内演示 |',
             '|---|---|---|---|---|']
@@ -249,7 +249,7 @@ out += ['## 模型与贴图入口', '', '| 模组 | 参考范围 | 目录及许�
 for r in records:
     for a in r['asset_refs']:
         out.append(f"| {r['name']} | {a['note']} | [资源目录（{a['ref']}）]({a['url']}) · [{a['license']}]({a['license_url']}) |")
-out += ['', '目录为渲染资源入口，不代表有 `.bbmodel` 工程。模型／纹理实际复用前仍需检查对应文件的例外与第三方来源。', '', '## 附属开发入口', '', '| 模组 | 先查什么 |', '|---|---|']
+out += ['', '上表定位渲染资源；查找可编辑工程时另搜 `.bbmodel`。复用模型／纹理前须检查对应文件的许可例外与第三方来源。', '', '## 附属开发入口', '', '| 模组 | 先查什么 |', '|---|---|']
 for r in records:
     a = r['addon_route']
     if a:

@@ -2,22 +2,22 @@
 
 ## 功能发现（按影响）
 
-1. **版本归因会改变结论。** 手册中的同一路径可能同时存在于主版、移植版或 26.4。下表的“共用”不得直接算作 1.21.1 引用；即使路径只在主版命中，也只说明可定位，不证明该段叙述成立。研究卡有独立 SHA，不能反过来替正文消歧。建议给每条证据绑定项目、提交、路径和行段。
-2. **有可验证的专题，但未涵盖所有自定义机制。** 以下三项为定向静态抽查，不是 44 项正确率。路径均为表内对应提交的 ZIP 去根目录后路径，Java 路径从 `src/main/java/` 起；手册行号从 `references/community/handbook/` 起。
+1. **按提交定位。** 同一路径可能同时存在于主版、移植版或 26.4。表中“共用”须另查正文所属提交，禁止直接计入 1.21.1 或套用研究卡的独立 SHA。每条证据绑定项目、提交、路径和行段，打开对应源码核实陈述。
+2. **抽查三个专题。** 以下为定向静态检查。路径均为对应提交的 ZIP 去根目录后路径，Java 路径从 `src/main/java/` 起；手册行号从 `references/community/handbook/` 起。
 
 |项目|抽查陈述与结论|正文未解释的独立机制及补查入口|
 |---|---|---|
-|Mekanism|`mekanism.md:23` 的筛选优先、自动弹出兜底与 `mekanism/common/tile/TileEntityLogisticalSorter.java:127–145` 一致，条件是此前没送出且 autoEject 开启。|纸箱搬运不是普通拆方块：`mekanism/common/item/block/ItemBlockCardboardBox.java:68–114` 涉及方块实体限制、访问检查和抑制掉落替换；拆箱另见 `mekanism/common/block/BlockCardboardBox.java:41–75`。应说明失败时原方块与内容如何处理。|
-|AE2|`ae2.md:11` 的工具先取本地再从网补、配方充能有概率，与 `appeng/blockentity/misc/ChargerBlockEntity.java:56–57,162–190` 一致。阈值 1599，随机值大于 0.8 才进入转换，并非达到阈值立即成功。|熵操纵器的世界交互：`appeng/items/tools/powered/EntropyManipulatorItem.java:154–198,221–275,298–304` 区分耗能、原地熔炼和方块／流体结果，不能从充能器或水中转化推导。|
+|Mekanism|`mekanism.md:23` 的筛选优先、自动弹出兜底与 `mekanism/common/tile/TileEntityLogisticalSorter.java:127–145` 一致，条件是此前没送出且 autoEject 开启。|纸箱搬运：`mekanism/common/item/block/ItemBlockCardboardBox.java:68–114` 涉及方块实体限制、访问检查和抑制掉落替换；拆箱另见 `mekanism/common/block/BlockCardboardBox.java:41–75`。应说明失败时原方块与内容如何处理。|
+|AE2|`ae2.md:11` 的工具先取本地再从网补、配方充能有概率，与 `appeng/blockentity/misc/ChargerBlockEntity.java:56–57,162–190` 一致。达到阈值 1599 后，随机值大于 0.8 才进入转换。|熵操纵器的世界交互：`appeng/items/tools/powered/EntropyManipulatorItem.java:154–198,221–275,298–304` 区分耗能、原地熔炼和方块／流体结果。|
 |Create|`create.md:21` 的带上加工及 `studies.json` 中 create 卡的失速放行、模拟后再实际处理，与 `com/simibubi/create/content/kinetics/press/BeltPressingCallbacks.java:22–50` 一致；正在运行时入带先 HOLD，中点才实际尝试。|剪贴板跨机器复制设置：`com/simibubi/create/content/equipment/clipboard/ClipboardValueSettingsHandler.java:120–151,241–257` 区分行为和方块实体的可复制接口、左右键；同目录 `ClipboardBlockEntity.java:40–63,99–117` 另管编辑状态和地址提示。|
 
 ## 技能合规与检索边界
 
-`scripts/mc_ideas.py:10–17,20–25,41–44` 的 1.21.1 检索读取研究卡，匹配卡文本时排除 sources；另一版本读对照页。此入口不是手册全文检索，也不能证明每个子系统已审查。建议分开标记索引存在、正文解释、源码复核和运行验证。未引用不等于未读；未解释不等于上游功能缺失，也不单独认定违规。没有执行上游代码或启动客户端，未修改运行技能。
+`scripts/mc_ideas.py:10–17,20–25,41–44` 的 1.21.1 检索读取研究卡，匹配时排除 sources；另一版本读对照页。建议分开标记索引存在、正文解释、源码复核和运行验证。缺引用或说明时，记录待核项，另查原文和上游实现。本次未执行上游代码、启动客户端或修改运行技能。
 
 ## 全量文件计数
 
-以 `references/community/manifest.json` 的 1.21.1 主项目与 `studies.json` 的 id、sha 同时匹配。逐提交取 `research/community-cache/<sha>.sqlite` 的 files.path 与同名 ZIP 去顶层后的实际文件交集，限制 manifest.scope。代码为 code，资源为 animation、data、model、recipe、state、tag、texture；不含 other、构建、许可和 mixin 配置。每类依次列分母、手册独有路径、手册共用路径、卡片路径。手册仅匹配反引号内冒号前完整路径，与同项目其他清单提交的 SQLite 路径比对；卡片只取 sources。均按文件去重，卡片与手册可能重叠，不相加。未识别简写、纯类名和目录，不检查全体行号或语义；独有与共用之和仅是路径匹配上界，不是阅读率。索引页与跨项目专题页不计。
+以 `references/community/manifest.json` 的 1.21.1 主项目与 `studies.json` 的 id、sha 同时匹配。逐提交取 `research/community-cache/<sha>.sqlite` 的 files.path 与同名 ZIP 去顶层后的实际文件交集，限制 manifest.scope。代码为 code，资源为 animation、data、model、recipe、state、tag、texture；不含 other、构建、许可和 mixin 配置。每类依次列分母、手册独有路径、手册共用路径、卡片路径。手册仅匹配反引号内冒号前完整路径，与同项目其他清单提交的 SQLite 路径比对；卡片只取 sources。均按文件去重，卡片与手册可能重叠，不相加。简写、纯类名、目录、索引页与跨项目专题页不计。独有与共用之和是路径匹配上界，行号和语义另查。
 
 |项目与主 SHA 前缀|代码总|独有|共用|卡|资源总|独有|共用|卡|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

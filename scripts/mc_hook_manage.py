@@ -166,7 +166,7 @@ def _process_command(kind, cache, env):
         return [sys.executable, '-B', '-X', 'utf8', str(SCRIPTS / 'mc_codex.py')], env
     node = shutil.which('node')
     if not node:
-        raise RuntimeError('DSH 性能基准需要 Node.js；未找到 node 可执行文件。')
+        raise RuntimeError('DSH 性能基准需要 Node.js，请将 node 所在目录加入 PATH')
     driver = Path(cache) / 'dsh-driver.mjs'
     driver.write_text(_dsh_driver(), encoding='utf8')
     run_env = env.copy()
@@ -210,7 +210,7 @@ def benchmark(iterations=100, process_iterations=20):
 
     mc_index.check()
     if iterations < 1 or process_iterations < 1:
-        raise ValueError('基准迭代次数必须大于零')
+        raise ValueError('iterations 和 process_iterations 均须大于 0')
     with _benchmark_environment() as (cache, env):
         mc_environment.clear_cache()
         core = _measure_core(iterations)
@@ -250,7 +250,7 @@ def _preflight(action, target, root):
                 raise FileNotFoundError('DSH 目标缺少文件：' + ', '.join(missing))
             python = os.getenv('MC_DSH_PYTHON') or ('python' if os.name == 'nt' else 'python3')
             if not shutil.which(python):
-                raise FileNotFoundError(f'找不到 DSH 所需 Python：{python}')
+                raise FileNotFoundError(f'找不到 {python}，请用 MC_DSH_PYTHON 指定 Python 3.10+ 解释器路径')
         results.append(handlers[name](action, root, True))
     return results
 
@@ -263,7 +263,7 @@ def _manage(action, target, root, apply):
     if not apply or action == 'doctor':
         return preflight
     targets = ('dsh', 'codex') if target == 'all' else (target,)
-    # DSH 的管理 API 不修改配置；它只返回插件管理器中的人工操作说明。
+    # DSH 返回插件管理器操作步骤，Codex 写入配置。
     return [handlers[name](action, root, False) for name in targets]
 
 
@@ -287,18 +287,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('install', 'update', 'uninstall', 'doctor',
                                            'build-index', 'benchmark', 'clear-cache', 'explain'))
-    parser.add_argument('--target', choices=('codex', 'dsh', 'all'), default='all')
-    parser.add_argument('--root', type=Path, help='项目级安装目录；DSH 插件仅支持用户配置档')
+    parser.add_argument('--target', choices=('codex', 'dsh', 'all'), default='all',help='安装、更新、卸载或检查的宿主，默认 all；DSH 返回配置档操作步骤')
+    parser.add_argument('--root', type=Path, help='--target codex 的项目根目录，配置写入 .codex/hooks.json；省略时使用用户配置')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--apply', action='store_true', help='通过预检后执行 Codex 配置变更；默认 dry run')
-    mode.add_argument('--dry-run', action='store_true', help='只预览，不写配置（默认行为）')
+    mode.add_argument('--dry-run', action='store_true', help='预览 install、update 或 uninstall 的配置变化（默认）；build-index 和 clear-cache 不提供预览')
     parser.add_argument('--prompt', help='explain 所用的提示词')
-    parser.add_argument('--cwd', type=Path, help='explain 用于项目识别的工作目录')
-    parser.add_argument('--budget', type=int, help='explain 注入预算，最大值由核心限制')
-    parser.add_argument('--iterations', type=int, default=100, help='共享核心基准迭代数')
+    parser.add_argument('--cwd', type=Path, help='explain 识别工程的起始目录，默认当前目录')
+    parser.add_argument('--budget', type=int, help='explain 注入预算（按 UTF-8 字节数/3 向上取整）；上限为 1500 与 MC_HOOK_BUDGET 的较小值，≤0 关闭注入')
+    parser.add_argument('--iterations', type=int, default=100, help='共享核心基准迭代数，默认 100，最少 1')
     parser.add_argument('--process-iterations', type=int, default=20,
-                        help='Codex 与 DSH 子进程基准迭代数')
+                        help='Codex 和 DSH 每项子进程基准迭代数，默认 20，最少 1')
     args = parser.parse_args()
+    if args.dry_run and args.action in ('build-index','clear-cache'):
+        effect = '重建并替换本地索引' if args.action == 'build-index' else '清空项目探测和已推送记录缓存'
+        parser.error(f'{args.action} 会{effect}，不支持 --dry-run；本次未执行')
     try:
         if args.action == 'build-index':
             import mc_index

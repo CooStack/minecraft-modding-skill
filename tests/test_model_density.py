@@ -54,7 +54,7 @@ def test_flat_box_density_uses_only_real_surfaces(tmp_path, size):
     plane = geo([0,0])
     plane['minecraft:geometry'][0]['bones'][0]['cubes'][0]['size'] = size
     assert 'faces=2 U=2/2/2 V=1/1/1' in compare(tmp_path, plane, java(2), 0)
-    # 未展开时不能把密度可算误报为逐面像素已核实。
+    # 隐式盒式 UV 可计算密度，逐面像素统计仍需核对实际展开。
     report = face_report(tmp_path, plane, '--texture', tmp_path/'a.png', code=2)
     assert not report['faces'] and len(report['gaps']) == 2
 
@@ -99,6 +99,13 @@ def test_resolution_lock_checks_every_face_axis_and_rotation(tmp_path):
 @pytest.mark.parametrize('bad',[geo([15,15]),geo(dict(north=dict(uv=[0,0]))),java(0),dict(parent='item/generated')])
 def test_unknown_never_passes(tmp_path,bad):
     assert '无法比较' in compare(tmp_path,java(2),bad,2)
+
+
+def test_bad_uv_reports_affected_face_and_canvas(tmp_path):
+    text = compare(tmp_path,java(2),java(2,17),2)
+    assert 'root#2.north' in text and '16×16' in text
+    text = compare(tmp_path,java(2),geo(dict(north=dict(uv=[0,0]))),2)
+    assert '缺少必需字段' in text and 'uv_size' in text
 
 
 def face_report(tmp_path,data,*args,code=0):

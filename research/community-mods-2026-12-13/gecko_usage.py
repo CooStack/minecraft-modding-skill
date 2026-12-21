@@ -101,21 +101,22 @@ def main():
             print(project,versions,len(hits['导入']),flush=True)
             purpose = {'occultism':'实体与方块实体动画：从实例缓存、控制器追到模型骨骼、附着物与发光渲染层。',
                        'theurgy':'炼金设备与物品：对照方块实体和手持物的模型、渲染器及运行状态动画。',
-                       'epic-fight':'兼容适配：沿盔甲渲染器、骨骼与几何数据转换追查外部模型接入，不代表角色动作系统依赖 GeckoLib。'}
+                       'epic-fight':'兼容适配：沿盔甲渲染器、骨骼与几何数据转换追查外部模型接入。角色动作由 Epic Fight 的动画器驱动。'}
             sections.extend([purpose.get(project,'按下列类型与调用点核对接入范围。'),''])
         for kind,title in [('导入','直接导入及关键符号行'),('示例','示例或测试'),('类名','完整类名字符串候选，按出现次数计'),('其他','待核对的代码提及'),('构建','构建脚本线索'),('元数据','版本属性、目录或加载器声明'),('格式','资源命名样本')]:
             if hits[kind]:
                 sections.extend([f'**{title}**','',*['- '+item for item in hits[kind]],''])
     header = ['# GeckoLib 在主模组中的使用证据','',
               f"默认分支 {len(current)} 个项目；历史清单 1.21.1 共 {sum(r['mc']=='1.21.1' for r in historical)} 条、26.4 共 {sum(r['mc']=='26.4' for r in historical)} 条。按项目与提交合并为 {len(groups)} 行。排除社区移植、冲突快照和 GeckoLib 本库；多项目仓库仅扫描清单子目录。",'',
-              '读法：先看直接导入，再按文件后的行号区分实现接口、类型引用、方法定义与调用。去除注释和字符串后查 Java、Kotlin、Scala、Groovy 的 `com.geckolib`、`software.bernie.geckolib` 或 `software.bernie.geckolib3` 导入；示例按路径分列。其他源码只计标识符提及。构建脚本可能只配置仓库或可选依赖，元数据不代表已编译。资源按 `.geo.json`、`.animation.json` 或 `.animation.json5` 文件名统计，不能凭格式判断使用了该库。','',
-              '每个归档核验 SHA-256。额外查找注释外、双引号中完整的库限定名，按字符串出现次数单独计数，可能与其他列重叠。命中不能单独证明反射调用；不解析拼接、动态表达式、传递依赖、未收录子模块或运行时加载。零命中不等于不存在。head 不代表历史版本，具体依赖以目标工程的解析结果为准。','',
+              '读法：先看直接导入，再按文件后的行号区分实现接口、类型引用、方法定义与调用。去除注释和字符串后查 Java、Kotlin、Scala、Groovy 的 `com.geckolib`、`software.bernie.geckolib` 或 `software.bernie.geckolib3` 导入；示例按路径分列。其他源码只计标识符提及。构建脚本可能只配置仓库或可选依赖；元数据记录声明，编译情况查构建结果。资源按 `.geo.json`、`.animation.json` 或 `.animation.json5` 文件名统计，实际使用的库查资源加载入口。','',
+              '每个归档核验 SHA-256。注释外、双引号中完整的库限定名按字符串出现次数单独计数，可能与其他列重叠。命中后沿类名查反射调用；零命中时可补查扫描未覆盖的字符串拼接、动态表达式、传递依赖、未收录子模块和运行时加载。`head` 指默认分支快照，查历史版本时选对应提交，具体依赖以目标工程的解析结果为准。','',
               '## 从用途选项目','',
+              '- 核对实战动作时，从服务端切招、同步刻追到控制器、附着层和实际姿势。确认片段覆盖目标时刻后，按[逐招时序表](../encounter-review.md#逐招时序表)检查迟加入、反制中断和死亡切换。',
               '- [Occultism](geckolib/occultism.md)：查 Afrit、StorageController 和发光层；比较默认分支的渲染状态与历史提交的骨骼处理。',
               '- [Theurgy](geckolib/theurgy.md)：查 CalcinationOven 和 Distiller，从运转条件、动画控制器追到两套渲染入口。',
-              '- [Epic Fight](geckolib/epic-fight.md)：查 `compileOnly`、兼容模块与几何转换；不要据此判断整个动作系统的底层实现。',
+              '- [Epic Fight](geckolib/epic-fight.md)：查 `compileOnly`、兼容模块与几何转换；角色动作切换另查 Epic Fight 的客户端动画器。',
               '- [Neo Origins](geckolib/neo-origins.md)：没有直接导入，但有双包名反射调用；按消息、替身实例和触发名排查。',
-              '- 识别弱证据：Immersive Portals 的 `enable_geckolib` 为 `false`；Mekanism 的相关配置用于数据生成；Malum 配置仓库。Cobblemon 与 Spectrum 的同名格式不证明接入。','',
+              '- 按用途核对配置：Immersive Portals 的 `enable_geckolib` 为 `false`；Mekanism 的相关配置用于数据生成；Malum 配置仓库。Cobblemon 与 Spectrum 命中资源文件名，需另查加载这些文件的代码。','',
               '## 提交覆盖','']
     if not current:
         header.insert(2,'**尚未扫描默认分支；仅供历史清单核对。**\n')

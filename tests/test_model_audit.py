@@ -373,7 +373,7 @@ def test_nested_part_emerges_as_depth_decreases_and_returns(resources, atlas):
     report = json.loads(out.read_bytes())
     assert not report['clips']['slide']['risks'] and not report['blocked']
     assert [s for s in report['manual'] if '候选' in s] == ['失去包覆候选 slide 0.5s pin#1 / shell#1']
-    # 不提供材质或在外壳开透明孔，均不能仅凭内件尺寸豁免。
+    # 缺材质或外壳有透明孔时，保留内件的相交候选。
     atlas.putpixel((5,5),0)
     perforated = atlas.convert('RGBA')
     perforated.putalpha(atlas)
@@ -548,6 +548,7 @@ def test_cli_skips_unsupported_clips_without_losing_valid_result(resources):
     report = json.loads(out.read_bytes())
     assert set(report['clips']) == {'turn', 'idle'}
     assert set(report['skipped']) == set(bad) | {'orphan', 'scale', 'boolean_length', 'string_length'}
+    assert '首键在 0.1 秒' in report['skipped']['missing_start'] and '目标后端' in report['skipped']['missing_start']
     assert 'customEase' in report['skipped']['easing'] and 'catmullrom' in report['skipped']['spline']
     assert '未覆盖' in text
 
@@ -564,7 +565,7 @@ def test_cli_scans_geo_plane_and_other_boxes_and_preserves_existing_report(resou
     assert report['parts']['body#1']['plane']=={'-X':'unknown','+X':'unknown'}
     assert [r['pair'] for r in report['faces'] if r['kind']=='coplanar']==[
         ['body#1','body#2'],['body#2','body#3']]
-    invoke(geo, out, '--near', 1, code=2)
+    assert '新文件名' in invoke(geo, out, '--near', 1, code=2)
     assert out.read_bytes() == before
 
 
@@ -650,7 +651,11 @@ def test_repair_must_not_move_relative_resources_out_of_directory(resources):
 @pytest.mark.parametrize('args', [('--hit', 0.2), ('--clip', 'turn'), ('--fps', 0), ('--near', 'nan'), ('--near',0)])
 def test_cli_rejects_invalid_options(resources, args):
     geo, _, out = resources
-    invoke(geo, out, *args, code=2)
+    error = invoke(geo, out, *args, code=2)
+    if args[0] in ('--fps', '--near'):
+        assert '--fps 须为 1–240' in error and '--near' in error and '0.01' in error and '模型单位' in error
+    else:
+        assert '--clip 需要 --animations' in error
     assert not out.exists()
 
 
@@ -766,5 +771,7 @@ def test_cli_rejects_invalid_resources(resources, bad):
         texture = geo.with_name('size.png')
         pytest.importorskip('PIL.Image').new('RGBA', (16, 16)).save(texture)
         args = ['--texture', texture.name]
-    invoke(geo, out, *args, code=2)
+    message = invoke(geo, out, *args, code=2)
+    if bad == 'texture':
+        assert all(s in message for s in ('16×16', '32×32', '1:1', '另验原图透明度'))
     assert not out.exists()

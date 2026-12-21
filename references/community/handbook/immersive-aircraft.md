@@ -16,7 +16,7 @@
 
 ## 双翼机如何起飞、滑翔和着陆
 
-双翼机采用固定翼控制，先增油门获得速度，再用俯仰离地。油门目标、平滑后的实际功率、推力和速度分属不同阶段。父类根据飞行方向、高度变化和滑翔参数更新速度，再处理摩擦、着地俯仰回正及风扰。减油门在一定操作条件下会触发刹车，近地低速不保证能抬升。机翼类扩展宜先调升力、摩擦和滑翔参数，并对比满功率起飞与断油滑翔。`common/src/main/java/immersive_aircraft/entity/AirplaneEntity.java:31` `common/src/main/java/immersive_aircraft/entity/AirplaneEntity.java:61` `common/src/main/java/immersive_aircraft/entity/AircraftEntity.java:142`
+双翼机采用固定翼控制，先增油门获得速度，再用俯仰离地。油门目标、平滑后的实际功率、推力和速度分属不同阶段。父类根据飞行方向、高度变化和滑翔参数更新速度，再处理摩擦、着地俯仰回正及风扰。减油门在一定操作条件下会触发刹车，近地低速时可能无法抬升。机翼类扩展宜先调升力、摩擦和滑翔参数，并对比满功率起飞与断油滑翔。`common/src/main/java/immersive_aircraft/entity/AirplaneEntity.java:31` `common/src/main/java/immersive_aircraft/entity/AirplaneEntity.java:61` `common/src/main/java/immersive_aircraft/entity/AircraftEntity.java:142`
 
 ## 飞艇、货运飞船和战斗飞艇怎样分工
 
@@ -72,4 +72,4 @@
 
 ## 原创玩法验证与未读范围
 
-可设计风暴救援任务，用货运飞船装补给，抵达水上接应点后换竹制浮筒飞机，把换座、货物交接、低油告警和落水复飞串成验收。建议先做两加载器的数据包重载与掉线重登测试，再做空仓和满仓的 UI 核对。该玩法为测试构想，模组的告警和座位规则可从下列入口验证。未逐一读完全部配方、语言键、音频样本、各贴图图层、弹体伤害细节与全部 Mixin 注入点。运行表现和附属模组版本矩阵未实测。发行标注 GPL-3.0-only，模型、贴图与第三方素材尚未单独核查复用权。`common/src/main/java/immersive_aircraft/entity/EngineVehicle.java:200` `common/src/main/java/immersive_aircraft/entity/VehicleEntity.java:213`
+可设计风暴救援任务，用货运飞船装补给，抵达水上接应点后换竹制浮筒飞机，把换座、货物交接、低油告警和落水复飞串成验收。建议先做两加载器的数据包重载与掉线重登测试，再做空仓和满仓的 UI 核对。告警和座位规则可从下列入口验证。未逐一读完全部配方、语言键、音频样本、各贴图图层、弹体伤害细节与全部 Mixin 注入点。运行表现和附属模组版本矩阵未实测。发行标注 GPL-3.0-only，模型、贴图与第三方素材尚未单独核查复用权。`common/src/main/java/immersive_aircraft/entity/EngineVehicle.java:200` `common/src/main/java/immersive_aircraft/entity/VehicleEntity.java:213`

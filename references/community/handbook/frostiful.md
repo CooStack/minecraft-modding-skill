@@ -6,7 +6,7 @@
 
 ## 气候如何降低体温？
 
-寒冷群系按标签选 Thermoo 环境，基础值可随季节变化，例如寒冷气候春秋 −5、夏季 5、冬季 −15，缺季节回退春季。天空光达到资源阈值 13 时另有 +10 K 偏移。服务端玩家回调读取采样温度，超过配置阈值时不扣体温，否则换算为 Thermoo 温度点，湿润时放大负值。生效还受频率、体温比例下限、配置和被动冻结游戏规则限制。扩展新群系时先配环境及排除标签，再测阈值两侧，避免把环境读数当玩家体温。`src/main/resources/data/frostiful/thermoo/environment_provider/set_temperature/cold_climate.json:2` `src/main/resources/data/frostiful/thermoo/environment_provider/modifier/sun_light.json:2` `src/main/java/com/github/thedeathlycow/frostiful/survival/ServerPlayerEnvironmentTickListeners.java:26`
+寒冷群系按标签选 Thermoo 环境，基础值可随季节变化，例如寒冷气候春秋 −5、夏季 5、冬季 −15，缺季节回退春季。天空光达到资源阈值 13 时另有 +10 K 偏移。服务端玩家回调读取采样温度，超过配置阈值时不扣体温，否则换算为 Thermoo 温度点，湿润时放大负值。生效还受频率、体温比例下限、配置和被动冻结游戏规则限制。扩展新群系时先配环境及排除标签，在阈值两侧分别记录环境采样值和玩家体温变化。`src/main/resources/data/frostiful/thermoo/environment_provider/set_temperature/cold_climate.json:2` `src/main/resources/data/frostiful/thermoo/environment_provider/modifier/sun_light.json:2` `src/main/java/com/github/thedeathlycow/frostiful/survival/ServerPlayerEnvironmentTickListeners.java:26`
 
 ## 怎样回暖，为什么会发抖和耗饥饿？
 

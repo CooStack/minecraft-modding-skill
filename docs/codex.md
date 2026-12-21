@@ -14,7 +14,7 @@ python -X utf8 -c "from pathlib import Path; from scripts.mc_codex import manage
 
 项目级写入 `.codex/hooks.json`。用户级把第二个参数换为 `None`，写入 `$CODEX_HOME/hooks.json`（未设置时为 `~/.codex/hooks.json`）。通常只装一层。注册命令引用当前 Python 和适配器的绝对路径，不要把生成的机器配置或备份提交到版本库。Windows 使用 PowerShell 的 `&` 和单引号路径，其他平台使用 POSIX shell；若客户端强制使用 `cmd.exe`，不能直接执行 PowerShell 命令。
 
-重启 Codex，确认项目受信任，在 `/hooks` 中检查处理器并按客户端提示审核。`doctor` 检查本地注册，不代表客户端已启用或批准。若看不到事件，先核实客户端版本、所在项目、实际 `CODEX_HOME` 和组织策略。若重复触发，检查用户层、项目层及 `config.toml` 中的同类声明。安装器不修改信任设置或 TOML。
+用 `doctor` 核对本地注册。重启 Codex，确认项目受信任，在 `/hooks` 中检查启用状态并按提示审核。看不到事件时核实客户端版本、所在项目、实际 `CODEX_HOME` 和组织策略。重复触发时检查用户层、项目层及 `config.toml` 中的同类声明。安装器保留原有信任设置和 TOML。
 
 ## 更新、卸载与回滚
 
@@ -32,6 +32,6 @@ Codex 向标准输入发送 JSON。仅处理 `hook_event_name=UserPromptSubmit`�
 
 无匹配、其他事件或输入异常时不输出上下文，不阻塞提交。异常诊断仅向标准错误写入异常类型，不回显提示。可运行 `python -X utf8 -B -m unittest discover -s tests -p test_mc_codex.py` 在临时目录测试注册命令、协议与配置恢复，不需要真实账号。
 
-**Windows 实测：Codex CLI 0.177.4。** 使用临时 `CODEX_HOME`、空白项目、合成提示和不连接模型的本地回环端点。`app-server --stdio` 的 `hooks/list` 同时发现用户级与项目级声明，均无警告或错误；首次发现为 `untrusted`，修改命令后原批准会变为 `modified`，需要再次审核。仅信任测试中的用户级处理器后，提交“Minecraft NeoForge 1.21.1 添加机器方块实体”，`hook/completed` 返回 `status=completed`，`entries` 中出现 `kind=context` 和带来源的本地知识库内容。该测试验证到客户端接收上下文为止，不代表模型已采纳建议。单独运行 `debug prompt-input` 不能证明钩子执行成功。
+**Windows 实测：Codex CLI 0.177.4。** 使用临时 `CODEX_HOME`、空白项目和本地回环端点，测试到客户端接收上下文为止。`app-server --stdio` 的 `hooks/list` 同时发现用户级与项目级声明，均无警告或错误；首次发现为 `untrusted`，修改命令后为 `modified`，需要再次审核。仅信任用户级处理器后提交“Minecraft NeoForge 1.21.1 添加机器方块实体”。用 `hook/completed` 核对执行结果：`status=completed`，`entries` 中有 `kind=context` 和带来源的知识库内容。
 
 OpenAI 官方源码：[配置文件](https://github.com/openai/codex/blob/main/codex-rs/config/src/hook_config.rs)、[事件与命令字段](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/hooks.rs)、[配置发现](https://github.com/openai/codex/blob/main/codex-rs/hooks/src/engine/discovery.rs)、[命令执行](https://github.com/openai/codex/blob/main/codex-rs/hooks/src/engine/command_runner.rs)、[提交事件处理](https://github.com/openai/codex/blob/main/codex-rs/hooks/src/events/user_prompt_submit.rs)。以实际安装版本为准。

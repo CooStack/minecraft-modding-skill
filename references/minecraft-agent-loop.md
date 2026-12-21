@@ -1,6 +1,6 @@
 # End-to-End Minecraft Agent Loop
 
-Use this reference when a task covers the integrated Codex, Minecraft MCP, client Mod, and Laya workflow. It states architecture and acceptance criteria, not proof that components are implemented or available. Before operating any component, inspect the tools and service interfaces actually exposed in the current session; do not infer missing methods or capabilities.
+For integrated Codex, Minecraft MCP, client Mod and Laya tasks, check the tools and service interfaces exposed in this session before operating each component.
 
 ## Component Responsibilities
 
@@ -46,12 +46,12 @@ Use server-provided timestamps, frame identifiers, and state versions when they 
 
 - Prefer structured client state from the Mod/Minecraft MCP for facts such as player status, world, inventory, nearby objects, and action results, but only rely on fields the active protocol actually supplies. Use the screenshot as a visual input for scene, GUI, and rendering context. If visual and structured evidence conflict, preserve both observations and resolve the conflict before acting.
 - Obtain the ordinary gameplay image through the exposed Minecraft MCP screenshot path. When that path reads a client texture or framebuffer/FBO, use the existing client-owned render output at a safe frame boundary. Do not alter the live render target or add a parallel FBO solely to feed screenshots into the agent loop. If an additional capture target is necessary for a rendering feature, verify its ownership, thread, lifecycle, resize behavior, and graphics-state restoration under the target Minecraft version; follow [minecraft-smoke.md](minecraft-smoke.md).
-- RenderDoc is for explicit GPU/framebuffer/render-pipeline diagnosis when available and authorized. It is not the ordinary screenshot stream, a source of structured gameplay state, or a required component of the runtime agent loop. Do not claim a RenderDoc capture exists unless it was actually produced and inspected.
+- Use RenderDoc only for authorized GPU, framebuffer or render-pipeline diagnosis. Report inspected captures. Use Minecraft MCP for normal screenshots and structured game state.
 - Follow [test-client authorization](agent-client.md#启动测试端). Frame inspection does not authorize extra input or desktop automation.
 
 ## One-Click Client Mod Installation
 
-One-click installation is a product scenario, not a second installer or permission to modify a client. For mod verification use the existing service's [managed preparation and launch rules](minecraft-mcp-recovery.md#启动客户端). Verify the selected instance actually loaded the expected artifact and connected. Neither a successful build nor a copy proves this. Keep MCP service, Laya, Java and loader prerequisites separate.
+Use the existing service's [authorization, preparation and launch flow](minecraft-mcp-recovery.md#启动客户端). Keep MCP service, Laya, Java and loader prerequisites separate. Verify the selected instance loaded the expected artifact and connected.
 
 ## Acceptance Checklist
 

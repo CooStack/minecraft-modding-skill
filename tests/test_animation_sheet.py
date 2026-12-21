@@ -116,8 +116,9 @@ def test_blind_cut_excludes_release_from_images_and_denominator(tmp_path):
     assert len(index['pages']) == 3 and all(p['frames'] == [0, 1] for p in index['pages'])
     assert index['coverage']['total'] == 6
     for cut in ('nan', '0', '0.21'):
-        run(path, '--out', tmp_path / 'bad', '--blind', '--before', cut, fails=True)
-    run(path, '--out', tmp_path / 'bad', '--before', '0.1', fails=True)
+        error = run(path, '--out', tmp_path / 'bad', '--blind', '--before', cut, fails=True)
+        assert '--before' in error and ('有限秒数' if cut == 'nan' else '(0.0, 0.2] 秒') in error
+    assert '--blind 同用' in run(path, '--out', tmp_path / 'bad', '--before', '0.1', fails=True)
 
 
 def test_compare_rejects_mixed_playback(tmp_path):
@@ -139,8 +140,8 @@ def test_batches_and_recorded_coverage(tmp_path):
     coverage = read(index)['coverage']
     assert coverage['percent'] == 50
     assert [g['frames'] for g in coverage['pending_ranges']] == [[40, 79], [40, 79], [80, 80]]
-    run(index, '--reviewed', 1, 2, 3, 4, 5, 6, fails=True)
-    run(index, '--reviewed', 6, 7, fails=True)
+    assert '最多 5 页' in run(index, '--reviewed', 1, 2, 3, 4, 5, 6, fails=True)
+    assert '1–6' in run(index, '--reviewed', 6, 7, fails=True)
     run(index, '--reviewed', 3, 4, 5, 6, '--visual-tokens', 213, '--seconds', 6)
     data = read(index)
     assert data['coverage']['percent'] == 100 and not data['coverage']['pending_ranges']

@@ -127,7 +127,7 @@ def main():
     assert len(groups)==44
     output=[]
     index=['# 社区模组子系统手册','','[离线全文阅读与搜索](read.html) · [设计案例](../ideas.md) · [版本覆盖](../coverage.md)','',
-           '正文来自固定快照的静态研究。章节数量包含范围说明、扩展构想等内容，不代表经实测的独立功能数。每篇末尾的研究边界与版本信息优先于类比。','']
+           '各篇按固定提交分析源码，节数包含范围说明和扩展构想。将做法迁移到其他版本前，先核对篇末的适用范围与版本信息。','']
     gaps=[]
     total=Counter()
     for key,rows in [*groups.items(),('deep-systems',[])]:
@@ -149,7 +149,7 @@ def main():
         for i,(title,body) in enumerate(chapters):
             output.append(f'<section id="{key}-{i}"><h2>'+escape(title)+'</h2>'+body+'</section>')
         if rows:
-            output.append('<details><summary>核查范围 · 源码包与正文引用</summary><p>按提交分别统计。右列是正文中能唯一定位到该提交的文件数 / 包内源码文件数。零不代表未读；多版本同路径未计入。只检查路径和行号，不证明行为或兼容性。</p>')
+            output.append('<details><summary>核查范围 · 源码包与正文引用</summary><p>按提交核对引用路径和行号。右列为正文可唯一定位到该提交的文件数 / 包内源码文件数。多版本共用路径不计入分子，因此引用数可能为零。行为与兼容性另按目标版本验证。</p>')
             for r in rows:
                 output.append('<h3>'+escape(r['mc']+' · '+r['ref']+' · '+r['sha'][:12]+' · '+r['status'])+'</h3>')
                 if r.get('warning'):

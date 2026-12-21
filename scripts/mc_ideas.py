@@ -129,14 +129,14 @@ def system_cards(root):
         for pos,row in enumerate(file.read_text(encoding='utf8').splitlines(),1):
             parts = row.split('\t')
             if len(parts)!=6 or not all(s.strip() for s in parts) or not parts[1].isdecimal():
-                raise ValueError(f'{file.name}:{pos} 经验字段错误')
+                raise ValueError(f'{file.name}:{pos} 经验字段错误：用制表符分隔 6 个非空字段（模组 ID、标题行号、线索、判断、边界、验证），行号用十进制数字')
             mod,num,terms,decision,boundary,check = parts
             key = mod,int(num)
             if key[1] not in books.get(mod,{}):
-                raise ValueError(f'{file.name}:{pos} 失效的手册定位 {key}')
+                raise ValueError(f'{file.name}:{pos} 第二列应指向 handbook/{mod}.md 的二级标题行（从 1 计），当前为 {num}')
             cards.setdefault(key,[]).append((terms.casefold().split(),decision,boundary,check))
     if not cards:
-        raise ValueError('缺少系统经验表')
+        raise ValueError('references/experience/systems/*.tsv 中未读到经验记录')
     return books,cards
 
 
@@ -155,7 +155,7 @@ def coverage(books,cards):
         yield dict(book=mod,covered=hits,sections=len(sections),percent=round(100*hits/len(sections),2),gaps=gaps)
     yield dict(book='total',projects=count,majority=majority,covered=covered,sections=total,
                percent=round(100*covered/total,2),deep_systems_covered=deep_covered,
-               unit='项目手册全部二级节，含范围声明；深挖另计，非全部功能')
+                unit='项目手册二级标题数，含范围声明；深挖专题另计')
 
 
 DOMAIN_WORDS = {t for aliases in DOMAINS.values() for t in aliases.split()}
@@ -316,25 +316,35 @@ def implementation_hits(root,books,results):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('phrase', nargs='?', default='')
+    ap.add_argument('phrase', nargs='?', default='', help='问题或关键词，多词用引号包在一起')
     ap.add_argument('-v','--version',required=True,choices=['1.21.1','26.4','topics','experience','guide','coverage'],
-                    help='guide 综合检索，coverage 统计手册覆盖，experience 通用判断，topics 专题；均不替代版本核验')
-    ap.add_argument('-m','--mod')
-    ap.add_argument('--focus',choices=['flow','extension','texture','model','animation','idea','test','sources','all'])
-    ap.add_argument('--limit',type=int,default=4)
+                    help='guide 综合检索，experience 跨项目经验，topics 专题，coverage 统计手册覆盖；1.21.1 查研究卡，26.4 查版本对照')
+    ap.add_argument('-m','--mod',help='模组 ID，如 create。guide 中限查该手册；指定游戏版本时可单独按 ID 查')
+    ap.add_argument('--focus',choices=['flow','extension','texture','model','animation','idea','test','sources','all'],
+                    help='1.21.1 研究卡返回的字段，默认 flow 和 idea，all 展开整卡；26.4 仅接受 all')
+    ap.add_argument('--limit',type=int,default=4,help='最多返回 1–44 条，默认 4；coverage 始终列出全部手册')
     ap.add_argument('--details',action='store_true',help='guide 展开全部章节定位、调用候选与永久链接')
-    ap.add_argument('--json',action='store_true')
+    ap.add_argument('--json',action='store_true',help='每行一个 JSON 对象')
     a = ap.parse_args()
     if a.details and a.version!='guide':
-        ap.error('--details 仅用于 guide')
-    if not (a.mod or a.phrase.strip() or a.version=='coverage') or not 1 <= a.limit <= 44:
-        ap.error('指定检索词或 -m，并将条数限制在 1 到 44')
+        ap.error('--details 需要 -v guide；查其他模式时去掉 --details')
+    if not 1 <= a.limit <= 44:
+        ap.error(f'--limit 应为 1–44 的整数，收到 {a.limit}')
+    if a.version in ('topics','experience') and (a.mod or a.focus):
+        options = ' 和 '.join(k for k,v in [('-m',a.mod),('--focus',a.focus)] if v)
+        ap.error(f'-v {a.version} 按检索词查询，去掉 {options}；例如 -v {a.version} "输出 堵塞"')
+    if not a.phrase.strip() and a.version in ('guide','topics','experience'):
+        ap.error(f'-v {a.version} 需要检索词，例如 "输出 堵塞"')
+    if not (a.mod or a.phrase.strip() or a.version=='coverage'):
+        ap.error(f'-v {a.version} 需要检索词或 -m <模组 ID>')
     if a.version=='26.4' and a.focus not in (None,'all'):
-        ap.error('26.4 仅提供版本对照，不能套用旧版专题')
+        ap.error(f'-v 26.4 返回版本对照，去掉 --focus {a.focus} 或改用 --focus all')
     root = Path(__file__).resolve().parents[1]/'references/community'
     if a.version in ('guide','coverage'):
-        if a.focus or (a.version=='coverage' and (a.mod or a.phrase)) or (a.version=='guide' and not a.phrase.strip()):
-            ap.error('guide 需要问题，可用 -m 限定手册；coverage 不接受筛选')
+        if a.version=='coverage' and (a.mod or a.phrase or a.focus):
+            ap.error('用 -v coverage 统计全部手册，去掉检索词、-m 和 --focus')
+        if a.focus:
+            ap.error('-v guide 按问题检索，去掉 --focus；可用 -m <模组 ID> 限定手册')
         try:
             books,cards = system_cards(root)
         except (ValueError,OSError) as exc:
@@ -348,8 +358,6 @@ def main():
             general = sorted(experience_hits(root.parent/'experience',a.phrase),key=lambda hit:-hit[0])
             results.extend(general)
     elif a.version in ('topics','experience'):
-        if a.mod or a.focus:
-            ap.error('-m 和 --focus 仅用于版本研究卡')
         results = list(topic_hits(root,a.phrase) if a.version=='topics' else experience_hits(root.parent/'experience',a.phrase))
     else:
         results = list(card_hits(root, a))

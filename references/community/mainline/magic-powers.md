@@ -1,6 +1,6 @@
 # 炼药锅配方与起源能力排查
 
-这里按默认分支的固定提交追踪交互和状态变化。Toil and Trouble（`toil-and-trouble`）取 `26.1` 分支，Neo Origins（`neo-origins`）取 `master`。分支名不能证明某个发行包包含这些实现。下文只核对源码，未运行模组。
+这里按默认分支的固定提交追踪交互和状态变化。Toil and Trouble（`toil-and-trouble`）取 `26.1` 分支，Neo Origins（`neo-origins`）取 `master`。下文静态核对源码；查发行包时另对照对应的发布提交和制品。
 
 ## Toil and Trouble
 
@@ -18,14 +18,14 @@
 
 `brew` 先查 `BREWING`，命中后替换锅液并立即返回。随后才有机会查 `ALCHEMY`，它将物品结果交给更新函数，再请求液位归零。两者都未命中时，单件材料还可能进入特殊处理。更新函数先清空原材料列表，再写入结果列表，所以用第一件材料匹配普通酿造时也要检查其余材料的去向。见 [CauldronBlockEntity 172–217](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L172-L217) 和 [CauldronBlockEntity 224–249](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L224-L249)。
 
-全部落空时 `brew` 返回原状态和 `false`，调用方仍清零进度，材料可留待下轮。空手操作会取出列表首项，不能据此推断计时也会重置。排查重载后的差异时同时检查库存、进度、最大进度和锅液。方块实体将它们写入存档，更新标签也来自保存数据。见 [BrewingCauldronBlock 95–112](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/BrewingCauldronBlock.java#L95-L112)、[CauldronBlockEntity 252–254](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L252-L254) 和 [CauldronBlockEntity 71–128](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L71-L128)。
+全部落空时 `brew` 返回原状态和 `false`，调用方仍清零进度，材料可留待下轮。空手操作会取出列表首项，计时是否重置需另查进度写入点。排查重载后的差异时同时检查库存、进度、最大进度和锅液。方块实体将它们写入存档，更新标签也来自保存数据。见 [BrewingCauldronBlock 95–112](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/BrewingCauldronBlock.java#L95-L112)、[CauldronBlockEntity 252–254](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L252-L254) 和 [CauldronBlockEntity 71–128](https://github.com/cassiancc/Toil-and-Trouble/blob/bb3f1d7485ebb5abd4ede0f8e8bb3384dd501afe/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L71-L128)。
 
 ### 旧配方出现 DIPPING，或旧存档缺少锅液
 
 - 在 `v1.4.3` 的 [CauldronBlockEntity 205–219](https://github.com/cassiancc/Toil-and-Trouble/blob/208c9b7fb6fff92ccf79592a3b07fc80c7fbfea0/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L205-L219) 中，`BREWING` 后面还有独立的 `DIPPING` 查询。默认分支命中酿造即返回，下一项查询为 `ALCHEMY`。迁移时要重新检查重叠配方的优先级。标签源码含版本预处理分支，这里只比较查询顺序。
 - `1.21.1` 分支的 [CauldronBlockEntity 98–107](https://github.com/cassiancc/Toil-and-Trouble/blob/03b3e7ed731b6808f9917af83f249fe835a5a267/src/main/java/cc/cassian/cauldrons/blocks/entity/CauldronBlockEntity.java#L98-L107) 用 `CompoundTag` 读锅液，对解码结果直接取值。默认分支用 `ValueInput`，读取不到锅液时回退到 `CauldronContents.EMPTY`。两处对缺失数据的处理不同。
 
-**26.4 记录单独排除。** Toil and Trouble 的这条记录带有 `warning`，构建矩阵只查到 26.3，26.4 发行记录带 RC 标记。它与默认分支恰好共用 `bb3f1d74`，不能用这次源码核查证明 26.4 正式版兼容性。
+**26.4 记录单独排除。** Toil and Trouble 的这条记录带有 `warning`，构建矩阵只查到 26.3，26.4 发行记录带 RC 标记。它与默认分支共用 `bb3f1d74`；26.4 正式版兼容性需用正式构建另测。
 
 ## Neo Origins
 
@@ -47,6 +47,6 @@
 
 ### 同一份能力定义在其他分支出现不同结果
 
-`1.21.1` 的 [PowerDataManager 172–188](https://github.com/CyberDay1/NeoOrigins/blob/4363c0b8a9d2269a76eab10fced1e7e056bba59d/src/main/java/com/cyberday1/neoorigins/data/PowerDataManager.java#L172-L188) 对 `starting_equipment` 先移除原项，再按物品栈展开。展开异常时该处分支记录失败。`master` 在多修饰符展开后就进入收集阶段，不能假定此处会产生同样的子项。
+`1.21.1` 的 [PowerDataManager 172–188](https://github.com/CyberDay1/NeoOrigins/blob/4363c0b8a9d2269a76eab10fced1e7e056bba59d/src/main/java/com/cyberday1/neoorigins/data/PowerDataManager.java#L172-L188) 对 `starting_equipment` 先移除原项，再按物品栈展开。展开异常时该处分支记录失败。`master` 在多修饰符展开后直接进入收集阶段，核对装备子项时要查该分支实际收集的内容。
 
-Neo Origins 自己的 `26.4` 分支另有 [PowerDataManager 261–275](https://github.com/CyberDay1/NeoOrigins/blob/b70009b4e4e8348df4c127918f5de6cce4b441a6/src/main/java/com/cyberday1/neoorigins/data/PowerDataManager.java#L261-L275) 和 [PowerDataManager 119–125](https://github.com/CyberDay1/NeoOrigins/blob/b70009b4e4e8348df4c127918f5de6cce4b441a6/src/main/java/com/cyberday1/neoorigins/data/PowerDataManager.java#L119-L125)。加载后检测到 `ultimine` 会发出缺少集成的警告。提示文本仍写着 26.2，只能据此确认该提交的警告逻辑，不能推断外部依赖在 26.4 的发布状况。
+Neo Origins 自己的 `26.4` 分支另有 [PowerDataManager 261–275](https://github.com/CyberDay1/NeoOrigins/blob/b70009b4e4e8348df4c127918f5de6cce4b441a6/src/main/java/com/cyberday1/neoorigins/data/PowerDataManager.java#L261-L275) 和 [PowerDataManager 119–125](https://github.com/CyberDay1/NeoOrigins/blob/b70009b4e4e8348df4c127918f5de6cce4b441a6/src/main/java/com/cyberday1/neoorigins/data/PowerDataManager.java#L119-L125)。加载后检测到 `ultimine` 会发出缺少集成的警告。提示文本仍写着 26.2，外部依赖的 26.4 发布情况需查对应项目的发行记录。

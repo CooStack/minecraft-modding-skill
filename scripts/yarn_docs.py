@@ -28,7 +28,7 @@ def load_tiny(source):
 
 
 def unescape(comment):
-    # Tiny 注释有独立的转义规则，不能对整个 UTF-8 字符串执行 unicode_escape。
+    # 只解码 Tiny 注释定义的转义序列，保留其余 UTF-8 文本。
     escapes = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0', '\\': '\\'}
     return re.sub(r'\\(.)', lambda match: escapes[match[1]], comment)
 
@@ -100,12 +100,12 @@ def build(source, target):
         populate(db, lines)
         data = stats(db)
         if sum(v['total'] + v['documented'] for v in data.values() if isinstance(v, dict)) != len(lines) - 1:
-            raise ValueError('映射记录数与入库数量不一致')
+            raise ValueError(f'{source} 含 {len(lines)-1} 条 Tiny 数据，入库的声明、参数和注释总数与之不符')
         target.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(target)) as dest:
             if dest.execute('SELECT count(*) FROM sqlite_master').fetchone()[0]:
                 if dest.execute('SELECT artifact FROM provenance').fetchone() != (ARTIFACT,):
-                    raise ValueError('目标不是对应版本的 Yarn 文档库')
+                    raise ValueError(f'{target} 的 provenance.artifact 与 {ARTIFACT} 不符；用 --db 指定新库路径')
             db.backup(dest)
         return data
 
@@ -119,7 +119,7 @@ def connect(path):
 def query(db, symbol, descriptor=None, search=False):
     owner, sep, name = symbol.partition('#')
     if not owner or (sep and not name):
-        raise ValueError('请输入类名或 类名#成员名')
+        raise ValueError('输入类名、成员名或 类名#成员名；使用 # 时两侧都要填写')
     owner = owner.replace('.', '/')
     by_class = '(c.yarn=:owner OR c.intermediary=:owner OR c.simple=:owner OR c.simple_i=:owner)'
     args = {'owner': owner, 'member': name if sep else symbol, 'desc': descriptor, 'text': symbol}
@@ -165,8 +165,7 @@ def main(argv=None):
         from . import mc_output
     else:
         import mc_output
-    parser = argparse.ArgumentParser(description=__doc__, epilog='示例：ItemStack#split 或 class_1799#method_7971。'
-                                     '未命中不表示没有对应实现；此库只包含 Yarn 发布的条目。')
+    parser = argparse.ArgumentParser(description=__doc__, epilog='查 Yarn 发布的映射条目，如 ItemStack#split 或 class_1799#method_7971。')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('symbol', nargs='?', help='类名、成员名或 类名#成员名；内部类使用 $')
     mode.add_argument('--search', help='按注释片段或完整参数名检索')
@@ -176,12 +175,13 @@ def main(argv=None):
     parser.add_argument('--db', type=Path, default=DATABASE, help='SQLite 文档库路径')
     parser.add_argument('--json', action='store_true', help='输出 JSON')
     parser.add_argument('--full', action='store_true', help='完整注释、双命名空间和参数槽位')
-    parser.add_argument('--limit', type=int, help='最大命中数（默认紧凑 6，完整 30）')
+    parser.add_argument('--limit', type=int, help='最多返回的记录数，至少 1；默认 6，--full 或 --json 默认 30')
     args = parser.parse_args(argv)
     if args.limit is None:
         args.limit = 30 if args.full or args.json else 6
     if args.limit <= 0 or (args.descriptor is not None and not args.symbol):
-        parser.error('--limit 必须为正；--descriptor 仅适用于符号查询')
+        parser.error(f'--limit 至少为 1，当前为 {args.limit}' if args.limit <= 0 else
+                     '--descriptor 需配合位置参数 symbol 查询成员')
     try:
         if args.build:
             print(json.dumps(build(args.build, args.db), indent=2))
@@ -189,7 +189,7 @@ def main(argv=None):
         with closing(connect(args.db)) as db:
             metadata = stats(db) if args.stats else dict(db.execute('SELECT * FROM provenance').fetchone())
             if (metadata['artifact'], metadata['tiny_sha256']) != (ARTIFACT, TINY_SHA256):
-                raise ValueError('文档库与目标 Yarn 版本不符')
+                raise ValueError(f'{args.db} 的 artifact 或 tiny_sha256 与 {ARTIFACT} 不符；核对 --db 或用 --build 重建')
             if args.stats:
                 print(json.dumps(metadata, indent=2))
                 return 0
@@ -208,9 +208,9 @@ def main(argv=None):
             else:
                 mc_output.mapped(results[:args.limit])
             if truncated:
-                print('存在更多匹配，请指定完整类名、--descriptor 或更大的 --limit。')
+                print('还有结果：增大 --limit；查符号可用全限定类名或 --descriptor 缩小范围。')
             if not results:
-                print('Yarn 无匹配映射，请核对声明类及描述符；不能据此断言成员不存在。')
+                print('Yarn 未命中；查符号时核对声明类和描述符，查注释时可缩短 --search 关键词。')
         return 0 if results else 1
     except (ValueError, OSError, sqlite3.Error, BadZipFile, KeyError) as exc:
         print(f'Yarn 文档库错误：{exc}', file=sys.stderr)

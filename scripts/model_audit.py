@@ -1,4 +1,4 @@
-"""检查 Java、Blockbench 和 Geo 的方盒与矩形面；重面或未覆盖时阻断，不判定画面通过。"""
+"""检查 Java、Blockbench 和 Geo 的方盒与矩形面。重面、近面或覆盖缺口会阻断验收，画面另行复核。"""
 
 import argparse
 from bisect import bisect_right
@@ -11,7 +11,7 @@ try:
     import numpy as np
     from shapely.geometry import Polygon
 except ImportError as exc:
-    raise SystemExit(f'未检查模型，缺少 {exc.name}，需要 NumPy 和 Shapely') from exc
+    raise SystemExit(f'模型检查需要 NumPy 和 Shapely，当前 Python 环境缺少 {exc.name}') from exc
 
 if __package__:
     from .mc1211_build_kb import sha256
@@ -22,13 +22,13 @@ else:
 SURFACE_RISKS = ('coplanar','near')
 SIDES = ('-X','+X','-Y','+Y','-Z','+Z')
 MIN_NEAR = 0.01
-MANUAL_CHECKS = ('可见穿模与闪烁分别复核；相交不等于外露','局部透明、镜像或多个物体遮挡','控制器混合、运行时代码、帧间漏检')
+MANUAL_CHECKS = ('逐处确认相交部件是否外露，另查闪烁','局部透明、镜像或多个物体遮挡','控制器混合、运行时代码、帧间漏检')
 
 
 def vector(value):
     v = np.asarray(value)
     if v.shape != (3,) or v.dtype.kind not in 'iuf' or any(isinstance(n,bool) for n in value) or not np.isfinite(v).all():
-        raise ValueError(f'需要三个有限数值，表达式或特殊轨道需人工复核 {str(value)[:100]}')
+        raise ValueError(f'向量 [x, y, z] 需要三个有限数值，收到 {str(value)[:100]}；表达式或特殊轨道需人工复核')
     return v.astype(float)
 
 
@@ -66,7 +66,7 @@ def face_alpha(cube, atlas, face):
 
 
 def face_states(cube, atlas, half, geo, mirror):
-    # 只有切向两轴都有长度的面才送入裁剪，保留正反两种朝向，不伪造厚度。
+    # 只裁剪切向两轴都有长度的面，薄片保留原厚度和正反朝向。
     flat = not half.all()
     surface = dict(cube,mirror=mirror)
     x = ('east','west') if geo else ('west','east')
@@ -74,13 +74,13 @@ def face_states(cube, atlas, half, geo, mirror):
              for k,f in enumerate((*x,'down','up','north','south'))]
     if geo and mirror and isinstance(cube.get('uv'),dict):
         # GeckoLib 的 verticesForQuad 对镜像逐面 UV 交换东西、上下顶点。
-        # 只有骨级 mirror 时不同版本的继承行为不同，缺一面的轴不能据此漏查另一侧。
+        # 只有骨级 mirror 时各版本的继承行为不同，缺一面的轴保留两侧待查。
         for k in (0,2):
             if alpha[k]!=alpha[k+1]:
                 alpha[k:k+2] = alpha[k:k+2][::-1] if 'mirror' in cube else ['unknown','unknown']
     if all(a=='absent' for a in alpha):
         return None
-    # Geo 实体保留缺面诊断；薄片与编辑器禁用面不产生候选。两者均不能证明封闭包覆。
+    # Geo 实体保留缺面诊断；薄片与编辑器禁用面跳过缺面候选。封闭包覆要求六面全不透明。
     if flat or not geo:
         return [None if a=='absent' else a for a in alpha]
     return alpha
@@ -106,7 +106,7 @@ def element_geometry(data, name, bb):
                 continue
             group = groups.get(node.get('uuid'), {}) | node
             if not group.get('export', True) or group.get('scale', [1]*3) != [1]*3:
-                raise ValueError('请提供已展开的导出组')
+                raise ValueError(f"组 {group.get('name', group.get('uuid'))} 未导出或含缩放，需核对展开后的导出几何")
             bone = dict(name=f"{group.get('name','group')}@{len(bones)}", parent=parent['name'],
                         locked=parent.get('locked') or group.get('locked'),
                         pivot=group.get('origin',[0]*3), rotation=group.get('rotation',[0]*3), cubes=[])
@@ -132,13 +132,13 @@ def element_geometry(data, name, bb):
             if rotation:
                 pivot = vector(rotation['origin'])
                 if set(rotation)-{'origin','axis','angle','rescale'}:
-                    raise ValueError('未覆盖的 Java 旋转')
+                    raise ValueError(f'/elements/{index-1}/rotation 含未覆盖字段，扫描器仅解析 origin、axis、angle 和 rescale')
                 angles[('x','y','z').index(rotation['axis'])] = float(rotation['angle'])
         inflate = float(element.get('inflate',0)) if bb else 0
         start, end = start-inflate, end+inflate
         if rescale and angles.any():
             if np.count_nonzero(angles)!=1 or abs(angles).max() not in (22.5,45):
-                raise ValueError('未覆盖的 rescale 角度')
+                raise ValueError(f'/elements/{index-1} 的 rescale 非零旋转仅覆盖单轴 ±22.5°、±45°，其他角度需另查实际几何')
             scale = np.where(angles==0, 1/math.cos(math.radians(abs(angles).max())), 1)
             start, end = (pivot+(p-pivot)*scale for p in (start,end))
         faces = element.get('faces')
@@ -147,11 +147,11 @@ def element_geometry(data, name, bb):
         else:
             enabled = {key:{} for key,face in faces.items() if not bb or face.get('texture',False) is not None}
             if not enabled or set(enabled)-set('west east down up north south'.split()):
-                raise ValueError(f'元素 {index} 缺少有效面')
+                raise ValueError(f'/elements/{index-1}/faces 至少需启用一面，方向名限 west、east、down、up、north、south')
         owner['cubes'].append(dict(origin=start,size=end-start,pivot=pivot,rotation=angles,uv=enabled,
                                    element=index, name=element.get('name')))
     if owners:
-        raise ValueError('大纲存在未解析元素')
+        raise ValueError(f'outliner 引用了 elements 中缺失的元素：{next(iter(owners))}')
     return dict(description=dict(identifier=name),bones=bones,notes=notes)
 
 
@@ -181,11 +181,11 @@ class Rig:
         while remaining:
             bone = next((b for b in remaining if b.get('parent') is None or b['parent'] in self.bones), None)
             if bone is None:
-                raise ValueError('父骨骼缺失或循环')
+                raise ValueError(f"父骨骼缺失或循环，请沿 {remaining[0].get('name')} 的 parent 链核对骨骼名")
             remaining.remove(bone)
             name = bone['name']
             if not isinstance(name,str) or not name or name in self.bones:
-                raise ValueError(f'空骨名或重名 {name}')
+                raise ValueError(f'bones[{bone_ids[id(bone)]}].name={name!r}，骨名须为非空且唯一的字符串')
             self.bones[name] = (bone.get('parent'), vector(bone.get('pivot', [0]*3)),
                                 vector(bone.get('rotation', [0]*3)))
             for key in ('poly_mesh', 'texture_meshes', 'neverRender', 'bind_pose_rotation'):
@@ -196,10 +196,10 @@ class Rig:
                 size = vector(cube['size'])
                 inflate = cube.get('inflate', bone.get('inflate', 0))
                 if type(inflate) not in (int,float):
-                    raise ValueError(f'{label} 膨胀量无效')
+                    raise ValueError(f'{label} 的膨胀量 inflate 须为数值（模型单位）')
                 half = size/2 + float(inflate)
                 if not np.isfinite(half).all() or (size < 0).any() or (half < 0).any():
-                    raise ValueError(f'{label} 尺寸或膨胀量无效')
+                    raise ValueError(f'{label} 的 size 和膨胀后尺寸 size + 2 × inflate 各轴须为有限非负值（模型单位）')
                 if np.count_nonzero(half) < 2:
                     self.notes.add(f'{label} 退化为线或点，无有效矩形')
                     continue
@@ -309,7 +309,7 @@ class Rig:
                            alpha=alpha, cover=cover)
 
     def _inside(self, pose, inner, outer):
-        # 将内盒投影到外盒的三根局部轴。必须连最远的角都严格在内，不能只看中心。
+        # 将内盒投影到外盒的三根局部轴，最远的角也须严格在内。
         centers, axes = pose
         basis = axes[outer].T
         radius = abs(basis @ axes[inner]) @ self.half[inner]
@@ -357,15 +357,15 @@ class Rig:
 def schedule(rig, animation, fps, hits):
     end = animation['animation_length']
     if type(end) not in (int, float) or not 0 < end <= 1000 or any(not 0 <= t <= end for t in hits):
-        raise ValueError('无效时长或命中时刻')
+        raise ValueError('animation_length 须在 (0, 1000] 秒内，--hit 须在 0 到 animation_length 秒之间，含两端')
     keys, fast, tracks = set(), set(), {}
     for bone, channels in animation['bones'].items():
         if bone not in rig.bones:
-            raise ValueError(f'未知骨骼 {bone}')
+            raise ValueError(f'动画引用了模型中缺失的骨骼 {bone}，请核对导出骨名')
         tracks[bone] = {}
         for key, values in channels.items():
             if key not in ('position', 'rotation'):
-                raise ValueError(f'{bone} 未覆盖 {key}')
+                raise ValueError(f'{bone}.{key} 需另行验证；扫描器仅覆盖 position 和 rotation 轨道')
             if isinstance(values, list) or 'vector' in values:
                 values = {'0':values}
             pairs = []
@@ -375,19 +375,20 @@ def schedule(rig, animation, fps, hits):
                     easing = frame.get('easing','linear').lower()
                     if easing!='linear' and not any(easing==prefix+family for prefix in ('easein','easeout','easeinout')
                                                      for family in ('sine','quad','cubic')):
-                        raise ValueError(f'{bone} {t} 未覆盖缓动 {frame["easing"]}')
+                        raise ValueError(f'{bone}.{key} 在 {t} 秒使用了扫描器未覆盖的缓动 {frame["easing"]}')
                     if frame.get('easingArgs',[])!=[]:
-                        raise ValueError(f'{bone} {t} 未覆盖 easingArgs')
+                        raise ValueError(f'{bone}.{key} 在 {t} 秒使用了扫描器未覆盖的 easingArgs，需另行核对缓动参数')
                     if set(frame)-{'vector','easing','easingArgs'}:
-                        raise ValueError(f'{bone} {t} 未覆盖插值 {frame.get("easing",frame.get("lerp_mode"))}')
+                        raise ValueError(f'{bone}.{key} 在 {t} 秒含扫描器未覆盖的插值字段：{frame.get("lerp_mode") or str(frame)[:100]}')
                     frame = frame['vector']
                 pairs.append((float(t),vector(frame),easing))
             pairs.sort(key=lambda entry:entry[0])
             if not pairs or pairs[0][0] != 0:
-                raise ValueError(f'{bone} {key} 缺起点')
+                raise ValueError(f'{bone}.{key} 缺少关键帧' if not pairs else
+                                 f'{bone}.{key} 首键在 {pairs[0][0]} 秒，扫描器只覆盖从 0 秒起的轨道；请在目标后端核对首键前状态和完整轨道')
             for (a, start, _), (b, stop, easing) in zip(pairs, pairs[1:]):
                 if not a < b <= end:
-                    raise ValueError(f'{bone} {key} 时间重复或越界')
+                    raise ValueError(f'{bone}.{key} 在 {a}、{b} 秒的键时间重复或越界，须满足 0 ≤ 前键 < 后键 ≤ {end} 秒')
                 # 每个区间至少一次内部采样，按角度或位移继续细分，防止高速掠过。
                 # 缓动曲线最大斜率不超过 3，保留中点并限制每步变化量。
                 steps = max(2, math.ceil(max(abs(stop-start)) / (5 if key=='rotation' else 1)))
@@ -395,7 +396,7 @@ def schedule(rig, animation, fps, hits):
                     steps *= 3
                     steps += steps%2
                 if steps > 10000:
-                    raise ValueError('轨道变化过大，需分段核对')
+                    raise ValueError(f'{bone}.{key} 在 {a}–{b} 秒需细分 {steps} 步，超过单区间 10000 步的扫描上限，请分段核对')
                 fast.update(a+(b-a)*n/steps for n in range(1,steps))
             times, vectors, easings = zip(*pairs)
             if times[-1] < end:
@@ -445,7 +446,7 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relativ
     for sample, t in enumerate(times):
         current = {}
         pose = rig.pose(tracks,t)
-        # 抽出时重叠通常变浅，不能依靠下方的新增/加深事件。只定位首次失去包覆的采样。
+        # 抽出时重叠通常变浅，独立记录首次失去包覆的采样。
         for i,j in hidden.copy():
             if not rig._inside(pose,i,j):
                 _review.append(f'{t:g}s {rig.names[i]} / {rig.names[j]}')
@@ -455,13 +456,13 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relativ
             valid = np.isfinite(paths[:, sample]).all(axis=1)
             if not valid.all():
                 index, _ = probes[valid.argmin()]
-                raise ValueError(f'测点 {rig.names[index]} 变换后超出数值范围')
+                raise ValueError(f'测点 {rig.names[index]} 在 {t:g} 秒变换后超出数值范围，请核对局部偏移和骨骼变换')
         for face in rig.faces(near, pose):
             if face['kind'] in SURFACE_RISKS:
                 key = (*face['pair'],*face['faces'],face['kind'])
                 surfaces.setdefault(key,dict(**face,times=[]))['times'].append(t)
             elif face['kind']=='opposed' and any('plane' in rig.parts[k] for k in face['pair']):
-                # 反向接触不是同向重面；若材质双面显示，仍需按实际剔除状态复核。
+                # 单列薄片反向接触，双面材质需按实际剔除状态复核。
                 key = (*face['pair'],*face['faces'],face['gap'])
                 opposed.setdefault(key,dict(**face,times=[]))['times'].append(t)
         for pair, (margin, forward, reverse) in rig.intersections(pose).items():
@@ -495,7 +496,7 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relativ
     if points:
         end = result['animation_length']
         dt = min(1/fps, end/2) if result['loop'] else 0
-        # 自适应采样和 --hit 会改变首尾采样间隔；测速单独取等距姿态，不能改变几何审计帧。
+        # 自适应采样和 --hit 会改变首尾间隔；测速单独取等距姿态，保留原几何审计帧。
         edges = (0, dt, end-dt, end) if dt else ()
         seams = np.empty((len(probes), len(edges), 3))
         for sample, t in enumerate(edges):
@@ -533,14 +534,16 @@ def read_geometry(model, data):
 def inspect_model(args, data):
     geometry,geo,bb = read_geometry(args.geo,data)
     if not geo and (args.animations or args.texture):
-        raise ValueError('外部动画和贴图参数仅支持 Geo')
+        raise ValueError('--animations 和 --texture 仅支持 Geo，请另查 Java 或 Blockbench 的最终导出')
     atlas = None
     if args.texture:
         from PIL import Image
         with Image.open(args.texture) as image:
             atlas = image.convert('RGBA').getchannel('A')
-        if atlas.size != tuple(geometry['description']['texture_'+d] for d in ('width','height')):
-            raise ValueError('贴图与 UV 画布像素尺寸不一致')
+        width, height = (geometry['description']['texture_'+d] for d in ('width','height'))
+        if atlas.size != (width, height):
+            raise ValueError(f'--texture 为 {atlas.width}×{atlas.height} 像素，Geo 逻辑画布为 {width}×{height}。'
+                             '本扫描器只支持 1:1 透明度取样；核对绑定后，若确有缩放，去掉 --texture 扫几何，按实际 UV 比例另验原图透明度与最终渲染')
     rig = Rig(geometry,atlas,geo)
     for part in rig.parts.values():
         item = source_cube(data,part)
@@ -556,10 +559,10 @@ def inspect_model(args, data):
     if args.animations:
         clips = json.loads(args.animations.read_bytes())['animations']
         if not isinstance(clips,dict) or not clips or args.clip and args.clip not in clips:
-            raise ValueError('动画为空或找不到片段')
+            raise ValueError('--animations 文件须含非空 animations 对象；指定 --clip 时使用其中的片段全名')
         def probe(part, *xyz):
             if part not in rig.parts:
-                raise ValueError(f'未知测点方盒 {part}')
+                raise ValueError(f'未知测点方盒 {part}，请用报告 parts 中的“骨名#序号”，序号从 1 起')
             return rig.names.index(part), vector([float(value) for value in xyz])
 
         points = [probe(*entry) for entry in args.point or ()]
@@ -573,7 +576,7 @@ def inspect_model(args, data):
                                                   _nested=nested, _review=review)
                 report['manual'].extend(f'失去包覆候选 {name} {item}' for item in review)
             except (KeyError,TypeError,ValueError,AttributeError,OverflowError,IndexError) as exc:
-                report['skipped'][name] = str(exc)
+                report['skipped'][name] = f'片段缺少必需字段：{exc}' if isinstance(exc, KeyError) else str(exc)
     report['format'] = 'geo' if geo else 'bbmodel' if bb else 'java'
     report['blockers'] = []
     if report['notes'] or report['skipped']:
@@ -632,7 +635,7 @@ def opposed_keys(report):
 def repair(args, data, report, rig):
     plan = dict(steps=[],written=False)
     if report['notes'] or report['skipped'] or args.clip or args.near>0.025:
-        plan['reason'] = '覆盖不全、选段或容差过大，禁止自动移动'
+        plan['reason'] = '自动平移要求完整覆盖、全片段扫描且 --near ≤ 0.025 模型单位；请核对 notes、skipped、--clip 和 --near'
         return plan
     moved = set()
     pending = risk_keys(report)
@@ -656,7 +659,7 @@ def repair(args, data, report, rig):
             if set(candidate.intersections(candidate.rest,all_pairs=True))!=contacts:
                 continue
             if not set(trial['manual']).issubset(report['manual']):
-                continue  # 不允许消除重面时让原本内藏的部件失去包覆。
+                continue  # 修复重面时须保持内藏部件的包覆。
             if opposed_keys(trial)!=opposed_keys(report):
                 continue
             if any(c['risks']!=report['clips'][n]['risks'] or c['opposed']!=report['clips'][n]['opposed']
@@ -680,7 +683,7 @@ def repair(args, data, report, rig):
         verified,_ = inspect_model(fixed_args,json.loads(args.fix.read_bytes()))
         plan.update(written=True,sha256=verified['sha256']['geo'],verified=not verified['blocked'])
         if verified['blocked']:
-            plan['reason'] = '副本回读失败，不得采用'
+            plan['reason'] = '副本回读后仍有阻断项，禁止采用；请单独检查副本'
     return plan
 
 
@@ -694,31 +697,31 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('geo', type=Path, metavar='MODEL')
+    parser.add_argument('geo', type=Path, metavar='MODEL', help='含 elements 的 Java 模型、Blockbench 工程或仅含一套几何的 Geo JSON')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check',action='store_true',help='仅检查（默认）')
     mode.add_argument('--suggest',action='store_true',help='模拟修复，不写模型')
-    mode.add_argument('--fix',type=Path,metavar='COPY',help='仅限已授权且允许离线改写的副本；不替代原生建模')
-    parser.add_argument('--texture', type=Path)
-    parser.add_argument('--animations', type=Path)
-    parser.add_argument('--clip')
-    parser.add_argument('--hit', type=float, action='append', default=[], help='秒，指定单一片段')
+    mode.add_argument('--fix',type=Path,metavar='COPY',help='仅在已授权且环境允许离线改写时试写同目录、同扩展名的新副本；建模仍用原生工具')
+    parser.add_argument('--texture', type=Path, help='Geo 透明度检查，仅支持像素与逻辑 UV 单位 1:1；缩放贴图另按实际比例核验')
+    parser.add_argument('--animations', type=Path, help='Geo 动画 JSON，默认扫描全部片段')
+    parser.add_argument('--clip', help='按 --animations 中的片段全名定位；验收时扫描全部片段')
+    parser.add_argument('--hit', type=float, action='append', default=[], help='--clip 内的命中时刻（秒），可重复')
     parser.add_argument('--point', action='append', nargs=4, metavar=('PART', 'X', 'Y', 'Z'),
-                        help='方盒中心与局部轴上的偏移，模型单位，可重复，需指定单一片段')
+                        help='用“骨名#序号”和从盒中心沿局部轴的偏移（模型单位）指定测点，可重复；仅用于 --clip 检查')
     parser.add_argument('--relative-to', nargs=4, metavar=('PART', 'X', 'Y', 'Z'),
                         help='另算各测点减去同一参照点的轨迹，保留模型轴向，需要 --point')
-    parser.add_argument('--fps', type=int, default=20)
-    parser.add_argument('--near', type=float, default=MIN_NEAR, help=f'近共面距离，模型单位，最低 {MIN_NEAR}')
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--fps', type=int, default=20, help='动画基础采样率，整数 1–240 帧/秒，默认 20')
+    parser.add_argument('--near', type=float, default=MIN_NEAR, help=f'近共面距离（模型单位），默认和最小值为 {MIN_NEAR}，超过 0.025 时仅检查')
+    parser.add_argument('--out', type=Path, required=True, help='JSON 报告的新文件路径')
     args = parser.parse_args()
     if args.fix and (args.out.exists() or args.fix.resolve()==args.out.resolve() or
                      args.fix.resolve().parent!=args.geo.resolve().parent or
                      args.fix.suffix.lower()!=args.geo.suffix.lower()):
-        parser.error('副本须与源同目录同扩展名，报告和副本必须使用不同的新路径')
+        parser.error('--fix 副本须与源文件同目录、同扩展名，--out 报告和 --fix 副本须使用不同的新路径')
     if not 1 <= args.fps <= 240 or not MIN_NEAR <= args.near < math.inf:
-        parser.error('检查 fps 或近共面距离')
+        parser.error(f'--fps 须为 1–240 的整数（帧/秒），--near 须为不小于 {MIN_NEAR} 的有限数值（模型单位）')
     if args.hit and not args.clip or args.clip and not args.animations:
-        parser.error('--hit 需要 --clip 和 --animations')
+        parser.error('--hit 需要 --clip，--clip 需要 --animations')
     if args.point and (not args.clip or args.fix or args.suggest):
         parser.error('--point 需要 --clip 和 --animations，只用于检查')
     if args.relative_to and not args.point:
@@ -728,7 +731,9 @@ def main():
         with args.out.open('x',encoding='utf8') as out:
             json.dump(report,out,ensure_ascii=False,allow_nan=False)
     except (ValueError,KeyError,TypeError,AttributeError,OverflowError,OSError,ImportError,IndexError) as exc:
-        parser.error(f'检查未完成 {exc}')
+        if isinstance(exc, FileExistsError):
+            parser.error(f'{exc.filename} 已存在，--out 和 --fix 须分别使用新文件名')
+        parser.error(f'输入缺少必需字段或引用：{exc}' if isinstance(exc, KeyError) else f'检查 {args.geo.name} 失败：{exc}')
     print(report['model'], dict(Counter(r['kind'] for r in report['faces'])), 'clips',len(report['clips']),
           'skipped', len(report['skipped']), 'notes',len(report['notes']), '→',args.out)
     for note in report['notes'][:3]:
@@ -763,7 +768,7 @@ def main():
     print('阻断' if blocked else '副本重面复扫通过' if plan.get('verified') else '未发现阻断性重面','需复核',*MANUAL_CHECKS)
     candidates = report['manual'][len(MANUAL_CHECKS):]
     if candidates:
-        print('原件穿模待复核',len(candidates),'项，详见 manual；非可见缺陷计数')
+        print('原件穿模待复核',len(candidates),'项，候选部件见 manual')
         for item in candidates[:3]:
             print(item)
     return int(blocked)

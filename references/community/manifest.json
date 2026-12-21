@@ -426,7 +426,7 @@
       "cross-version"
     ],
     "feature": "把铁砧下落、砸击和方块序列变成可组合的自动化工序。",
-    "study": "追踪下落命中到配方匹配、相邻方块修改和物理反馈；别把 26.4 预发布当稳定版。",
+    "study": "从下落命中追到配方匹配、相邻方块修改和物理反馈；本轮收录的 26.4 构建为预发布版。",
     "addon": {
       "kind": "data_pack_hint",
       "entry_url": "https://github.com/Anvil-Dev/AnvilCraft",
@@ -504,7 +504,7 @@
       "cross-version"
     ],
     "feature": "把铁砧下落、砸击和方块序列变成可组合的自动化工序。",
-    "study": "追踪下落命中到配方匹配、相邻方块修改和物理反馈；别把 26.4 预发布当稳定版。",
+    "study": "从下落命中追到配方匹配、相邻方块修改和物理反馈；本轮收录的 26.4 构建为预发布版。",
     "addon": {
       "kind": "data_pack_hint",
       "entry_url": "https://github.com/Anvil-Dev/AnvilCraft",
@@ -861,7 +861,7 @@
     "license": {
       "code": "MIT",
       "evidence_url": "https://github.com/CyclopsMC/IntegratedDynamics/tree/master-26#license",
-      "scope_note": "仓库说明代码及图像采用 MIT；本表不默认准许提取任何具体文件。",
+      "scope_note": "仓库说明代码及图像采用 MIT；提取文件前须逐项核对来源与许可例外。",
       "listing_label": "MIT"
     },
     "tags": [
@@ -941,7 +941,7 @@
     "license": {
       "code": "MIT",
       "evidence_url": "https://github.com/CyclopsMC/IntegratedDynamics/tree/master-26#license",
-      "scope_note": "仓库说明代码及图像采用 MIT；本表不默认准许提取任何具体文件。",
+      "scope_note": "仓库说明代码及图像采用 MIT；提取文件前须逐项核对来源与许可例外。",
       "listing_label": "MIT"
     },
     "tags": [
@@ -1682,7 +1682,7 @@
       "visuals"
     ],
     "feature": "用颜色、探索和发现推进制作，部分配方由玩家进度解锁。",
-    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，而非照搬内容。",
+    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，提炼可用于原创配方的解锁规则。",
     "addon": null,
     "sha256": "b621859c1b3a10fd89c4a39c4f91ceec3547ed65d4f57d9b1be00152a69c8de0",
     "scope": "",
@@ -1764,7 +1764,7 @@
       "visuals"
     ],
     "feature": "用颜色、探索和发现推进制作，部分配方由玩家进度解锁。",
-    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，而非照搬内容。",
+    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，提炼可用于原创配方的解锁规则。",
     "addon": null,
     "sha256": "2c4806607e787b67b1f43d166b9a7f4ad62ad16b02494c6cc9a23a82b8344cb3",
     "scope": "",
@@ -2061,7 +2061,7 @@
       "entity"
     ],
     "feature": "元素操控动作和组合，把环境、输入与投射体变成施法条件。",
-    "study": "用一个能力追踪输入、目标校验、执行和粒子表现；确认选中的是模组构建而不是插件。",
+    "study": "按加载器选定模组构建，排除插件版；用一个能力追踪输入、目标校验、执行和粒子表现。",
     "addon": null,
     "sha256": "e2cd7cc507fb4785bfad0170cec6212df84dca6136688d96ca106682cc67d7ba",
     "scope": "",
@@ -2937,7 +2937,7 @@
       "cross-version"
     ],
     "feature": "程序化拼装的大型多层地下城，布局及战利品可变。",
-    "study": "追踪房间选择、连通性、深度与战利品权重；确认发行文件来自该项目而非同名重铸版。",
+    "study": "先按项目 ID 核对发行文件，排除同名重铸版，再追踪房间选择、连通性、深度与战利品权重。",
     "addon": null,
     "sha256": "15a72666df25427fb3b299c7fde1db35ff9fc785465c106d8560fd4ec9af9942",
     "scope": "",
@@ -3006,7 +3006,7 @@
       "cross-version"
     ],
     "feature": "程序化拼装的大型多层地下城，布局及战利品可变。",
-    "study": "追踪房间选择、连通性、深度与战利品权重；确认发行文件来自该项目而非同名重铸版。",
+    "study": "先按项目 ID 核对发行文件，排除同名重铸版，再追踪房间选择、连通性、深度与战利品权重。",
     "addon": null,
     "sha256": "e724f5b2c4e9cac4c8007d26efa83b1f9541b4d45906cdbc164ea58841e8acba",
     "scope": "",
@@ -3637,7 +3637,7 @@
       "cross-version"
     ],
     "feature": "大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。",
-    "study": "将它作为数据驱动的结构样本，阅读模板、处理器和战利品表，不把壳当 Java 架构参考。",
+    "study": "沿结构模板、处理器和战利品表研究数据驱动的生成流程；Java 执行逻辑另查对应版本的结构库。",
     "addon": null,
     "sha256": "ba15f21c88b5b506fcae0e8402f2d98049e9bb02b5379f672726959d942678aa",
     "scope": "",
@@ -3699,7 +3699,7 @@
       "cross-version"
     ],
     "feature": "大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。",
-    "study": "将它作为数据驱动的结构样本，阅读模板、处理器和战利品表，不把壳当 Java 架构参考。",
+    "study": "沿结构模板、处理器和战利品表研究数据驱动的生成流程；Java 执行逻辑另查对应版本的结构库。",
     "addon": null,
     "sha256": "ba15f21c88b5b506fcae0e8402f2d98049e9bb02b5379f672726959d942678aa",
     "scope": "",
@@ -3863,7 +3863,7 @@
       "loot"
     ],
     "feature": "重做地牢布局和遭遇，模块化结构为原版式探索提供变化。",
-    "study": "定位具体地下城模组对应的源码和版本，不把 YUNG 其他项目的版本并到这里。",
+    "study": "按地下城模组的子目录定位源码，单独核对它在 YUNG 多项目仓库中的版本。",
     "addon": null,
     "sha256": "91d12a82348b8681438c5faa3780f9bb1275ed00e51ca7fcb7a3fbb831e1192b",
     "scope": "YUNGs-Better-Dungeons/",
@@ -4068,7 +4068,7 @@
       "network"
     ],
     "feature": "门内直接看到另一侧，穿越时尽可能保持空间连续。",
-    "study": "拆分门户递归渲染、区块可见性和服务端传送，不据此推断任意渲染模组兼容。",
+    "study": "拆分门户递归渲染、区块可见性和服务端传送；按目标渲染模组和版本单独验证兼容性。",
     "addon": null,
     "sha256": "5c2c8df2eeb5765c9938f9d8c758bf386765b2644d5eee4c3dc6af3af2be1c22",
     "scope": "",
@@ -4630,11 +4630,11 @@
       "cross-version"
     ],
     "feature": "用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。",
-    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；不直接假定 Fabric Origins 的扩展全兼容。",
+    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；逐项验证所需的 Fabric Origins 扩展。",
     "addon": {
       "kind": "data_pack_hint",
       "entry_url": "https://github.com/cyberday1/neoorigins",
-      "hint": "优先查种族、能力和条件的数据扩展；同名 Origins 扩展不能自动推断兼容。",
+      "hint": "优先查种族、能力和条件的数据扩展；同名 Origins 扩展须按目标版本核对数据格式和加载条件。",
       "verified_compatibility": false
     },
     "sha256": "d2046f344daf46b9433ae11ffe6b7f3d5d208938370f33fd4f33cc2397ae46b8",
@@ -4708,11 +4708,11 @@
       "cross-version"
     ],
     "feature": "用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。",
-    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；不直接假定 Fabric Origins 的扩展全兼容。",
+    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；逐项验证所需的 Fabric Origins 扩展。",
     "addon": {
       "kind": "data_pack_hint",
       "entry_url": "https://github.com/cyberday1/neoorigins",
-      "hint": "优先查种族、能力和条件的数据扩展；同名 Origins 扩展不能自动推断兼容。",
+      "hint": "优先查种族、能力和条件的数据扩展；同名 Origins 扩展须按目标版本核对数据格式和加载条件。",
       "verified_compatibility": false
     },
     "sha256": "acbf7a9e4db768e6dcd6805ddb8357a2b777ef1acd071975547a6a6d140ea786",
@@ -4877,7 +4877,7 @@
       "item",
       "network"
     ],
-    "feature": "摄影机、胶卷、冲洗及照片形成完整玩法，而非仅截图快捷键。",
+    "feature": "用摄影机拍摄、冲洗胶卷，再把照片展示给其他玩家。",
     "study": "跟踪一张照片从采集到元数据、冲洗、显示和多人同步；注意尺寸和网络上限。",
     "addon": null,
     "sha256": "a8ae4a28b39694c9c2c67ff6e281ba6d7cfde006dea757c6ac8dc243a9f430a5",
@@ -5027,7 +5027,7 @@
     "license": {
       "code": "LGPL；版本待核",
       "evidence_url": "https://api.modrinth.com/v2/project/enhancedvisuals",
-      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；核实目标发行版本许可前只供阅读，禁止复制。",
       "listing_label": "LGPL-2.1-only"
     },
     "tags": [
@@ -5036,7 +5036,7 @@
       "visuals",
       "cross-version"
     ],
-    "feature": "以受伤等游戏事件驱动屏幕反馈；本项偏表现层，作特效对照而非新玩法。",
+    "feature": "受伤等游戏事件触发屏幕反馈，适合对照特效的叠加与消退。",
     "study": "分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。",
     "addon": null,
     "sha256": "5c4b948fe2967e998835f700afa4989cd7304e93f9bc43d4ef4031dfcd8baed3",
@@ -5097,7 +5097,7 @@
     "license": {
       "code": "LGPL；版本待核",
       "evidence_url": "https://api.modrinth.com/v2/project/enhancedvisuals",
-      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；核实目标发行版本许可前只供阅读，禁止复制。",
       "listing_label": "LGPL-2.1-only"
     },
     "tags": [
@@ -5106,7 +5106,7 @@
       "visuals",
       "cross-version"
     ],
-    "feature": "以受伤等游戏事件驱动屏幕反馈；本项偏表现层，作特效对照而非新玩法。",
+    "feature": "受伤等游戏事件触发屏幕反馈，适合对照特效的叠加与消退。",
     "study": "分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。",
     "addon": null,
     "sha256": "99189b9d3d519bae27754428094eaa1af34e5f903341f208ee30d3b4e9e7bfd0",
@@ -5163,7 +5163,7 @@
     "license": {
       "code": "LGPL；版本待核",
       "evidence_url": "https://api.modrinth.com/v2/project/playerrevive",
-      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；核实目标发行版本许可前只供阅读，禁止复制。",
       "listing_label": "LGPL-2.1-only"
     },
     "tags": [
@@ -5229,7 +5229,7 @@
     "license": {
       "code": "LGPL；版本待核",
       "evidence_url": "https://api.modrinth.com/v2/project/playerrevive",
-      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；仅阅读，不在未钉住发行版本许可前复制。",
+      "scope_note": "发行平台标 LGPL-2.1-only、仓库元数据为 LGPL-3.0；核实目标发行版本许可前只供阅读，禁止复制。",
       "listing_label": "LGPL-2.1-only"
     },
     "tags": [

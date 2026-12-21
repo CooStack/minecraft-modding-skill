@@ -21,7 +21,7 @@ export const Config = schema ? schema.object({
   ...Object.fromEntries(Object.entries(styles).map(([key, [label, ...options]]) =>
     [key, schema.union(['自动', ...options]).default('自动').description(label).volatile()])),
   modelResolutionEnabled: schema.boolean().default(true).description('启用建模 UV 分辨率偏向').volatile(),
-  modelResolution: schema.string().default(defaultResolution).description('建模 UV 分辨率偏向（倍率:百分比）').volatile(),
+  modelResolution: schema.string().default(defaultResolution).description('每 16 模型单位的纹素数:百分比，多档用英文逗号分隔，如 16:80,32:20').volatile(),
 }) : undefined
 
 // 百分比按基点计，避免小数累计误差。锁定时保留其他节点供解锁后继续调整。
@@ -43,7 +43,7 @@ export function resolutionPolicy(value = defaultResolution) {
 export function resolutionContext(value, workspace = '') {
   const policy = resolutionPolicy(value)
   const scope = '仅在使用 Minecraft-Modding-Guide 制作或修改模型贴图时（不含独立图标、GUI 或纯特效），每16模型单位的 UV 纹素密度'
-  if (!policy) return scope + '配置无效，先请用户修正分辨率偏向，不得自行回退。'
+  if (!policy) return scope + '配置无效。请用户按 16:80,32:20 格式修正后继续：密度为 16–128 的整数且不重复，比例为正、最多两位小数，合计 100% 或单档锁定 100%。'
   const { nodes, lock } = policy
   if (lock) return scope + `硬锁定为 ${lock}x（100%），所有贴图各启用面 U/V 均只能是 ${lock}x，不能换档或局部变更。冲突先停下请用户解除锁定。交付前逐面复核，静态单图方盒从技能根执行 python -X utf8 scripts/model_density.py 模型 --expect-x ${lock}，不符或缺证不得交付。`
   // 同一工作区跨会话复用同一分位，不对每张贴图、每个部件或每个步骤重抽。
@@ -51,7 +51,7 @@ export function resolutionContext(value, workspace = '') {
   const preferred = workspace ? nodes.find(n => (ticket -= Math.round(n.percent * 100)) < 0)
     : nodes.reduce((best, n) => n.percent > best.percent ? n : best)
   const weights = nodes.map(n => `${n.x}x ${n.percent}%`).join('、')
-  return scope + `首选分布：${weights}。本工作区首选 ${preferred.x}x；已有系列优先保持一致。可按实际需求在 16x–128x 间选中间值，相近时优先精确节点。不要将图集尺寸当作密度。`
+  return scope + `首选分布：${weights}。本工作区首选 ${preferred.x}x；已有系列优先保持一致。可按实际需求在 16x–128x 间选中间值，相近时优先精确节点。按各面 UV 跨度和模型边长换算密度。`
 }
 
 export function registerResolution(ctx, config) {

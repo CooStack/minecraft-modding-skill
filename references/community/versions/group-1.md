@@ -1,12 +1,12 @@
 # 工业自动化：1.21.1 与 26.4 对照
 
-提交及发行信息取自 `../manifest.json`，路径相对各提交的源码根目录。行号与资源哈希取自本地 ZIP，哈希仅列 SHA-256 前 12 位。分支快照不等同于发行包；以下只作静态研究，不推定运行兼容或资源授权。
+提交及发行信息取自 `../manifest.json`，路径相对各提交的源码根目录。行号与资源哈希取自本地 ZIP，哈希仅列 SHA-256 前 12 位。以下逐项对照源码；验证兼容性时核对发行包并在目标环境运行，复用资源前另查授权。
 
 ## techreborn
 
 Fabric｜1.21.1 `2a5cd9573e0e9f81c93b49e3683e90a68804eb6f`；26.4 `6c8932be879323b08aebef45b39c689c968f825d`。
 
-回收机如何判断有料？`src/main/java/techreborn/recipe/RecyclerRecipeCrafter.java` 旧版 48–71 行每次更新先清零计时，找到首个非空槽即通过输入检查。新版 49–82 行先复核在用配方，失效才重置；首个非空栈还须通过 `canRecycle`，并非逐槽过滤。两版 `src/main/resources/assets/techreborn/textures/block/machines/tier1_machines/recycler_front_on.png.mcmeta` 同为 `13dc5c1a9543`。
+回收机如何判断有料？`src/main/java/techreborn/recipe/RecyclerRecipeCrafter.java` 旧版 48–71 行每次更新先清零计时，找到首个非空槽即通过输入检查。新版 49–82 行先复核在用配方，失效才重置；输入检查只对首个非空栈调用 `canRecycle`。两版 `src/main/resources/assets/techreborn/textures/block/machines/tier1_machines/recycler_front_on.png.mcmeta` 同为 `13dc5c1a9543`。
 
 原创思路：让退料口显示被拒原因，采用独立灯号，避免玩家把拒料误判为断电。代码标注 MIT；动画及贴图另核来源。
 
@@ -28,4 +28,4 @@ Fabric｜1.21.1 `75db0d9d7636cf4e3aac977877e417ef91026bd6`（也列 Quilt，本�
 
 NeoForge｜1.21.1 `5d40bfa5a14f2e69caa9554503609a733c506bab`；标称 26.4 `25ac1806c336008374aa1d99140969f2e322e078`（冲突，停用）。
 
-**缺少可信的 26.4 源码。** 旧版 `gradle.properties:7` 为 1.21.1；`master-26.4` 快照同一行却为 26.3。不能据分支名或 beta 名称推断变量卡行为、模型变化或共用关系。应由 `26.4-1.33.4-2480` 的发布构建记录反查提交，核对构建覆盖参数与包内 Minecraft 依赖范围，再对照 `src/main/java/org/cyclops/integrateddynamics/item/ItemVariable.java:34–59`（旧版）及 `src/main/resources/assets/integrateddynamics/models/item/variable.json`。仓库说明代码与图像采用 MIT；具体素材仍需单独核对来源和署名。
+**缺少可信的 26.4 源码。** 旧版 `gradle.properties:7` 为 1.21.1；`master-26.4` 快照同一行却为 26.3。先由 beta `26.4-1.33.4-2480` 的发布构建记录反查提交，核对构建覆盖参数与包内 Minecraft 依赖范围，再对照 `src/main/java/org/cyclops/integrateddynamics/item/ItemVariable.java:34–59`（旧版）及 `src/main/resources/assets/integrateddynamics/models/item/variable.json`，确认变量卡行为和模型的版本差异。仓库说明代码与图像采用 MIT；具体素材仍需单独核对来源和署名。

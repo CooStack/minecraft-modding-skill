@@ -1,6 +1,6 @@
 # PlayerRevive
 
-本手册以 Minecraft **1.21.1 / NeoForge / PlayerRevive 2.1.3** 为准，分支 `heads/1.21`，提交 `94c790133e9193389a9f14bc901995dc7de789f2`。清单同项目仅另有 **26.4 / NeoForge / 2.1.4**（`heads/26.x`，`190538e0b32e01955544d8a93616c57142d9f16e`），差异单列。两归档 SHA-256 与清单相符；未发现同版本 Fabric、Forge、Quilt 构建或元数据，不从旧版历史推断支持。1.21.1 的构建用 Java 21，元数据要求 NeoForge ≥21.1、双端安装 CreativeCore ≥2.13.25；发行平台与源码许可标签不一致，不据此转用素材。基线见 `build.gradle:5`、`src/main/resources/META-INF/neoforge.mods.toml:15`。
+本手册以 Minecraft **1.21.1 / NeoForge / PlayerRevive 2.1.3** 为准，分支 `heads/1.21`，提交 `94c790133e9193389a9f14bc901995dc7de789f2`。清单同项目仅另有 **26.4 / NeoForge / 2.1.4**（`heads/26.x`，`190538e0b32e01955544d8a93616c57142d9f16e`），差异单列。两归档 SHA-256 与清单相符；未发现同版本 Fabric、Forge、Quilt 构建或元数据，加载器支持以对应版本的发行信息为准。1.21.1 的构建用 Java 21，元数据要求 NeoForge ≥21.1、双端安装 CreativeCore ≥2.13.25；发行平台与源码许可标签不一致，素材转用前须另核授权。基线见 `build.gradle:5`、`src/main/resources/META-INF/neoforge.mods.toml:15`。
 
 索引与归档交叉核对：1.21.1 有 59 个文件、25 个 Java 文件；主包 2、API 3、事件 5、状态 1、客户端 2、Mixin 6、数据包 4、服务端 2；30 类、124 方法。资源包括 13 种语言、4 个 OGG、4 个着色器文件、1 个模组图标、1 个数据驱动伤害类型。26.4 为 56 个文件、26 个 Java 文件，客户端增加独立初始化类；没有沿用四个着色器资源。
 
@@ -10,11 +10,11 @@
 
 ## 怎样进入倒地，哪些伤害直接致死？
 
-默认未公开的单人世界不触发；可开 `bleedInSingleplayer`，创造玩家另受 `triggerForCreative` 控制。服务端监听死亡；首次有效致死解除乘骑、取消原死亡，写入玩家附件并给倒地生命值（默认 10 生命点）。倒地者再被打死不重新开计时。`bled_to_death`、配置列表中的伤害消息 ID 或注册名直接绕过；可另启用溢伤判定，按伤后计算的新伤害减当前生命值（下限 0）比较全局阈值或逐源阈值。建议用同一攻击对剩 1 点和剩多点生命的玩家分别验证阈值，而非把阈值理解为原始攻击力。入口：`src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:34`、`src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:130`、`src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:185`。
+默认未公开的单人世界不触发；可开 `bleedInSingleplayer`，创造玩家另受 `triggerForCreative` 控制。服务端监听死亡；首次有效致死解除乘骑、取消原死亡，写入玩家附件并给倒地生命值（默认 10 生命点）。倒地者再被打死不重新开计时。`bled_to_death`、配置列表中的伤害消息 ID 或注册名直接绕过；可另启用溢伤判定，按伤后计算的新伤害减当前生命值（下限 0）比较全局阈值或逐源阈值。建议固定攻击力，分别对剩 1 点和剩多点生命的玩家施加同一攻击，验证按溢伤计算的阈值。入口：`src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:34`、`src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:130`、`src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:185`。
 
 ## 倒地后还能移动、挨打或开菜单吗？
 
-服务器每 tick 维护游泳姿态；倒地建立时可临时把跳跃强度压到零。默认饥饿值锁到 6、刷新缓慢、不开高亮；短暂初始保护（默认 10 tick，以 `<=` 判断），之后默认禁生物伤害、允许玩家及其他伤害，显式绕过源先返回。生物敌对检测与可被推动由玩家 Mixin 处理。客户端取消交互键事件，并可限制背包、聊天或大部分界面（暂停及死亡界面有特殊处理）；这些界面限制不是服务端命令权限。扩展移动限制宜分别验证跳跃、外力推动及不同来源伤害。见 `src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:156`、`src/main/java/team/creative/playerrevive/mixin/PlayerMixin.java:23`、`src/main/java/team/creative/playerrevive/cap/Bleeding.java:127`、`src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:89`。
+服务器每 tick 维护游泳姿态；倒地建立时可临时把跳跃强度压到零。默认饥饿值锁到 6、刷新缓慢、不开高亮；短暂初始保护（默认 10 tick，以 `<=` 判断），之后默认禁生物伤害、允许玩家及其他伤害，显式绕过源先返回。生物敌对检测与可被推动由玩家 Mixin 处理。客户端取消交互键事件，并可限制背包、聊天或大部分界面（暂停及死亡界面有特殊处理）；命令权限由服务端单独判定。扩展移动限制宜分别验证跳跃、外力推动及不同来源伤害。见 `src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:156`、`src/main/java/team/creative/playerrevive/mixin/PlayerMixin.java:23`、`src/main/java/team/creative/playerrevive/cap/Bleeding.java:127`、`src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:89`。
 
 ## 怎样扶起队友，救援什么时候中断？
 
@@ -22,7 +22,7 @@
 
 ## 怎样配置消耗品和多人加速？
 
-救援物默认配置为纸、无需携带和消耗；当开启需要救援物或倍率大于 1 时要求主手匹配。若启用消耗且本次倒地未结算，需数量达标，非创造玩家扣物；创造玩家不扣也会标记。之后仍验匹配，但该分支不再验数量。加速只在倍率大于 1 且目标的 `itemConsumed` 为真时生效，倍率乘的是所有外援产生的进度，而不是仅持物者；不启用消耗并不会仅因持物而加速。建议用两人轮换与取消重进测试“一次倒地一次扣物”。见 `src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:103`、`src/main/java/team/creative/playerrevive/cap/Bleeding.java:64`。
+救援物默认配置为纸、无需携带和消耗；当开启需要救援物或倍率大于 1 时要求主手匹配。若启用消耗且本次倒地未结算，需数量达标，非创造玩家扣物；创造玩家不扣也会标记。之后仍验匹配，但该分支不再验数量。加速只在倍率大于 1 且目标的 `itemConsumed` 为真时生效，倍率作用于所有外援产生的进度；关闭消耗时，仅持物无法触发加速。建议用两人轮换与取消重进测试“一次倒地一次扣物”。见 `src/main/java/team/creative/playerrevive/server/ReviveEventServer.java:103`、`src/main/java/team/creative/playerrevive/cap/Bleeding.java:64`。
 
 ## 如何自救，何时足以站起来？
 
@@ -46,7 +46,7 @@
 
 ## 界面、动作、后处理和音乐怎样联动？
 
-无菜单且未隐藏 HUD 时，倒地者看到时间、进度、放弃及可选自救提示；施救者看目标的时间与进度。可启用每渲染帧用插值位置锁定施救者朝向；倒地动作是切换原版 `SWIMMING` 姿态，不是关键帧动画。默认加载屏幕后处理，`main→swap→main`，以 `Radius` 对像素邻域作通道最大值采样；配置虽有 `blurRadius`，未见 1.21.1 把它传进该链。剩余小于 400 tick 切到不循环的紧张乐，常态倒地曲循环；解除时停止音乐并恢复原版相机后处理。建议分别测试隐藏 HUD、快进临界、与其他后处理接管冲突。见 `src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:148`、`src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:176`、`src/main/resources/assets/playerrevive/shaders/post/blobs2.json:5`、`src/main/resources/assets/playerrevive/shaders/program/blobs2.fsh:15`、`src/main/resources/assets/playerrevive/sounds.json:18`。
+无菜单且未隐藏 HUD 时，倒地者看到时间、进度、放弃及可选自救提示；施救者看目标的时间与进度。可启用每渲染帧用插值位置锁定施救者朝向；倒地时直接切换到原版 `SWIMMING` 姿态。默认加载屏幕后处理，`main→swap→main`，以 `Radius` 对像素邻域作通道最大值采样；配置虽有 `blurRadius`，未见 1.21.1 把它传进该链。剩余小于 400 tick 切到不循环的紧张乐，常态倒地曲循环；解除时停止音乐并恢复原版相机后处理。建议分别测试隐藏 HUD、快进临界、与其他后处理接管冲突。见 `src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:148`、`src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:176`、`src/main/resources/assets/playerrevive/shaders/post/blobs2.json:5`、`src/main/resources/assets/playerrevive/shaders/program/blobs2.fsh:15`、`src/main/resources/assets/playerrevive/sounds.json:18`。
 
 ## 能复用哪些美术和本地化结构？
 
@@ -54,11 +54,11 @@
 
 ## 附属模组怎样接入？
 
-NeoForge 事件总线可观察救援开始、取消、完成、实际扶起与流血终结。以调用位置为准：`PlayerRevivedEvent` 在重设状态与血量后才发，事件注释说“之前”不可信；而 `PlayerBleedOutEvent` 在 `Die` 路径之前发。全服移除施救者会先对遍历到的成员发取消事件再尝试从列表移除，监听器不能把收到取消等同于原来有进度。可先试作“营地救援统计”：开始登记目标，完成记一次队友功劳，实际扶起后核对名单；用两名助手、临界距离和退出覆盖重复/空取消。配置预置 `vampirism_dbno`、`hordes:infection` 等绕过字符串，不等于绑定或实测兼容；未见独立附属桥接，CreativeCore 才是硬依赖。见 `src/main/java/team/creative/playerrevive/server/PlayerReviveServer.java:80`、`src/main/java/team/creative/playerrevive/server/PlayerReviveServer.java:127`、`src/main/java/team/creative/playerrevive/PlayerReviveConfig.java:48`。
+NeoForge 事件总线可观察救援开始、取消、完成、实际扶起与流血终结。以调用位置为准：`PlayerRevivedEvent` 在重设状态与血量后才发，与注释中的“之前”相反；`PlayerBleedOutEvent` 在 `Die` 路径之前发。全服移除施救者会先对遍历到的成员发取消事件再尝试从列表移除，监听器要核对该成员原先是否有救援进度。可先试作“营地救援统计”：开始登记目标，完成记一次队友功劳，实际扶起后核对名单；用两名助手、临界距离和退出覆盖重复/空取消。配置预置 `vampirism_dbno`、`hordes:infection` 等绕过字符串，未见对应的独立附属桥接，兼容性待实测；硬依赖为 CreativeCore。见 `src/main/java/team/creative/playerrevive/server/PlayerReviveServer.java:80`、`src/main/java/team/creative/playerrevive/server/PlayerReviveServer.java:127`、`src/main/java/team/creative/playerrevive/PlayerReviveConfig.java:48`。
 
 ## 26.4 不能照搬哪些接口？
 
-以下定位仅属 **26.4**：用 ModDev 与 Java 25，元数据最低 NeoForge `26.4.0.0-beta`、CreativeCore `2.14.10`。附件改 `ValueInput`/`ValueOutput`，网络仍用 tag 封装；命令禁用改 `CommandsMixin`，权限改 `PermissionSet` 映射。客户端入口拆出 `PlayerReviveClient`，使用 `RenderGuiEvent.Post` 与 `GuiGraphicsExtractor`，在 `AfterLevel` 调原版模糊，而不是加载 1.21.1 的 blobs2。移植时逐项对照，尤其核对权限数值到集合的语义，不按同名配置推定行为完全一致。见 `build.gradle:5`、`src/main/resources/META-INF/neoforge.mods.toml:15`、`src/main/java/team/creative/playerrevive/cap/Bleeding.java:100`、`src/main/java/team/creative/playerrevive/mixin/CommandsMixin.java:16`、`src/main/java/team/creative/playerrevive/mixin/ServerPlayerMixin.java:22`、`src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:162`。
+以下定位仅属 **26.4**：用 ModDev 与 Java 25，元数据最低 NeoForge `26.4.0.0-beta`、CreativeCore `2.14.10`。附件改 `ValueInput`/`ValueOutput`，网络仍用 tag 封装；命令禁用改 `CommandsMixin`，权限改 `PermissionSet` 映射。客户端入口拆出 `PlayerReviveClient`，使用 `RenderGuiEvent.Post` 与 `GuiGraphicsExtractor`，在 `AfterLevel` 调用原版模糊，取代 1.21.1 的 blobs2。移植时逐项对照，尤其核对同名配置的实际行为和权限数值到集合的映射语义。见 `build.gradle:5`、`src/main/resources/META-INF/neoforge.mods.toml:15`、`src/main/java/team/creative/playerrevive/cap/Bleeding.java:100`、`src/main/java/team/creative/playerrevive/mixin/CommandsMixin.java:16`、`src/main/java/team/creative/playerrevive/mixin/ServerPlayerMixin.java:22`、`src/main/java/team/creative/playerrevive/client/ReviveEventClient.java:162`。
 
 ## 哪些部分还未验证？
 

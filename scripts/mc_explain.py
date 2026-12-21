@@ -170,7 +170,7 @@ def build(version, archive_path=None):
         actual, source, digest = atlas.execute('SELECT * FROM meta').fetchone()
         source = mc_atlas.source_path(version, source, archive_path)
         if actual != version or sha256(source) != digest:
-            raise ValueError('版本或源码摘要与 Atlas 不一致')
+            raise ValueError(f'--version 或 --source 与 Atlas 不匹配；索引版本为 {actual}，源码 ZIP 的 SHA-256 应为 {digest}')
         files = atlas.execute('SELECT path,pkg,topic FROM files ORDER BY id').fetchall()
         expected = atlas.execute("SELECT count(*) FROM symbols WHERE kind='method'").fetchone()[0]
     parser = get_parser('java')
@@ -190,7 +190,7 @@ def build(version, archive_path=None):
         db.executescript('CREATE INDEX lookup ON cards(simple,member);')
         counts = db.execute("SELECT sum(member=''),sum(member!='') FROM cards").fetchone()
         if counts[1] != expected or len(db.serialize()) >= 100_000_000:
-            raise ValueError((counts, expected, len(db.serialize())))
+            raise ValueError(f'行为库校验失败：类卡 {counts[0]} 张，方法卡 {counts[1]} 张（应为 {expected} 张），库大小 {len(db.serialize())} 字节（须小于 100000000 字节）')
         with closing(sqlite3.connect(target)) as disk:
             db.backup(disk)
         print(version, len(files), counts, target.stat().st_size)
@@ -199,20 +199,20 @@ def build(version, archive_path=None):
 def records(version, target):
     owner, sep, member = target.partition('#')
     if not owner or (sep and not member):
-        raise ValueError('请指定 类型 或 类型#方法')
+        raise ValueError('target 应为类型名或 类型名#方法名，如 ItemStack#split')
     with closing(readonly(directory(version) / 'behavior.sqlite')) as db:
         if db.execute('SELECT version FROM meta').fetchone()[0] != version:
-            raise ValueError('行为库版本不匹配')
+            raise ValueError(f'behavior.sqlite 的 meta.version 与 --version {version} 不符；核对行为库所在版本目录')
         rows = db.execute('SELECT owner,line,path,card FROM cards WHERE simple=? AND member=? ORDER BY owner,path,line', (owner.split('.')[-1], member))
         matches = [r for r in rows if r[0] == owner or r[0].endswith('.'+owner)]
     if not matches:
-        raise ValueError('未找到声明：' + target)
+        raise ValueError(f'{version} Mojmap 未找到声明 {target}；核对声明类、父类和方法名')
     return matches
 
 
 def query(version, target):
     _, sep, member = target.partition('#')
-    result = [f'{version} | 语法事实摘录，不解析动态派发；不展开回调体，未列出不代表无副作用。']
+    result = [f'{version} | 静态摘录；动态派发、回调体及其副作用需另查实现。']
     for full, start, path, data in records(version, target):
         result.append(f'{full}{sep}{member}  {path}:{start}\n' + zlib.decompress(data).decode())
     return '\n\n'.join(result)
@@ -249,13 +249,13 @@ def vanilla(a):
     member = a.target.partition('#')[2]
     page = rows[a.offset:a.offset+a.limit]
     if not page:
-        raise ValueError('分页越界')
+        raise ValueError(f'{a.target} 共 {len(rows)} 条结果，--offset {a.offset} 已越界；从 --offset 0 重新查询')
     data = []
     folder = directory(a.version)
     with closing(readonly(folder/'atlas.sqlite')) as db, closing(readonly(folder/'behavior.sqlite')) as cards_db:
         version, source, digest = db.execute('SELECT * FROM meta').fetchone()
         if (version, digest) != cards_db.execute('SELECT version,digest FROM meta').fetchone():
-            raise ValueError('源码索引和行为库不一致')
+            raise ValueError('atlas.sqlite 与 behavior.sqlite 的版本或源码摘要不一致；请使用同一版本、同一源码 ZIP 构建的索引')
         for owner, start, path, blob in page:
             end, side, error = db.execute('''SELECT last,side,syntax_error FROM symbols JOIN files ON file=id
                 WHERE path=? AND line=? AND name=? AND kind=?''',
@@ -270,16 +270,16 @@ def vanilla(a):
         archive = mc_atlas.source_path(version, source, a.source)
         if not archive.is_file():
             if a.mode == 'source' or a.source:
-                raise ValueError('源码不可用，请用 --source 指定同摘要 ZIP')
-            print('无源码 ZIP，使用索引摘录')
+                raise ValueError(f'找不到 {archive}；用 --source 指定与索引 SHA-256 一致的源码 ZIP')
+            print('未找到源码 ZIP，显示索引摘录；可用 --source 指定归档')
         else:
             if mc_atlas.sha256(archive) != digest:
-                raise ValueError('源码摘要不匹配')
+                raise ValueError(f'{archive} 与索引不匹配；--source 需要 SHA-256 为 {digest} 的源码 ZIP')
             with ZipFile(archive) as z:
                 for r in data:
                     if not r['last']:
                         if a.mode == 'source':
-                            raise ValueError('无法确定源码范围')
+                            raise ValueError(f"索引缺少 {r['path']}:{r['line']} 的结束行；用 mc_atlas.py query --kind line 按行查原文")
                         continue
                     if a.mode != 'source' and (r['syntax_error'] or r['last']-r['line'] >= 6):
                         continue
@@ -311,38 +311,39 @@ def vanilla(a):
 
 def entity_flow(a, db):
     if a.loader != 'fabric' or a.mapping != 'yarn':
-        raise ValueError('实体注册流程需 1.21.1 --mapping yarn --loader fabric')
-    print('1.21.1 Yarn build.3 | Fabric | 注册步骤，非运行时追踪')
+        raise ValueError('实体注册流程需要 --version 1.21.1 --mapping yarn --loader fabric')
+    print('1.21.1 Yarn build.3 | Fabric | 按静态声明整理的注册步骤')
     for symbol, match in [('EntityType$Builder#create','EntityFactory;'), ('EntityType$Builder#dimensions','(FF)'),
                           ('EntityType$Builder#build','(Ljava/lang/String;)'), ('Registries#ENTITY_TYPE',''),
                           ('Registry#register','Lnet/minecraft/util/Identifier;')]:
         hits = [r for r in yarn_docs.query(db,symbol) if match in r['desc_y']]
         if len(hits) != 1:
-            raise ValueError('缺失或歧义：' + symbol)
+            raise ValueError(f'{symbol} 匹配到 {len(hits)} 条声明，流程需要唯一匹配；用 yarn_docs.py --full 核对描述符')
         r = hits[0]
         print(f"tiny:{r['line']} {symbol.split('#')[0]}.{mc_output.signature(r['yarn'],r['desc_y'],r['parameters'])}")
     with closing(mc_framework.connect()) as api:
         for condition, symbol in [('生物属性','FabricDefaultAttributeRegistry'),('客户端渲染','EntityRendererRegistry')]:
             hits = [r for r in mc_framework.lookup(api,a.version,a.loader,symbol+'#register') if not r['obsolete'] and not r['deprecated']]
             if not hits:
-                raise ValueError('未找到框架入口：'+symbol)
+                raise ValueError(f'未找到可用的 {symbol}#register；用 mc_framework.py show 核对版本、加载器和废弃标记')
             for r in hits:
                 print(condition, symbol+'.'+mc_output.signature('register', r['yarn_desc']))
 
 
 def mapped(a):
     if a.version != '1.21.1' or a.mode == 'source' or a.source:
-        raise ValueError('Yarn/intermediary 仅有 1.21.1 映射声明，无对应源码')
+        raise ValueError('Yarn/intermediary 仅提供 1.21.1 映射声明；26.4 请查对应版本的 Mojmap 名称' if a.version != '1.21.1' else
+                         'Yarn/intermediary 仅提供映射声明；去掉 --source 和 --mode source 后查询')
     with closing(yarn_docs.connect(yarn_docs.DATABASE)) as db:
         if tuple(db.execute('SELECT * FROM provenance').fetchone()) != (yarn_docs.ARTIFACT,yarn_docs.TINY_SHA256):
-            raise ValueError('Yarn 来源不符')
+            raise ValueError(f'Yarn 文档库的构件或 Tiny 摘要不匹配；用 {yarn_docs.ARTIFACT} 重建文档库')
         if a.mode == 'flow':
             if a.target not in ('实体注册','实体注册流程','entity-registration'):
-                raise ValueError('映射库不含调用链；请查具体声明或框架 route')
+                raise ValueError('映射库的 --mode flow 仅支持 Fabric Yarn 实体注册；其他任务查具体声明或用 mc_framework.py route')
             return entity_flow(a, db)
         rows = list(islice(yarn_docs.query(db,a.target,a.descriptor),a.offset,a.offset+a.limit+1))
     if not rows:
-        raise ValueError('无匹配映射：'+a.target)
+        raise ValueError(f'{a.target} 当前页无匹配映射；核对声明类、--descriptor 和 --offset')
     if a.mode == 'json':
         print(json.dumps(dict(artifact=yarn_docs.ARTIFACT,results=rows[:a.limit],truncated=len(rows)>a.limit),ensure_ascii=False,separators=(',',':')))
     else:
@@ -355,33 +356,35 @@ def mapped(a):
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--version', required=True, choices=['1.21.1','26.4'])
-    parser.add_argument('--mapping', choices=['mojmap','yarn','intermediary'], default='mojmap')
-    parser.add_argument('--loader', choices=['fabric','neoforge'])
-    parser.add_argument('--mode',choices=['compact','flow','source','json','full'],default='compact')
-    parser.add_argument('--json',dest='mode',action='store_const',const='json')
-    parser.add_argument('--limit',type=int,default=6)
-    parser.add_argument('--offset',type=int,default=0)
-    parser.add_argument('--source',type=Path)
-    parser.add_argument('--focus',help='类入口方法名片段')
-    parser.add_argument('--descriptor',help='Yarn 或 intermediary 描述符')
+    parser.add_argument('--version', required=True, choices=['1.21.1','26.4'], help='目标游戏版本')
+    parser.add_argument('--mapping', choices=['mojmap','yarn','intermediary'], default='mojmap',
+                        help='命名空间，默认 mojmap；yarn 和 intermediary 仅支持 1.21.1')
+    parser.add_argument('--loader', choices=['fabric','neoforge'], help='查询 Yarn 实体注册流程时指定 fabric')
+    parser.add_argument('--mode',choices=['compact','flow','source','json','full'],default='compact',
+                        help='默认 compact 摘要；flow 静态流程，source 源码，json 结构化结果，full 全部行为卡')
+    parser.add_argument('--json',dest='mode',action='store_const',const='json',help='等同于 --mode json')
+    parser.add_argument('--limit',type=int,default=6,help='每页条数，至少 1，默认 6；full 展示全部匹配')
+    parser.add_argument('--offset',type=int,default=0,help='跳过的记录数，从 0 开始')
+    parser.add_argument('--source',type=Path,help='与 Mojmap 索引 SHA-256 一致的原版源码 ZIP')
+    parser.add_argument('--focus',help='按方法名片段筛选 Mojmap 类的入口列表')
+    parser.add_argument('--descriptor',help='按 Yarn 或 intermediary JVM 描述符精确筛选重载')
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument('--build', action='store_true')
-    group.add_argument('target', nargs='?')
+    group.add_argument('--build', action='store_true',help='用源码 ZIP 和 Atlas 索引重建 Mojmap 行为库')
+    group.add_argument('target', nargs='?',help='类型名、类型名#方法名，或 Fabric Yarn 的 flow 主题“实体注册”')
     args = parser.parse_args()
     try:
         if args.limit < 1 or args.offset < 0:
-            parser.error('分页参数无效')
+            parser.error(f'--limit 至少为 1（当前 {args.limit}），--offset 至少为 0（当前 {args.offset}）')
         if args.build and args.mapping != 'mojmap':
-            parser.error('构建只支持原版行为库')
+            parser.error('--build 仅支持 --mapping mojmap；构建 Yarn 文档库用 yarn_docs.py --build')
         if args.build:
             build(args.version, args.source)
         elif args.mapping != 'mojmap':
             if args.focus or args.mode == 'full':
-                parser.error('请使用 yarn_docs.py --full 或精确成员名')
+                parser.error('--focus 和 --mode full 仅支持 mojmap；映射查询用精确成员名，完整注释用 yarn_docs.py --full')
             mapped(args)
         elif args.descriptor or args.loader:
-            parser.error('原版行为库不接受描述符和加载器')
+            parser.error('查询 mojmap 行为库时去掉 --descriptor 和 --loader')
         elif args.mode == 'full':
             print(query(args.version,args.target))
         else:

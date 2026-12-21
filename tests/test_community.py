@@ -17,6 +17,35 @@ def query(*args):
 
 
 class CommunityTest(unittest.TestCase):
+    def test_kind_diagnostics_preserve_json_output(self):
+        command = [sys.executable, '-B', '-X', 'utf8', str(root/'scripts/mc_community.py'),
+                   '-v', '1.21.1', '--portable', '--json', '--limit', '1']
+        for mode,term,kind,tip in [('file','distiller.geo.json','geometry','file --kind model'),
+                                   ('route','食品','code','已忽略 --kind code')]:
+            result = subprocess.run([*command, mode, term, '-m', 'theurgy', '--kind', kind],
+                                    capture_output=True, encoding='utf8', check=True)
+            self.assertIn(tip,result.stderr)
+            self.assertTrue(json.loads(result.stdout.splitlines()[0]))
+        for mode,kind in [('art','geometry'),('file','model')]:
+            row = query(mode,'distiller.geo.json','-m','theurgy','-v','1.21.1','--kind',kind,'--portable')[0]
+            self.assertEqual(row['kind'], kind)
+
+    def test_query_diagnostics(self):
+        command = [sys.executable, '-B', '-X', 'utf8', str(root/'scripts/mc_community.py'), '-v', '1.21.1']
+        for args, details in [
+            (['card'], ['-m', '项目 ID']),
+            (['source', '-m', 'create'], ['相对路径']),
+            (['route', '作物', '--limit', '101'], ['--limit', '1–100', '101']),
+            (['route', '作物', '--offset', '-1'], ['--offset', '0', '-1']),
+        ]:
+            with self.subTest(args=args):
+                result = subprocess.run([*command, *args], capture_output=True, encoding='utf8')
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+                message = result.stderr.splitlines()[-1]
+                for detail in details:
+                    self.assertIn(detail, message)
+
     def test_compound_prompts(self):
         args=['-v','1.21.1','--portable','--limit','20']
         for phrase, expected in [

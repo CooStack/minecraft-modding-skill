@@ -15,9 +15,9 @@ def records(rows, label):
     if not isinstance(rows, list):
         raise ValueError(f'{label} 应为数组')
     seen = set()
-    for row in rows:
+    for index, row in enumerate(rows):
         if not isinstance(row, dict) or not isinstance(row.get('id'), str) or not row['id'].strip():
-            raise ValueError(f'{label} 需要非空 id')
+            raise ValueError(f'{label}[{index}] 应为包含非空字符串 id 的对象')
         if row['id'] in seen:
             raise ValueError(f'{label} 重复 id {row["id"]}')
         seen.add(row['id'])
@@ -36,7 +36,7 @@ def ratio(row, part, total):
     if row[part] is None or row[total] is None:
         return None
     if row[part] > row[total]:
-        raise ValueError(f'{part} 超过 {total}')
+        raise ValueError(f'{part}={row[part]} 超过 {total}={row[total]}')
     return row[part] / row[total] if row[total] else None
 
 
@@ -48,24 +48,24 @@ def summarize(run):
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise ValueError(f'{run["id"]} 的 {field} 应为非空文本或 null')
     calls = []
-    for call in records([] if run.get('calls') is None else run['calls'], run['id']):
+    for call in records([] if run.get('calls') is None else run['calls'], f'{run["id"]}.calls'):
         stage, agent = call.get('stage'), call.get('agent')
         if stage is not None and stage not in STAGES:
-            raise ValueError(f'{call["id"]} 的阶段不在 {STAGES}')
+            raise ValueError(f'{call["id"]}.stage 可填 {"、".join(STAGES)} 或 null')
         if agent is not None and (not isinstance(agent, str) or not agent.strip()):
             raise ValueError(f'{call["id"]} 的 agent 应为非空文本或 null')
         row = counts(call, USAGE)
         if row['retries'] not in (0, 1, None):
             raise ValueError(f'{call["id"]} 的 retries 应为 0、1 或 null')
         if None not in (row['cached'], row['input']) and row['cached'] > row['input']:
-            raise ValueError(f'{call["id"]} 的 cached 超过 input')
+            raise ValueError(f'{call["id"]} 的 cached={row["cached"]} 超过 input={row["input"]}')
         tokens = None if None in (row['input'], row['output']) else row['input'] + row['output']
         calls.append(dict(row, id=call['id'], stage=stage, agent=agent, tokens=tokens,
                           subcalls=None if agent is None else int(agent != 'main')))
 
     complete = run.get('complete')
     if complete is not None and type(complete) is not bool:
-        raise ValueError('complete 应为 true、false 或 null')
+        raise ValueError(f'{run["id"]}.complete 应为 true、false 或 null')
     assigned = all(call['stage'] for call in calls)
 
     def totals(rows, covered):
@@ -77,7 +77,7 @@ def summarize(run):
     metrics.update(counts(run, ['wall_ms', 'reworks', *QUALITY]))
     for field in ('installed', 'client', 'server'):
         if metrics[field] not in (0, 1, None):
-            raise ValueError(f'{field} 应为 0、1 或 null')
+            raise ValueError(f'{run["id"]}.{field} 应为 0、1 或 null')
     metrics['miss_rate'] = ratio(metrics, 'missed', 'known')
     metrics['recognition'] = ratio(metrics, 'recognized', 'trials')
     stages = {stage: totals([c for c in calls if c['stage'] == stage], covered and assigned)
@@ -101,17 +101,17 @@ def compare(rows):
     if not all(groups.values()):
         problems.append('缺少对照组')
     if not runs[0]['protocol'] or any(r['protocol'] != runs[0]['protocol'] for r in runs):
-        problems.append('实验条件缺失或不同')
+        problems.append('各次运行需填写相同的实验条件 protocol 才能对照')
     matched = not problems
     billed = runs[0]['billing'] and all(r['billing'] == runs[0]['billing'] for r in runs)
     if not billed:
-        problems.append('计价口径缺失或不同，费用不可比')
+        problems.append('比较费用需统一计价口径 billing')
     if any(not r['skills'] for r in runs):
-        problems.append('实际技能加载记录缺失')
+        problems.append('缺少 skills：填写每次运行实际加载的技能')
     if any(not r['complete'] or not r['calls'] for r in runs):
-        problems.append('调用未收齐，无法计算完整用量')
+        problems.append('统计完整用量需填全 calls，核对后设 complete=true')
     if any(c['stage'] is None for r in runs for c in r['calls']):
-        problems.append('存在未归类调用，无法按阶段排名')
+        problems.append('按阶段排名需填写每次调用的 stage')
 
     def stats(key, stage=None):
         if key == 'fee' and not billed:
@@ -146,7 +146,7 @@ def show(data):
         print(run['group'], run['id'], run['billing'] or '计价缺失', run['skills'] or '技能缺失',
               *(f'{key}={value}' for key, value in metrics.items() if value is not None),
               '缺失=' + ','.join(missing) if missing else '')
-    print('组间中位数与范围，差值 A−B。小样本不能证明固定开销。')
+    print('本组样本：中位数[最小值,最大值]，差值为 A−B')
     for key in ('tokens', 'fee', 'wall_ms', 'reworks', 'miss_rate', 'recognition'):
         row = data['summary'][key]
         if row:
@@ -168,7 +168,7 @@ def show(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('runs', help='逐次运行的 JSON 数组，- 从标准输入读取')
+    parser.add_argument('runs', help='JSON 文件路径，顶层为运行记录数组，每条含唯一 id 和 group（A/B）；- 从标准输入读取')
     parser.add_argument('--json', action='store_true', help='保留逐次调用和各阶段明细')
     args = parser.parse_args()
     try:

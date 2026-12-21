@@ -1,4 +1,4 @@
-"""面向智能体的紧凑视图；不改变底层记录。"""
+"""将索引记录格式化为紧凑的符号、签名和源码视图。"""
 from itertools import groupby
 import re
 
@@ -26,7 +26,7 @@ def mapped(rows, namespace='yarn'):
                 value = signature(row[namespace], desc, row['parameters'])
             doc = ' '.join((row['doc'] or '').split())
             if len(doc) > 140:
-                doc = doc[:139] + '… (--full)'
+                doc = doc[:139] + '… (yarn_docs.py --full)'
             print(f"  tiny:{row['line']} {value} {doc}".rstrip())
 
 

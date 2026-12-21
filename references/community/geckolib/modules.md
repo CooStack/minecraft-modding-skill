@@ -2,12 +2,12 @@
 
 [版本入口](index.md) · [动画与同步](animation.md) · [资源与绘制](rendering.md)
 
-按 Git 树中的 Java 文件计数，含 package-info，不是公开 API 数量。包链接锁定提交；类名省略 .java。对照源码行号时先选版本和模块。
+按 Git 树中的 Java 文件计数，包含内部实现和 package-info。包链接锁定提交；类名省略 .java。对照源码行号时先选版本和模块。
 
 ## 模块职责
 
-- common 定义跨平台契约和核心算法。GeckoLibServices 是追查平台服务的起点，服务接口不等于具体发包、事件或重载注册已完成。
-- Fabric 先找初始化器，再从客户端初始化和平台服务查注册；不要套用 NeoForge 的事件总线。
+- common 定义跨平台契约和核心算法。从 GeckoLibServices 追到平台实现，确认发包、事件和重载监听器各自的注册入口。
+- Fabric 先找初始化器，再从客户端初始化和平台服务查注册。
 - Forge 与 NeoForge 分别查各自入口、客户端事件和服务实现；即使实现同名，也要核对服务声明、Mixin 配置和包注册。
 - animatable 对应宿主、缓存和控制器所有权；animation 管播放决策和采样；constant 中票据标识数据用途，不赋予跨侧同步能力。
 - loading 把外部定义转换为内部结构。math 下函数按通用计算、限制、随机、取整等分组，value 表示表达式节点；cache 的烘焙结果和实例历史要分开失效。

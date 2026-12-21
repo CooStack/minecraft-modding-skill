@@ -1,4 +1,4 @@
-"""测量最终音效，按实际触发条件生成复听材料。不评分，不改原件。"""
+"""只读测量最终音效，按触发条件生成复听材料。音色与听感由听者评估。"""
 import argparse
 import hashlib
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 try:
     import numpy as np
 except ImportError:
-    print('未完成测量：本工具需要 NumPy，可改用已有音频工作站做等效检查。', file=sys.stderr)
+    print('音效测量需要 NumPy，请选用含 NumPy 的 Python 环境或在音频工作站做等效检查。', file=sys.stderr)
     raise SystemExit(2)
 
 
@@ -24,7 +24,7 @@ MAX_SAMPLES = 8_000_000
 
 def check_size(frames, channels):
     if channels not in (1, 2) or not 0 < frames * channels <= MAX_SAMPLES:
-        raise ValueError('需非空单/双声道短片段，每轨含声道最多 800 万个采样值；请分段或用工作站')
+        raise ValueError(f'音轨或序列须为非空单/双声道，帧数 × 声道数上限为 {MAX_SAMPLES}，当前为 {frames} × {channels}；可分段或用工作站核对')
 
 
 def decode(path, ffmpeg):
@@ -33,21 +33,21 @@ def decode(path, ffmpeg):
     if head.startswith(b'OggS'):
         # 只接收单一 Vorbis 逻辑流。拒绝截尾、串接及换轨，避免用首包参数解释其他流。
         if head[26:28] != b'\x01\x1e' or head[28:35] != b'\x01vorbis' or len(head) < 58:
-            raise ValueError('需要单流 Ogg Vorbis，不按扩展名猜编码')
+            raise ValueError(f'{path.name} 的 Ogg 文件头与单流 Vorbis 格式不符，请核对实际编码')
         channels, rate = struct.unpack_from('<BI', head, 39)
         check_size(1, channels)
         if not rate or path.stat().st_size > MAX_SAMPLES * 4:
-            raise ValueError('无有效采样率或超出短片段容量')
+            raise ValueError(f'{path.name} 的采样率须大于 0 Hz，Ogg 文件大小上限为 {MAX_SAMPLES * 4} 字节')
         raw = path.read_bytes()
         pos = 0
         while pos < len(raw):
             page = raw[pos:pos+27]
             if len(page) < 27 or page[:5] != b'OggS\0' or page[14:18] != head[14:18]:
-                raise ValueError('Ogg 页缺损或存在多个流')
+                raise ValueError(f'{path.name} 在字节偏移 {pos} 处的 Ogg 页缺损或流编号变化，请核对单流 Vorbis 导出')
             pos += 27
             pos += page[26] + sum(raw[pos:pos+page[26]])
             if pos > len(raw) or bool(page[5] & 4) != (pos == len(raw)):
-                raise ValueError('Ogg 缺少结束页或有额外数据')
+                raise ValueError(f'{path.name} 的 Ogg 页截断、结束标记缺失或末页后有额外数据，请核对文件完整性')
         decoder = ffmpeg or shutil.which('ffmpeg')
         if not decoder:
             raise ValueError('Vorbis 需已有 FFmpeg，传 --ffmpeg 可执行文件；或用可信解码器转 PCM WAV 复核')
@@ -55,20 +55,20 @@ def decode(path, ffmpeg):
                '-map', '0:a:0', '-t', str((MAX_SAMPLES // channels + 1) / rate), '-f', 'f32le', 'pipe:1']
         result = subprocess.run(cmd, input=raw, capture_output=True, timeout=30)
         if result.returncode or result.stderr:
-            raise ValueError('Vorbis 解码失败：' + result.stderr.decode('utf8', 'replace')[:300])
+            raise ValueError(f'{path.name} 的 Vorbis 解码失败（FFmpeg 退出码 {result.returncode}）：' + result.stderr.decode('utf8', 'replace')[:300])
         data = np.frombuffer(result.stdout, dtype='<f4').reshape(-1, channels)
         check_size(len(data), channels)
         if not np.isfinite(data).all():
-            raise ValueError('音频存在非有限采样')
+            raise ValueError(f'{path.name} 解码后出现 NaN 或无穷采样值，请核对源音频和解码器')
         return rate, data.astype(float), 'Vorbis', 1.0, struct.unpack_from('<q', page, 6)[0]
     with wave.open(str(path), 'rb') as f:
         channels, width, rate, frames, *_ = f.getparams()
         check_size(frames, channels)
         if not rate or width not in (1, 2, 3, 4):
-            raise ValueError('需要有效采样率及 8/16/24/32 位整数 PCM WAV')
+            raise ValueError(f'{path.name} 需要 8/16/24/32 位整数 PCM WAV，采样率须大于 0 Hz')
         raw = f.readframes(frames + 1)
         if len(raw) != frames * width * channels:
-            raise ValueError('WAV 数据截断或采样不完整')
+            raise ValueError(f'{path.name} 的 WAV 数据截断或采样不完整，预期 {frames * width * channels} 字节，实读 {len(raw)} 字节')
     if width == 3:
         b = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 3).astype(np.int32)
         samples = (b[:, 0] | b[:, 1] << 8 | b[:, 2] << 16) << 8 >> 8
@@ -95,7 +95,7 @@ def peak(data):
 def region(data, rate, bounds):
     left, right = (round(v * rate / 1000) for v in bounds)
     if not 0 <= left < right <= len(data):
-        raise ValueError(f'时间窗 {bounds} ms 超出音效或不足一帧')
+        raise ValueError(f'--cue-ms 或 --match-ms 的时间窗 {bounds} 毫秒对应 [{left}, {right}) 帧，须满足 0 ≤ 起点 < 终点 ≤ {len(data)} 帧（{rate} Hz）')
     return data[left:right]
 
 
@@ -107,11 +107,11 @@ def levels(data, rate, offset=0):
 
 
 def band_levels(data, rate, bands):
-    """按指定时间窗和频带比较信号能量；跨声道平均功率，不先折单。"""
+    """按指定时间窗和频带比较信号能量，取各声道功率的平均值。"""
     if not bands:
         return []
     if len(data) < 4:
-        raise ValueError('频带分析窗过短')
+        raise ValueError(f'--band-hz 需要 --cue-ms 窗口至少含 4 个采样帧，当前为 {len(data)} 帧（{rate} Hz）')
     window = np.hanning(len(data))
     power = np.mean(np.abs(np.fft.rfft(data * window[:, None], axis=0)) ** 2, axis=1)
     power[1:(-1 if len(data) % 2 == 0 else None)] *= 2
@@ -121,7 +121,7 @@ def band_levels(data, rate, bands):
     for low, high in bands:
         select = (low <= freq) & (freq < high)
         if not 0 <= low < high <= rate/2 or not select.any():
-            raise ValueError(f'频带 {low}–{high} Hz 超出范围或窗内无对应频点')
+            raise ValueError(f'--band-hz 须满足 0 ≤ 下限 < 上限 ≤ {rate/2:g} Hz，且 [{low}, {high}) 内须有频点；当前频点间隔 {rate/len(data):g} Hz')
         result.append(dict(hz=[low, high], rms_dbfs=db(math.sqrt(power[select].sum()))))
     return result
 
@@ -141,7 +141,7 @@ def inspect(data, rate, rail, args):
         result['first_rail_ms'] = round(1000 * int(at_rail[0]) / rate, 3)
         risks.append('触及数字满幅：回查源轨平顶、转码过冲和实际失真')
     if args.peak_limit is not None and p.max() > 0 and 20 * math.log10(p.max()) > args.peak_limit:
-        violations.append('源文件采样峰值超过指定上限')
+        violations.append(f'源文件采样峰值超过 --peak-limit 指定的 {args.peak_limit} dBFS')
     if data.shape[1] == 2 and p.max():
         summed = rms(data.mean(axis=1)) / rms(data)
         result['mono_relative_db'] = db(summed)
@@ -152,13 +152,13 @@ def inspect(data, rate, rail, args):
         clip = region(data, rate, bounds)
         window = levels(clip, rate, round(bounds[0]*rate/1000))
         if window['peak_ms'] is None:
-            violations.append(f'指定应有信号的 {bounds} ms 窗内全静音')
+            violations.append(f'--cue-ms 指定的 {bounds} 毫秒窗口内全静音')
         if args.band_hz:
             window['bands'] = band_levels(clip, rate, args.band_hz)
         if data.shape[1] == 2:
             window['mono_rms_dbfs'] = db(rms(clip.mean(axis=1)))
         result['windows'].append(dict(ms=bounds, **window))
-    # 与边缘附近的自然相邻采样跳幅比较，不把非零过零点、响亮瞬态判为接缝失败。
+    # 用边缘相邻采样的自然跳幅作参照，标出需复听的首尾和接缝。
     if len(data) > 1:
         n = max(2, round(.01 * rate))
         steps = np.concatenate([np.diff(data[:n], axis=0), np.diff(data[-n:], axis=0)])
@@ -177,7 +177,7 @@ def sequence(data, rate, args):
         return data, None
     step = len(data) if args.loop else round(rate * args.repeat_ms / 1000)
     if step <= 0:
-        raise ValueError('触发间隔不足一个采样帧')
+        raise ValueError(f'--repeat-ms 以毫秒计，按 {rate} Hz 取整后的触发间隔须至少为 1 帧')
     frames = len(data) + step * (args.count - 1)
     check_size(frames, data.shape[1])
     # 先求无限脉冲列的前缀和，再减去第 count 次以后的重复项，避免密集叠播的二次开销。
@@ -210,7 +210,7 @@ def run(args):
     for path in inputs:
         hz, data, codec, rail, granule = decode(path, args.ffmpeg)
         if rate is not None and rate != hz:
-            raise ValueError('请先把各输入高质量重采样到同一采样率')
+            raise ValueError(f'{path.name} 为 {hz} Hz，其他输入为 {rate} Hz；请先高质量重采样到同一采样率')
         rate = hz
         info = inspect(data, rate, rail, args)
         info.update(file=path.name, sha256=hashlib.sha256(path.read_bytes()).hexdigest(), codec=codec,
@@ -225,7 +225,7 @@ def run(args):
     if args.match_ms:
         powers = [rms(region(data, rate, args.match_ms)) for data in sources]
         if not min(powers):
-            raise ValueError('比较窗全静音，不能匹配 RMS')
+            raise ValueError('--match-ms 窗口内至少一轨全静音，请选两轨都有信号的区间匹配 RMS')
         gains = [min(powers) / power for power in powers]
     order = list(range(len(sources)))
     random.SystemRandom().shuffle(order)
@@ -243,7 +243,7 @@ def run(args):
             tracks[label + '-sequence'] = seq * gains[idx]
         if bed is not None:
             if len(bed) < len(seq):
-                raise ValueError('背景须从首触发开始且至少覆盖完整序列，不自动循环或补静音')
+                raise ValueError(f'--bed 从首触发起须覆盖完整序列，至少 {len(seq)} 帧（{rate} Hz），当前 {len(bed)} 帧；工具不自动循环或补静音')
             # 单声道与立体声相加时复制到左右声道。测原电平，试听另用明确选择的匹配增益。
             backing = bed[:len(seq)]
             mix = seq + backing
@@ -259,13 +259,13 @@ def run(args):
             tracks['bed'] = bed[:max(len(seq), len(tracks.get('bed', ())))]
     report = dict(rate=rate, mode='loop' if args.loop else 'repeat' if args.repeat_ms else 'single',
                   match_ms=args.match_ms, peak_limit=args.peak_limit, clips=reports,
-                  listening='未试听；风险只定位复听点，不判定音色、同步、遮蔽或实机质量')
+                  listening='未试听。参考 review 的提示复听音色、同步和遮蔽，另核对实机表现')
     if args.compare:
         report['input_minus_compare_ms'] = round(1000*(len(sources[0])-len(sources[1]))/rate, 3)
     if bed is not None:
         report['bed'] = dict(file=args.bed.name, sha256=hashlib.sha256(args.bed.read_bytes()).hexdigest())
     if args.out:
-        # 所有试听件只施加同一个保护衰减；不能逐条归一化掩盖叠加或相消。
+        # 全组试听件统一保护衰减，保留叠加或相消造成的电平差异。
         gain = .95 / max(.95, *(peak(t) for t in tracks.values()))
         report['preview_gain_db'] = db(gain)
         report['preview'] = sorted(tracks)
@@ -288,19 +288,22 @@ def finite(text):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('input', type=Path, help='整数 PCM WAV 或 Ogg Vorbis')
+    p.add_argument('input', type=Path, help='单/双声道整数 PCM WAV 或单流 Ogg Vorbis；每轨或序列最多 800 万采样值（含全部声道）')
     p.add_argument('--ffmpeg', help='本机可信 FFmpeg 路径，解码 Vorbis 时默认查 PATH')
-    p.add_argument('--cue-ms', type=finite, nargs=2, action='append', default=[], help='应有信号的起止毫秒，可重复')
-    p.add_argument('--band-hz', type=finite, nargs=2, action='append', default=[], help='比较信号窗内指定频带的能量，可重复')
+    p.add_argument('--cue-ms', type=finite, nargs=2, action='append', default=[], metavar=('START', 'END'),
+                   help='应有信号的时间窗（起止毫秒，左闭右开），可重复')
+    p.add_argument('--band-hz', type=finite, nargs=2, action='append', default=[], metavar=('LOW', 'HIGH'),
+                   help='统计每个 --cue-ms 窗内的频带能量（下限、上限，Hz，左闭右开），可重复')
     p.add_argument('--peak-limit', type=finite, help='约定的源文件采样峰值上限 dBFS')
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument('--loop', action='store_true', help='整段无缝首尾拼接复核')
-    mode.add_argument('--repeat-ms', type=finite, help='两次起点间隔毫秒，保留重叠尾音')
-    p.add_argument('--count', type=int, help='模拟次数，缺省 4')
-    p.add_argument('--bed', type=Path, help='与首触发对齐的背景轨，不改变其电平')
-    p.add_argument('--compare', type=Path, help='同条件对照音效，试听件随机标 A/B')
-    p.add_argument('--match-ms', type=finite, nargs=2, help='仅试听时以该窗的 RMS 衰减较强者，非等响保证')
-    p.add_argument('--out', type=Path, help='新建目录写入报告和匿名试听 WAV')
+    mode.add_argument('--loop', action='store_true', help='整段首尾直接拼接，复查循环接缝')
+    mode.add_argument('--repeat-ms', type=finite, help='相邻触发起点间隔（毫秒），取整后至少 1 个采样帧，保留重叠尾音')
+    p.add_argument('--count', type=int, help='--loop 或 --repeat-ms 的模拟次数，至少 2 次，默认 4 次')
+    p.add_argument('--bed', type=Path, help='同采样率背景轨，按原电平从首触发起覆盖整个序列')
+    p.add_argument('--compare', type=Path, help='同采样率的对照音效，试听件随机标 A/B')
+    p.add_argument('--match-ms', type=finite, nargs=2, metavar=('START', 'END'),
+                   help='配合 --compare 和 --out，按该窗 RMS 衰减较强的试听件（起止毫秒，左闭右开），听感音量另行核对')
+    p.add_argument('--out', type=Path, help='新建目录写入 JSON 报告和匿名试听 WAV；默认仅打印 JSON')
     args = p.parse_args()
     if args.band_hz and not args.cue_ms:
         p.error('--band-hz 需指定 --cue-ms')
@@ -312,7 +315,11 @@ def main():
     try:
         return run(args)
     except (OSError, EOFError, ValueError, OverflowError, struct.error, wave.Error, subprocess.TimeoutExpired) as exc:
-        p.error(f'未完成测量：{exc or "音频损坏"}')
+        if isinstance(exc, FileExistsError):
+            p.error(f'{exc.filename} 已存在，请用 --out 指定新目录')
+        if isinstance(exc, (EOFError, wave.Error)):
+            p.error(f'音频读取失败，请核对 WAV 或 Ogg Vorbis 文件完整性：{str(exc) or "数据提前结束"}')
+        p.error(f'未完成测量：{exc}')
 
 
 if __name__ == '__main__':

@@ -9,20 +9,20 @@
 |想用剪贴板复制一台机器的设置到另一台，不能把库存也复制过去。|设置跨实例复制|排除库存|124|787|
 |我种的藤蔓要沿绳子往上爬，成熟后右键只摘果子，不能拔掉整株。|依附生长|保留植株采收|124|1027|
 
-只按前三条的判断与边界文字复核，不用原章或评审者知识补足。以下为事后人工判断，不是模型生成作品的盲评。
+事后人工复核只读前三条的判断与边界，不用原章或评审者知识补足。
 
 |题目|前三条定位，行号相对于 references|判读|
 |---|---|---|
-|展柜|community/handbook/better-archeology.md:31、pneumaticcraft-repressurized.md:33、experience/media.md:10|统一释放库存有依据；摆放朝向不说明怎样连续旋转。|
-|体温|community/handbook/frostiful.md:59、anvilcraft.md:35、embers-and-icicles.md:25|首领吸热和地物解冻都不是玩家热源恢复，也没有遮蔽判断。|
+|展柜|community/handbook/better-archeology.md:31、pneumaticcraft-repressurized.md:33、experience/media.md:10|统一释放库存有依据；只提摆放朝向，缺连续旋转方法。|
+|体温|community/handbook/frostiful.md:59、anvilcraft.md:35、embers-and-icicles.md:25|只提首领吸热和地物解冻，缺玩家热源恢复与遮蔽判断。|
 |剪贴板|community/handbook/create.md:19、mekanism.md:55、integrated-dynamics.md:41|按独立键应用设置相关；未明确排除库存。|
 |藤蔓|experience/gameplay.md:17、community/handbook/deeperdarker.md:45、roguelikedungeons.md:41|采收后成熟度清零可迁移；未说明如何依附绳子生长。|
 
-完整双机制覆盖 0/4。此组转为回归题。检索时间与字符数不等于开发耗时和模型 Token；本轮不用于推断有无技能的差异。
+完整双机制覆盖 0/4。此组转为回归题。成本指标仅记录检索耗时和输出字符数，未设无技能对照组。
 
 ## 后续独立检查：分句重排（3.40 开发版）
 
-2026-12-14，`mc_ideas.py` SHA-256 `afb5539a95a0c555e30cec0b5d75a364dc60e3115c6c3f5138f9d15aba6567ea`。下列新题按序组成列表，`json.dumps(qs,ensure_ascii=False)` 的 UTF-8 SHA-256 为 `65f231e32861f7fb885f00bc69c414522aaf9bb52a1ca308aef3e73eff28676e`。在同一批 guide 候选上分别取原分数前四和 select_guide 前四；仅计算返回词项出现在哪些分句，不等同于上面的机制验收。未使用冻结的成品题。
+2026-12-14，`mc_ideas.py` SHA-256 `afb5539a95a0c555e30cec0b5d75a364dc60e3115c6c3f5138f9d15aba6567ea`。下列新题按序组成列表，`json.dumps(qs,ensure_ascii=False)` 的 UTF-8 SHA-256 为 `65f231e32861f7fb885f00bc69c414522aaf9bb52a1ca308aef3e73eff28676e`。在同一批 guide 候选上分别取原分数前四和 select_guide 前四；本轮只统计各分句命中的返回词项。未使用冻结的成品题。
 
 |原话|原排序分句编号|重排分句编号|人工核对的不足|
 |---|---|---|---|

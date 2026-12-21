@@ -1,8 +1,8 @@
 # 3.39 首轮自然语言检索实测
 
-仅比较已安装副本 `scripts/mc_ideas.py` 的两个检索模式。不是有无 Skill 对照，不测作品质量。2026-12-14，运行前对照仓库核验主入口、代理配置、脚本和九份系统表。四条原话未用于 3.39 的检索调优。此次结果公开后转作开发回归题，不再计入独立泛化成绩。
+2026-12-14，仅比较已安装副本 `scripts/mc_ideas.py` 的两个检索模式。运行前对照仓库核验主入口、代理配置、脚本和九份系统表。四条原话未用于 3.39 的检索调优。此次结果公开后转作开发回归题，后续独立评估另选新题。
 
-每条原话依次执行 `python -B -X utf8 scripts/mc_ideas.py "<原话>" -v guide --limit 3 --json` 和相同参数的 `-v topics`，各一次。耗时由外层 perf_counter 计至子进程退出，含进程启动。字符数按解码后 stdout 计，不是 Token。顺序固定，样本过少，不能推断提速。原始题目与候选项目按下列顺序组成二元数组列表，`json.dumps(q,ensure_ascii=False)` 的 UTF-8 SHA-256 为 `1bf2d854ed3f2432ada56bf3daf0b6f75463a43af77dc5e8b0a7817f9b5e726b`。
+每条原话依次执行 `python -B -X utf8 scripts/mc_ideas.py "<原话>" -v guide --limit 3 --json` 和相同参数的 `-v topics`，各一次。外层 perf_counter 从进程启动计至退出，长度按解码后 stdout 的字符数统计。顺序固定且样本少，仅列单次耗时。原始题目与候选项目按下列顺序组成二元数组列表，`json.dumps(q,ensure_ascii=False)` 的 UTF-8 SHA-256 为 `1bf2d854ed3f2432ada56bf3daf0b6f75463a43af77dc5e8b0a7817f9b5e726b`。
 
 | 原话 | 预设项目（任选一项） | guide：毫秒 / 字符 | topics：毫秒 / 字符 |
 |---|---|---:|---:|

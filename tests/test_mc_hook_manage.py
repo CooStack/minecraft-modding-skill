@@ -54,6 +54,25 @@ class HookManageTest(unittest.TestCase):
             mc_hook_manage.main()
             self.assertFalse(manage.call_args.args[-1])
 
+    def test_project_doctor_preserves_install_scope(self):
+        import mc_codex
+        with TemporaryDirectory(prefix='mc project ') as folder:
+            with self.assertRaises(ValueError) as error:
+                mc_codex.manage('doctor', folder, True)
+            self.assertIn('install --target codex --root', str(error.exception))
+            self.assertIn(str(Path(folder).resolve()), str(error.exception).split('--root')[-1])
+            self.assertFalse((Path(folder) / '.codex').exists())
+
+    def test_unsupported_dry_run_has_no_side_effects(self):
+        for action, target in [('build-index', 'mc_index.build'), ('clear-cache', 'mc_hook_manage._clear_cache')]:
+            with self.subTest(action=action), patch(target) as operation, patch('sys.stderr', new_callable=StringIO) as err, \
+                    patch('sys.argv', ['mc_hook_manage.py', action, '--dry-run']):
+                with self.assertRaises(SystemExit) as caught:
+                    mc_hook_manage.main()
+                self.assertEqual(caught.exception.code, 2)
+                self.assertIn('不支持 --dry-run', err.getvalue())
+                operation.assert_not_called()
+
     def test_explain_emits_context_and_explanation(self):
         import mc_hook
 

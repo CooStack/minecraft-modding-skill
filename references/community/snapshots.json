@@ -142,7 +142,7 @@
       "cross-version"
     ],
     "feature": "把铁砧下落、砸击和方块序列变成可组合的自动化工序。",
-    "study": "追踪下落命中到配方匹配、相邻方块修改和物理反馈；别把 26.4 预发布当稳定版。",
+    "study": "从下落命中追到配方匹配、相邻方块修改和物理反馈；本轮收录的 26.4 构建为预发布版。",
     "id": "anvilcraft",
     "name": "AnvilCraft / 铁砧工艺",
     "repo": "https://github.com/Anvil-Dev/AnvilCraft",
@@ -403,7 +403,7 @@
       "visuals"
     ],
     "feature": "用颜色、探索和发现推进制作，部分配方由玩家进度解锁。",
-    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，而非照搬内容。",
+    "study": "选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，提炼可用于原创配方的解锁规则。",
     "id": "spectrum",
     "name": "Spectrum / 频谱世界",
     "repo": "https://github.com/DaFuqs/Spectrum",
@@ -517,7 +517,7 @@
       "entity"
     ],
     "feature": "元素操控动作和组合，把环境、输入与投射体变成施法条件。",
-    "study": "用一个能力追踪输入、目标校验、执行和粒子表现；确认选中的是模组构建而不是插件。",
+    "study": "按加载器选定模组构建，排除插件版；用一个能力追踪输入、目标校验、执行和粒子表现。",
     "id": "bending",
     "name": "Bending",
     "repo": "https://github.com/PrimordialMoros/Bending",
@@ -725,7 +725,7 @@
       "cross-version"
     ],
     "feature": "程序化拼装的大型多层地下城，布局及战利品可变。",
-    "study": "追踪房间选择、连通性、深度与战利品权重；确认发行文件来自该项目而非同名重铸版。",
+    "study": "先按项目 ID 核对发行文件，排除同名重铸版，再追踪房间选择、连通性、深度与战利品权重。",
     "id": "roguelikedungeons",
     "name": "Roguelike Dungeons",
     "repo": "https://github.com/Greymerk/minecraft-roguelike",
@@ -843,7 +843,7 @@
     "name": "Mutant Monsters / 突变怪物",
     "repo": "https://github.com/Fuzss/mutant-monsters",
     "scope": "",
-    "notes": "默认分支没有 Java、Kotlin 或 Scala 源码，不能据此推断模组实现。",
+    "notes": "默认分支没有 Java、Kotlin 或 Scala 源码；请查数据包或目标发行版本对应的源码。",
     "branch": "main",
     "sha": "b1f3fb60b839f900ea554d46ae97deef4aa35131",
     "sha256": "594b537ed87ce112dbe3ba0164e6437b244f46c0f1184d8d8f6459e8cb5bbd4a",
@@ -867,12 +867,12 @@
       "cross-version"
     ],
     "feature": "大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。",
-    "study": "将它作为数据驱动的结构样本，阅读模板、处理器和战利品表，不把壳当 Java 架构参考。",
+    "study": "沿结构模板、处理器和战利品表研究数据驱动的生成流程；Java 执行逻辑另查对应版本的结构库。",
     "id": "moogs-voyager-structures",
     "name": "Moog’s Voyager Structures",
     "repo": "https://github.com/Moog-s-Mods/MoogsVoyagerStructures",
     "scope": "",
-    "notes": "默认分支没有 Java、Kotlin 或 Scala 源码，不能据此推断模组实现。",
+    "notes": "默认分支没有 Java、Kotlin 或 Scala 源码；请查数据包或目标发行版本对应的源码。",
     "branch": "1.21-datapack",
     "sha": "ddbbcd88e0c0f855c782c67da5db173e00984822",
     "sha256": "ba15f21c88b5b506fcae0e8402f2d98049e9bb02b5379f672726959d942678aa",
@@ -923,7 +923,7 @@
       "loot"
     ],
     "feature": "重做地牢布局和遭遇，模块化结构为原版式探索提供变化。",
-    "study": "定位具体地下城模组对应的源码和版本，不把 YUNG 其他项目的版本并到这里。",
+    "study": "按地下城模组的子目录定位源码，单独核对它在 YUNG 多项目仓库中的版本。",
     "id": "yungs-better-dungeons",
     "name": "YUNG’s Better Dungeons",
     "repo": "https://github.com/YUNG-GANG/YUNGs-Mods",
@@ -984,7 +984,7 @@
       "network"
     ],
     "feature": "门内直接看到另一侧，穿越时尽可能保持空间连续。",
-    "study": "拆分门户递归渲染、区块可见性和服务端传送，不据此推断任意渲染模组兼容。",
+    "study": "拆分门户递归渲染、区块可见性和服务端传送；按目标渲染模组和版本单独验证兼容性。",
     "id": "immersiveportals",
     "name": "Immersive Portals / 沉浸式传送门",
     "repo": "https://github.com/iPortalTeam/ImmersivePortalsMod",
@@ -1107,7 +1107,7 @@
       "cross-version"
     ],
     "feature": "用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。",
-    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；不直接假定 Fabric Origins 的扩展全兼容。",
+    "study": "从一项数据驱动能力追到条件、激活、同步和数据重载；逐项验证所需的 Fabric Origins 扩展。",
     "id": "neo-origins",
     "name": "Neo Origins",
     "repo": "https://github.com/CyberDay1/NeoOrigins",
@@ -1167,7 +1167,7 @@
       "item",
       "network"
     ],
-    "feature": "摄影机、胶卷、冲洗及照片形成完整玩法，而非仅截图快捷键。",
+    "feature": "用摄影机拍摄、冲洗胶卷，再把照片展示给其他玩家。",
     "study": "跟踪一张照片从采集到元数据、冲洗、显示和多人同步；注意尺寸和网络上限。",
     "id": "exposure",
     "name": "Exposure / 拾光定影",
@@ -1224,7 +1224,7 @@
       "visuals",
       "cross-version"
     ],
-    "feature": "以受伤等游戏事件驱动屏幕反馈；本项偏表现层，作特效对照而非新玩法。",
+    "feature": "受伤等游戏事件触发屏幕反馈，适合对照特效的叠加与消退。",
     "study": "分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。",
     "id": "enhancedvisuals",
     "name": "EnhancedVisuals / 增强视觉",

@@ -1,10 +1,10 @@
-// 在 Blockbench 桌面版的隔离工程内调用。只写新目录，发生错误时不生成完成清单。
+// 在 Blockbench 桌面版的隔离工程内调用。只写新目录，全部帧完成后才写清单。
 'use strict'
 function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {front:[0,0,-1], side:[1,0,0], rear:[1,0.18,1]}, size = 512, previous, focus = [], crops, dense = false, surfaces = []}) {
     if (typeof Project === 'undefined' || !Project || !Modes.animate || !Animation.selected ||
         typeof THREE === 'undefined' || typeof THREE.WebGLRenderer !== 'function' || typeof require !== 'function' ||
         typeof Canvas.withoutGizmos !== 'function' || !Plugins.all.some(p => p.id === 'geckolib' && p.installed)) {
-        throw Error('未渲染，请检查桌面工程、GeckoLib、动画模式和离屏渲染能力')
+        throw Error('未渲染：在 Blockbench 桌面版打开工程并选中动画，核对 GeckoLib、动画模式和 WebGL 离屏渲染支持')
     }
     const fs = require('fs'), path = require('path'), crypto = require('crypto')
     const hash = (value, replacer) => crypto.createHash('sha256').update(JSON.stringify(value, replacer)).digest('hex')
@@ -15,32 +15,38 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
         !Cube.all.length || Project.elements.length !== Cube.all.length || Texture.all.length !== 1 ||
         Texture.all[0].error || !Cube.all.every(c => c.visibility && c.export && c.mesh?.geometry) ||
         Group.all.some(g=>!g.visibility || !g.export)) {
-        throw Error('核对模型、片段、可见方盒及单张贴图是否加载完成')
+        throw Error(`核对模型：GeckoLib 工程需匹配 model=geometry.${Project.model_identifier} 和 clip=${clip}，加载单张贴图，所有元素须为方盒，方盒和组均须可见且启用导出`)
     }
     for (const cube of Cube.all) cube.mesh.geometry.computeBoundingBox()
     const directions = Object.entries(views)
     if (!directions.length || directions.some(([name,v]) => !/^[a-z][a-z0-9_-]*$/i.test(name) ||
-        v.length !== 3 || !v.every(Number.isFinite) || !(Math.hypot(v[0],v[2]) > 0))) throw Error('视角无效')
+        v.length !== 3 || !v.every(Number.isFinite) || !(Math.hypot(v[0],v[2]) > 0))) {
+        throw Error('views 至少需要一个视角；名称以英文字母开头，仅含英文字母、数字、_ 或 -；方向用有限数值 [x,y,z]，x 和 z 至少一个非零')
+    }
     if (!Number.isInteger(size) || size < 128 || size > 2048 || !Number.isInteger(fps) || fps < 1 || fps > 240 ||
-        !(anim.length > 0 && anim.length <= 1000) || !path.isAbsolute(out)) throw Error('尺寸、帧率、时长或输出目录无效')
+        !(anim.length > 0 && anim.length <= 1000) || !path.isAbsolute(out)) {
+        throw Error('size 须为 128–2048 的整数（像素），fps 须为 1–240 的整数（帧/秒），动画时长在 (0, 1000] 秒内，out 须为新目录的绝对路径')
+    }
     const report = scan && read(scan)
     const motion = report?.clips[clip]
     if (report && (report.model !== model || !motion?.curves || !report.parts ||
         Object.keys(report.parts).length !== Cube.all.length || motion.loop !== (anim.loop==='loop') ||
         Math.abs(motion.frames.at(-1)-anim.length)>1e-8)) throw Error('扫描结果与当前模型或动画不符，请重新扫描')
-    if (dense && !motion) throw Error('加密采样需扫描报告')
+    if (dense && !motion) throw Error('dense 加密采样需要 scan 指向当前动画的扫描报告')
     const staticRisks = surfaces.map(i=>{
-        if (!Number.isInteger(i) || !report?.faces[i]) throw Error('静态面索引无效')
+        if (!Number.isInteger(i) || !report?.faces[i]) throw Error(`surfaces 静态面索引 ${i} 须对应 scan 报告中 faces 的整数下标，从 0 起`)
         const {pair,faces} = report.faces[i]
         return 'rest: ' + pair.map((p,j)=>p+faces[j]).join(' / ')
     })
     const prior = previous && read(previous)
-    if (prior && (prior.clip !== clip || prior.model !== model)) throw Error('对照片段不符')
+    if (prior && (prior.clip !== clip || prior.model !== model)) throw Error('previous 清单的 model 和 clip 须与当前模型、片段一致')
     const keys = Object.values(anim.animators).flatMap(a => a.keyframes.map(k => k.time))
     const round = t => Math.round(t * 1e9) / 1e9
     const match = (arr,t) => arr.some(x => round(x) === t)
     const points = [0, anim.length, ...keys, ...hits, ...focus, ...(motion?.hits || []), ...(dense ? motion.samples : [])]
-    if (!points.every(t => Number.isFinite(t) && t >= 0 && t <= anim.length)) throw Error('检查关键帧及事件时间')
+    if (!points.every(t => Number.isFinite(t) && t >= 0 && t <= anim.length)) {
+        throw Error(`关键帧及事件时间须为 [0, ${anim.length}] 内的有限秒数，请核对 hits、focus 和 scan 的采样时刻`)
+    }
     for (let i=1; i<anim.length*fps; i++) points.push(i/fps)
     const times = [...new Set(points.map(round))].sort((a,b) => a-b)
     if (motion && (motion.keys.some(t => !match(keys,t)) || keys.some(t => !match(motion.keys,round(t))))) {
@@ -57,7 +63,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
         let count = 0
         for (const [bone,tracks] of Object.entries(motion.curves)) {
             const group = Group.all.find(g=>g.name===bone), actor = anim.animators[group?.uuid]
-            if (!actor || actor.rotation_global || !group.mesh.fix_rotation) throw Error(`未覆盖的骨骼或全局旋转 ${bone}`)
+            if (!actor || actor.rotation_global || !group.mesh.fix_rotation) throw Error(`scan 无法回放骨骼 ${bone}：核对骨骼绑定和初始姿态，全局旋转需另行验证`)
             for (const [channel,curve] of Object.entries(tracks)) {
                 const frames = actor.keyframes.filter(k=>k.channel===channel).sort((a,b)=>a.time-b.time)
                 const signs = channel==='rotation' ? [-1,-1,1] : [-1,1,1]
@@ -66,13 +72,13 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
                         !/^(linear|ease(in|out|inout)(sine|quad|cubic))$/.test(curve[i][2] ?? 'linear') ||
                         (k.easing || 'linear').toLowerCase()!==(curve[i][2] ?? 'linear') || k.easingArgs?.length ||
                         ['x','y','z'].some((axis,j)=>!(Math.abs(Number(k.data_points[0][axis])*signs[j]-curve[i][1][j])<1e-6)))) {
-                    throw Error(`导出与工程轨道不同 ${bone} ${channel}`)
+                    throw Error(`${bone}.${channel} 与导出轨道不符：核对关键帧时间、向量、插值和缓动参数`)
                 }
                 count += frames.length
                 channels.push({actor,channel,curve,signs})
             }
         }
-        if (count!==keys.length || typeof Animator.showDefaultPose!=='function') throw Error('存在额外轨道或缺少绑定姿态')
+        if (count!==keys.length || typeof Animator.showDefaultPose!=='function') throw Error(`扫描与工程的关键帧数须一致（${count}/${keys.length}），回放需支持 Animator.showDefaultPose`)
     }
     const raw = Codecs.project.compile({raw:true})
     const base = hash([Blockbench.version, Project.model_identifier,raw.elements,raw.groups,raw.outliner,raw.resolution,
@@ -83,7 +89,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
     const original = Animation.selected, start = Timeline.time, playing = Timeline.playing
     const enabled = Animation.all.map(a=>a.playing)
     if (enabled.some((flag,i)=>flag && Animation.all[i]!==original) || Timeline.selected.length || Outliner.selected.length || Group.first_selected) {
-        throw Error('请在副本清空选择，关闭动画叠加')
+        throw Error('请在副本中取消选中的关键帧、元素和组，并关闭动画叠加')
     }
     const begin = Date.now()
     const oldBackground = Canvas.scene.background
@@ -92,7 +98,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
         Timeline.setTime(time)
         if (!motion) Animator.preview()
         else {
-            // 仅写临时预览姿态，不改工程关键帧或插件。逐轴重放已核对的导出轨道。
+            // 逐轴重放已核对的导出轨道，只更新临时预览姿态。
             Animator.showDefaultPose()
             for (const {actor,channel,curve,signs} of channels) {
                 const upper = curve.findIndex(([t])=>t>time)
@@ -105,7 +111,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
             }
         }
         Canvas.scene.updateMatrixWorld(true)
-        if (Math.abs(Timeline.time-time)>1e-7 || Animation.selected!==anim) throw Error('时间轴未正确定位')
+        if (Math.abs(Timeline.time-time)>1e-7 || Animation.selected!==anim) throw Error(`时间轴未定位到 ${clip} 的 ${time} 秒，请核对选中片段和播放位置`)
         return hash(Cube.all.map(c=>c.mesh.matrixWorld.elements))
     }
     const bounds = camera => {
@@ -132,7 +138,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
                 if (!part || center.some((x,j)=>Math.abs((j ? x : -x)-part.center[j])>1e-4) ||
                     half.some((x,j)=>Math.abs(x-part.half[j])>1e-4) ||
                     axes.some((x,j)=>Math.abs(x*((j<3)===(j%3===0) ? 1 : -1)-part.axes[j%3][Math.floor(j/3)])>1e-4)) {
-                    throw Error(`导出与编辑器方盒或顺序不同 ${key}`)
+                    throw Error(`${key} 与扫描报告不符：核对方盒顺序、中心、尺寸和局部轴`)
                 }
             })
         }
@@ -165,7 +171,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
             if (prior) {
                 const old = prior.cameras[name]
                 if (!old || ['direction','size','projection','background','brightness','shading'].some(k=>hash(old[k])!==hash(spec[k]))) {
-                    throw Error('镜头或光照改变，需全量复查')
+                    throw Error(`previous 清单中缺少视角 ${name} 或镜头、光照条件已变，请统一取景后重渲染两版`)
                 }
                 Object.assign(spec,old)
             }
@@ -182,11 +188,11 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
         const data = (file) => crypto.createHash('sha256').update(file).digest('hex')
         const oldFrames = new Map(prior?.frames.map(f=>[f.time,f]))
         for (const [index,frame] of frames.entries()) {
-            if (seek(frame.time)!==frame.pose) throw Error('同一时刻姿态变化，检查混合或非确定性表达式')
+            if (seek(frame.time)!==frame.pose) throw Error(`${clip} 在 ${frame.time} 秒两次回放的姿态不同，检查混合或非确定性表达式`)
             for (const [name,{camera}] of lenses) {
                 const {min,max} = bounds(camera)
                 if (!(min.x>camera.left && max.x<camera.right && min.y>camera.bottom && max.y<camera.top &&
-                    min.z > -camera.far && max.z < -camera.near)) throw Error(`镜头裁切 ${name} ${frame.time}，重新统一取景`)
+                    min.z > -camera.far && max.z < -camera.near)) throw Error(`视角 ${name} 在 ${frame.time} 秒裁切模型，请重新统一取景`)
                 const file = `${name}/${String(index).padStart(5,'0')}.png`
                 frame.images[name] = file
                 const old = oldFrames.get(frame.time)
@@ -194,7 +200,7 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
                 if (prior?.base===base && prior.playback===playback && old?.pose===frame.pose &&
                     old.images[name]===file && prior.renderer===rendererId) {
                     png = fs.readFileSync(path.join(path.dirname(previous),file))
-                    if (data(png)!==old.digests[name]) throw Error(`旧帧有变 ${file}`)
+                    if (data(png)!==old.digests[name]) throw Error(`${file} 与 previous 清单的 SHA-256 不符，请核对原帧或重渲染`)
                     reused++
                 } else {
                     let rendered = false
@@ -202,11 +208,11 @@ function renderFrames({model, clip, out, fps = 20, hits = [], scan, views = {fro
                         renderer.render(Canvas.scene,camera)
                         rendered = true
                     })
-                    if (!rendered || renderer.getContext().isContextLost()) throw Error('离屏渲染失败')
+                    if (!rendered || renderer.getContext().isContextLost()) throw Error(`${file} 离屏渲染失败，检查绘制回调和 WebGL 上下文`)
                     ctx.clearRect(0,0,size,size)
                     ctx.drawImage(renderer.domElement,0,0)
                     const pixels = ctx.getImageData(0,0,size,size).data
-                    if (!pixels.some((v,i)=>i%4===3 && v)) throw Error(`空帧 ${file}`)
+                    if (!pixels.some((v,i)=>i%4===3 && v)) throw Error(`${file} 全透明，检查取景、方盒可见性和贴图`)
                     ctx.globalCompositeOperation = 'destination-over'
                     ctx.fillStyle = '#989ca1'
                     const ground = Math.round(size*camera.top/(camera.top-camera.bottom))

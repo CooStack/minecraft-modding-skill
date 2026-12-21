@@ -35,7 +35,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.cold.samefile(args.warm):
-            raise ValueError('请提供两个独立产物')
+            raise ValueError('cold 和 warm 指向同一文件，请分别传入冷构建和热构建的两个独立产物')
         cold, warm = entries(args.cold), entries(args.warm)
         digests = dict(cold=sha256(args.cold), warm=sha256(args.warm))
     except (OSError, ValueError, BadZipFile, RuntimeError, CompressionError, EOFError) as exc:

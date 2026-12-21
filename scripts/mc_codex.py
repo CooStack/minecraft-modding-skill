@@ -66,36 +66,36 @@ def _save(path, original, config):
 def _unique(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError('hooks.json 存在重复键，请先修复')
+        raise ValueError('hooks.json 存在重复键，请合并同一对象中的同名字段')
     return result
 
 
 def manage(action, root, dry_run):
     if action not in ('install', 'update', 'uninstall', 'doctor'):
-        raise ValueError(action)
+        raise ValueError(f'未知 Codex 操作 {action!r}，可选 install、update、uninstall、doctor')
     if root is None:
         folder = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex').expanduser()
     else:
         folder = Path(root).resolve(strict=True) / '.codex'
         if folder.is_symlink() or getattr(folder, 'is_junction', lambda: False)():
-            raise ValueError(f'项目配置目录不能是链接：{folder}')
+            raise ValueError(f'--root 下的 .codex 必须是实际目录，当前为链接：{folder}')
     path = folder / 'hooks.json'
     if path.is_symlink():
-        raise ValueError(f'不修改链接：{path}')
+        raise ValueError(f'hooks.json 必须是普通文件，当前为符号链接：{path}')
     original = path.read_bytes() if path.exists() else None
     config = json.loads(original, object_pairs_hook=_unique) if original is not None else {}
     if not isinstance(config, dict) or not isinstance(config.setdefault('hooks', {}), dict):
-        raise ValueError(f'无效的 hooks 对象：{path}')
+        raise ValueError(f'{path}：顶层和 hooks 字段都应为 JSON 对象')
     groups = config['hooks'].setdefault(EVENT, [])
     if not isinstance(groups, list):
-        raise ValueError(f'{EVENT} 应为数组：{path}')
+        raise ValueError(f'{path}：hooks.{EVENT} 应为数组')
     owned = []
-    for group in groups:
+    for index, group in enumerate(groups):
         if not isinstance(group, dict) or not isinstance(group.get('hooks', []), list):
-            raise ValueError(f'无效的 {EVENT} 组：{path}')
-        for handler in group.get('hooks', []):
+            raise ValueError(f'{path}：hooks.{EVENT}[{index}] 应为对象，其中 hooks 字段应为数组')
+        for pos, handler in enumerate(group.get('hooks', [])):
             if not isinstance(handler, dict):
-                raise ValueError(f'无效的处理器：{path}')
+                raise ValueError(f'{path}：hooks.{EVENT}[{index}].hooks[{pos}] 应为处理器对象')
             command = handler.get('command')
             if (handler.get('type') == 'command' and isinstance(command, str)
                     and command.endswith((' ' + MARKER, ' --minecraft-modding-skill')) and 'mc_codex.py' in command):
@@ -105,7 +105,13 @@ def manage(action, root, dry_run):
     current = len(owned) == 1 and owned[0][1] == target and not owned[0][0].get('matcher')
     if action == 'doctor':
         if not current:
-            raise ValueError(f'{path}：找到 {len(owned)} 个受管钩子，请执行 install 或 update')
+            scope = ''
+            if root is not None:
+                project = str(folder.parent)
+                quoted = "'" + project.replace("'", "''") + "'" if os.name == 'nt' else shlex.quote(project)
+                scope = f' --root {quoted}'
+            action = 'update' if owned else 'install'
+            raise ValueError(f'{path}：需要 1 个使用当前命令且无 matcher 限制的受管钩子，现有 {len(owned)} 个。用 {action} --target codex{scope} --dry-run 预览')
         if not Path(__file__).with_name('mc_hook.py').is_file():
             raise ValueError('缺少 mc_hook.py，请检查技能目录')
         return f'{path}：{EVENT} 配置正常；请在 Codex /hooks 核实启用和信任状态'

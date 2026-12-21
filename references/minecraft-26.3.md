@@ -31,8 +31,8 @@ The official Minecraft 26.3 client JAR inspected for this guide requests an Open
 - RenderPearl owns textures and samplers separately. `AbstractTexture.texture` provides a `GpuTexture`, not an integer texture name; an OpenGL-only bridge may inspect public `GlTexture.glId()` and `GlSampler.id`, but must not delete borrowed vanilla resources. Binding a texture name without its sampler can change filtering or make the sampling route incomplete.
 - The inspected 26.3 vanilla pipelines use reverse-Z (`GREATER_THAN_OR_EQUAL`, depth clear `0`). Check the exact projection and active backend's NDC convention before converting depth or choosing GL comparisons. Do not retain `LEQUAL`, clear `1`, far-depth `>= 0.999`, or a forward-Z linearization formula merely because the old host code compiles.
 - `RenderTarget` no longer exposes an engine FBO name. If an OpenGL compatibility owner creates an FBO referencing vanilla attachments, it owns only that FBO. Match the engine/Iris target by actual attachments and mip levels, not equality with the bridge FBO number; release bridge FBOs on target destruction and rebuild after texture replacement.
-- Iris compatibility is a separate integration contract. Inspect the exact Iris artifact's metadata, public API, loader, Minecraft range, and Sodium requirement. A filename or mod version containing `26.3` is not proof of compatibility.
-- Keep Iris optional and preserve the existing integration hooks/mixins. Do not assume vanilla owns the active framebuffer, pass, or shader-pack state. Test the exact supported matrix; compilation alone does not prove Iris runtime compatibility.
+- Check the exact Iris artifact's metadata, public API, loader, Minecraft range and Sodium requirement.
+- Keep Iris optional and preserve existing hooks/mixins. Test each supported combination at runtime and identify who owns the active framebuffer, pass and shader-pack state.
 
 ## FrameGraph and terrain
 
@@ -41,7 +41,7 @@ The official Minecraft 26.3 client JAR inspected for this guide requests an Open
 - Improved transparency executes `DEPTH_BOUNDS`, `TRANSMITTANCE` and `ACCUMULATE` work. Do not write final color into bounds/transmittance targets or treat accumulation color as SceneColor. Reuse the exact `OitRenderPassProvider.Parameters` and vanilla `oit.glsl` contract when joining native OIT; preserve alpha/discard and shared scene inputs across all three stages. A sorted-alpha replay after OIT resolve is a compatibility strategy, not native OIT equivalence. A wrapper that reexecutes a custom fragment shader must reject unsupported MRT, custom depth and image/atomic side effects or provide a deliberate separate contract.
 - `GameRenderer.renderLevel()V` still exists in the inspected client, unlike the removed `LevelRenderer.renderLevel`. Its later 3D HUD/hand path can clear world depth. Geometry that requires world depth must execute before that clear; verify the exact call site rather than using a generic frame-end RETURN.
 - Replacement opaque geometry must write depth before entity features execute. Deferring every replacement to a late post pass loses occlusion even when the image looks correct in an empty test scene.
-- FrameGraph internal resource handles are valid only while acquired for the executing pass. `LevelTargetBundle` may retain invalid/released handles after a frame; a non-null handle does not prove it is safe to dereference or cache.
+- Access FrameGraph internal handles only while acquired by the executing pass. `LevelTargetBundle` can retain released handles after a frame. Reacquire them for the next pass.
 
 ## Other source conversions
 

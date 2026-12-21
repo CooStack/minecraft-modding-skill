@@ -10,10 +10,10 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageOps, ImageStat
 def draw(rows, palette):
     """每字符一格，点号为透明；其余字符按色表映射。"""
     if not rows or not rows[0] or any(len(row)!=len(rows[0]) for row in rows):
-        raise ValueError('需要非空、等宽的像素行')
+        raise ValueError('rows 至少需要一行像素，每行字符数须相同且大于 0')
     colors = {key:ImageColor.getcolor(value,'RGBA') for key,value in palette.items()}
     if '.' in colors:
-        raise ValueError('点号保留给透明像素')
+        raise ValueError("字符 '.' 表示透明像素，请从 palette 中移除该键")
     colors['.'] = (0,0,0,0)
     image = Image.new('RGBA',(len(rows[0]),len(rows)))
     image.putdata([colors[c] for row in rows for c in row])
@@ -64,15 +64,15 @@ def proof(image, tile=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('source',type=Path)
+    parser.add_argument('source',type=Path,help='独立静态 PNG 文件，无配套 .png.mcmeta；输出 JSON 统计')
     parser.add_argument('--preview',type=Path,help='新建 PNG：浅底、深底、灰阶、剪影')
     parser.add_argument('--tile',action='store_true',help='预览改为九宫格平铺')
     args = parser.parse_args()
     if args.tile and not args.preview:
-        parser.error('--tile 需要 --preview')
+        parser.error('--tile 需要 --preview 指定新建的平铺预览 PNG 路径')
     with Image.open(args.source,formats=['PNG']) as image:
         if image.is_animated or Path(str(args.source)+'.mcmeta').exists():
-            parser.error('请提取并核实独立帧后检查')
+            parser.error(f'{args.source} 含动画或附有 .mcmeta；请提取并核实单帧，再传入独立静态 PNG')
         print(json.dumps(study(image)))
         if args.preview:
             preview = proof(image,args.tile)

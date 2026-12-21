@@ -153,7 +153,7 @@ def main():
                     attack_ms='任一声道绝对值首次达到全局峰值 5% 到首次达到 90% 的毫秒数；静音为零。',
                     wave='全长等分 64 段，各段跨声道绝对峰值，显示值截至 1。',
                     spectrum='全长均匀取 min(48,ceil(样本帧数/512)) 个中心，1024 点 Hann 窗，边缘补零；各窗各声道单边功率累加，含直流。功率加权质心 Hz；低 <250，中 [250,4000)，高 >=4000 Hz，零功率时全为零。'),
-                  limitations='频谱为抽样估计，可能遗漏短瞬态；起音不等于感知起音，后续强峰可使结果偏长。解码按批进行，单曲仍须能完整装入内存。')
+                  limitations='频谱抽样可能遗漏短瞬态；后续强峰会抬高起音测量阈值，可能拉长测得的起音时间，听感需试听确认。解码按批进行，单曲仍须能完整装入内存。')
     (out/'analysis.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     print(count,failed,silent)
 

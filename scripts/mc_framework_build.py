@@ -29,11 +29,11 @@ def declaration(raw):
     def number(size=2):
         data = stream.read(size)
         if len(data) != size:
-            raise ValueError('截断的 class 文件')
+            raise ValueError(f'class 文件截断：从偏移 {stream.tell()-len(data)} 处需读取 {size} 字节，实际读到 {len(data)} 字节')
         return int.from_bytes(data, 'big')
 
     if number(4) != 0xcafebabe:
-        raise ValueError('class 文件头错误')
+        raise ValueError('class 文件头应以 0xCAFEBABE 开始')
     stream.seek(8)
     pool = [None] * number()
     widths = {3: 4, 4: 4, 5: 8, 6: 8, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4,
@@ -76,7 +76,7 @@ def declaration(raw):
             members.append((kind, name, desc, flags, attrs.get('Signature'), 'Deprecated' in attrs))
     attrs = attributes()
     if stream.tell() != len(raw):
-        raise ValueError(f'未完整解析 {owner}')
+        raise ValueError(f'{owner} 解析结束时偏移为 {stream.tell()} 字节，class 文件长度为 {len(raw)} 字节')
     return (owner, owner.rsplit('.', 1)[-1], access, parent, ','.join(interfaces),
             attrs.get('SourceFile'), attrs.get('Signature'), 'Deprecated' in attrs), members
 
@@ -95,12 +95,12 @@ def index_jar(db, game, loader, artifact, jar, path=''):
     for name in sorted(jar.namelist()):
         if not name.endswith('.class') or name.startswith('META-INF/') or name == 'module-info.class':
             continue
-        # Loader 自带的第三方库与启动器不属于模组框架命名空间。
+        # Fabric Loader 仅索引 net.fabricmc，跳过第三方库和启动器。
         if artifact.startswith('fabric-loader-') and not name.startswith('net/fabricmc/'):
             continue
         info, members = declaration(jar.read(name))
         if info[0] != name[:-6].replace('/', '.'):
-            raise ValueError(f'类名不符：{name}')
+            raise ValueError(f'{artifact}{path} 中的路径 {name} 与声明类名 {info[0]} 不匹配')
         key = db.execute('INSERT INTO classes VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                          (game, loader, artifact, module, path, *info)).lastrowid
         db.executemany('INSERT INTO members VALUES(?,?,?,?,?,?,?)', ((key, *m) for m in members))
@@ -111,7 +111,7 @@ def index_jar(db, game, loader, artifact, jar, path=''):
 def build(cache, out, initialize):
     lock = out / 'artifacts.json'
     if initialize and lock.exists():
-        raise ValueError('已有清单，不允许覆盖来源锁')
+        raise ValueError(f'{lock} 已存在；按原锁重建请去掉 --initialize，创建新锁请用 --out 指定新目录')
     expected = {} if initialize else json.loads(lock.read_text(encoding='utf8'))
     manifest = {}
     with closing(sqlite3.connect(':memory:')) as db:
@@ -131,7 +131,7 @@ def build(cache, out, initialize):
             digest = sha256(raw).hexdigest()
             record = {'url': url, 'sha256': digest}
             if not initialize and expected.get(name) != record:
-                raise ValueError(f'发布物来源或摘要不符：{name}')
+                raise ValueError(f'{name} 与 {lock} 不匹配；核对构件的 url 和 sha256 字段')
             if name not in manifest:
                 db.execute('INSERT INTO origins VALUES(?,?,?)', (name, digest, url))
                 manifest[name] = record
@@ -156,7 +156,7 @@ def build(cache, out, initialize):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cache', type=Path, help='存放发布 JAR 的目录')
-    parser.add_argument('--out', type=Path, default=ROOT)
+    parser.add_argument('--out', type=Path, default=ROOT, help='索引与来源锁所在目录，默认 references/frameworks')
     parser.add_argument('--initialize', action='store_true', help='仅在首次人工核对发布物后生成新锁')
     args = parser.parse_args()
     build(args.cache, args.out, args.initialize)

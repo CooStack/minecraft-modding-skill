@@ -271,11 +271,11 @@ def report(rows):
 
 按提交和范围统计 {len(rows)} 个分片，同一文件跨提交重复计数。OGG {t['ogg']} 个，识别格式 {t['audio_rows']}，取得时长 {t['timed']}；声音定义文件 {t['json']} 个，事件 {t['event_rows']} 条，候选音源 {t['sound_rows']} 条。NBT {t['nbt']} 个，读出 {t['nbt_rows']}，其中模板 {t['templates']} 个。格式计数：`{dump(formats)}`。
 
-模板含 {t['palette_rows']} 个调色板状态、{t['block_rows']} 条方块记录（含空气）、{t['tile_rows']} 条方块附加 NBT、{t['entity_rows']} 条实体记录。带 pool 的方块 {t['pools']} 个，带顶层 LootTable 的方块 {t['loot']} 个。模板按字段识别，包含教学场景，不代表全部参与世界生成。
+模板含 {t['palette_rows']} 个调色板状态、{t['block_rows']} 条方块记录（含空气）、{t['tile_rows']} 条方块附加 NBT、{t['entity_rows']} 条实体记录。带 pool 的方块 {t['pools']} 个，带顶层 LootTable 的方块 {t['loot']} 个。模板按字段识别，包含教学场景。确认模板是否参与世界生成时，需追查结构注册和放置入口。
 
 ## 查证实例
 
-录音列为事件、路径、通道、Hz、秒；拼图为路径、XYZ、池、连接名、目标；容器为路径、XYZ、表；实体为路径和 ID。声音匹配限同分片静态资源名，不代表运行时选择或加载顺序。时长按末页 granule 估算，不解码播放。遵守各项目资产许可。
+录音列为事件、路径、通道、Hz、秒；拼图为路径、XYZ、池、连接名、目标；容器为路径、XYZ、表；实体为路径和 ID。声音按同分片静态资源名匹配，实际选曲和加载顺序另查事件配置、播放逻辑与资源包优先级。时长按末页 granule 估算，不解码播放。遵守各项目资产许可。
 
 {chr(10).join(examples.values())}
 

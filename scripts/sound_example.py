@@ -1,4 +1,4 @@
-"""可拆听的原创例子：冰纹向内收紧，扣合一次，余屑落下。参数只服务这个镜头。"""
+"""生成可拆听的原创音效示例：冰纹向内收紧、扣合一次、余屑落下。参数针对这一镜头。"""
 import argparse
 from pathlib import Path
 
@@ -14,7 +14,7 @@ def render():
     t = np.arange(round(RATE * 1.65)) / RATE
 
     def air(center, width, size):
-        # 让噪声集中在材料的摩擦带，而不是从头到尾铺白噪。
+        # 将噪声集中在材料摩擦的频带内。
         f = np.fft.rfftfreq(size, 1/RATE)
         spectrum = np.fft.rfft(rng.standard_normal(size)) * np.exp(-.5*((f-center)/width)**2)
         x = np.fft.irfft(spectrum, n=size)
@@ -25,7 +25,7 @@ def render():
         envelope = -np.expm1(-x/rise) * np.exp(-x/decay)
         return np.sin(2*np.pi*freq*x) * envelope
 
-    # 收紧：不等距细裂、上移的窄带与快速抽空的底噪。把短暂留白留给锁止。
+    # 收紧时细裂逐渐密集，窄带上移，锁止前快速抽掉底噪，留出短暂空隙。
     sweep = np.clip(t / (LOCK-.036), 0, 1)
     pressure = np.sin(np.pi*sweep**2)**1.6
     pull = pressure * (.026*air(1450, 750, len(t)) + .045*np.sin(2*np.pi*(302*t+970*t**3)))
@@ -59,7 +59,7 @@ def render():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('out', type=Path, help='新建的输出目录')
+    parser.add_argument('out', type=Path, help='新目录，写入成品、去冰质层对照、三条分轨和背景（48 kHz 单声道 WAV）')
     args = parser.parse_args()
     sounds = render()
     args.out.mkdir(parents=True, exist_ok=False)

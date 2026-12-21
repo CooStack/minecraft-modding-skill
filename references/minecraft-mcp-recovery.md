@@ -2,13 +2,13 @@
 
 ## 启动客户端
 
-按[客户端授权](agent-client.md#启动测试端)判断。仅咨询不启动。以下是使用**现有服务**的模组验收路径，不安装外部服务。先读当前 `session_prepare`、`list_instances`、`request_mod` 的参数和返回约束，区分 DSH 包装与原生 MCP；只传当前接口支持的字段。下文变量均取自本次工程、授权和回执，示例不是固定配置。
+按[客户端授权](agent-client.md#启动测试端)判断。仅咨询不启动。以下路径使用**现有服务**验收模组，不安装外部服务。先读当前 `session_prepare`、`list_instances`、`request_mod` 的参数和返回约束，区分 DSH 包装与原生 MCP；只传当前接口支持的字段。按本次工程、授权和回执替换示例参数。
 
 ### 找到工程和原目标
 
-从设置、目标模块构建脚本、版本目录、加载器运行配置和处理后的模组元数据交叉核实 `gameVersion`、`loader`、模组 ID 与精确版本。Fabric 查 Loom、`fabric.mod.json`，NeoForge 查实际开发插件、`neoforge.mods.toml`；展开版本占位，不拿依赖范围或发布默认值猜版本。用系统 `gradle` 查目标任务及有效配置；目录是动态值时保留实际启动属性，用只读 Gradle 任务模型或临时初始化脚本在配置完成后读取目标模块解析后的 `runClient.workingDir`，不执行启动任务。将其规范化为相对 **MCP 项目根** 的路径，按契约传 `gradleRunDir` 或 `runDir`，不是 Gradle 根、固定 `run` 或其 `mods` 子目录。目录越界或无法核实归属时不写入。
+从设置、目标模块构建脚本、版本目录、加载器运行配置和处理后的模组元数据交叉核实 `gameVersion`、`loader`、模组 ID 与精确版本。Fabric 查 Loom、`fabric.mod.json`，NeoForge 查实际开发插件、`neoforge.mods.toml`；展开版本占位，不拿依赖范围或发布默认值猜版本。用系统 `gradle` 查目标任务及有效配置；目录是动态值时保留实际启动属性，用只读 Gradle 任务模型或临时初始化脚本在配置完成后读取目标模块解析后的 `runClient.workingDir`，不执行启动任务。将实际工作目录规范化为相对 **MCP 项目根** 的路径，按契约传 `gradleRunDir` 或 `runDir`。不要默认用 Gradle 根或 `run`，也不追加 `mods`。目录越界或无法核实归属时不写入。
 
-例如 Gradle 根为工作区内的 `packs/frost`，子项目 `:fabric:runClient` 的工作目录按本次属性解析到 Gradle 根下 `qa/ice`，且服务确认工作区就是 MCP 项目根，则传 `packs/frost/qa/ice`；不是 `fabric/run`，也不再追加 `mods`。切到其他模块或属性后重新解析。
+例如 Gradle 根为工作区内的 `packs/frost`，子项目 `:fabric:runClient` 的工作目录按本次属性解析到 Gradle 根下 `qa/ice`，且服务确认工作区就是 MCP 项目根，则传 `packs/frost/qa/ice`。切到其他模块或属性后重新解析。
 
 先用 `session_prepare(purpose="mod_test", requiredMods=[{id,version},…], requirements=所需能力)` 和 `list_instances`（同样的目标筛选，不传能力字段）核对项目、游戏版本、加载器、目标限制与 `loadedMods`。原生接口要求 `expectedProjectId` 时用列表核实的当前工作区 ID。不按配对状态挑选。按以下顺序决定：
 
@@ -16,7 +16,7 @@
 |---|---|
 | 匹配且已加载本次改动 | 复用，直接进入[上线核验](#上线核验)。同版本仍核启动构建或有效重载证据；不另装、不另启。 |
 | 指定实例离线、归属不符或候选不唯一 | 保持原目标，不另起或回退。按已给条件筛选后仍歧义才询问实例标识。 |
-| 在线却缺 `loadedMods`、版本不符、改动未加载或状态不明 | 先查原端、MCP 模组版本和构建日志；零匹配不等于离线，不另起。 |
+| 在线却缺 `loadedMods`、版本不符、改动未加载或状态不明 | 先查原端、MCP 模组版本和构建日志。零匹配时仍须核实原端连接状态，不另起。 |
 | 同目标已在启动 | 等原任务握手；超时只查原实例和日志，不重复启动。 |
 | 已确认离线、未在启动且未指定实例 | 核对本会话和工程已有启动任务、进程与日志后，进入只读预览。 |
 
@@ -45,7 +45,7 @@
 ### 上线核验
 
 1. 新启动后用 `session_prepare(waitForClientMs=有界等待, purpose="mod_test", requiredMods=原清单, requirements=所需能力)` 等原目标；保留原游戏版本、加载器等筛选，已有实例标识则限定它。超时先查启动日志、原任务和原实例，不重发启动。复用与新开都核项目归属、版本、加载器、实际 `loadedMods`、本次改动、权限、目标代次和窗口状态。离屏必须同时证实 `backgroundClient=true`、`windowVisible=false`；明确要求可见则核 `windowVisible=true`。所需证据缺失或不符即停止实操，不切换真人窗口。
-2. 按[实操](minecraft-mcp-control.md#快速开始)在授权测试环境走真实触发路径，断言目标变化，按任务截图或录像并检查结果。启动、连接、命令成功都不等于验收通过。分报实测、失败和未测项。
+2. 按[实操](minecraft-mcp-control.md#快速开始)在授权测试环境走真实触发路径，断言目标变化，按任务截图或录像并检查结果。仅有启动、连接或命令回执时，目标行为仍待验证。分报实测、失败和未测项。
 3. 成功、失败或取消均按[回执与清理](#回执与清理)释放租约。仅按授权关闭自己本次启动的测试端并核对退出；不关闭复用端，不把释放租约当作退出客户端。
 
 ## 创建或进入世界

@@ -37,7 +37,7 @@ def fingerprint(paths):
 
 def terms(title, summary, hints, body):
     weights = {}
-    # 总标题在一本书中反复出现，不能当成下属每一段的专门依据。
+    # 标题权重只计当前小节，跳过共用的书名。
     for text, weight in ((body, 1), (summary, 4), (title.split(' · ')[-1], 7), (hints, 9)):
         for word in WORDS.findall(text.casefold()):
             if word.isascii():
@@ -197,7 +197,7 @@ def build():
         with closing(sqlite3.connect(temp)) as db, db:
             count = populate(db, paths)
             if stamp != fingerprint(sources()):
-                raise ValueError('构建期间输入已变化，请重新构建')
+                raise ValueError('构建期间索引来源有更新，保存修改后重跑 python -X utf8 scripts/mc_index.py')
             db.execute('insert into metadata values(?)', (stamp,))
         for attempt in range(6):
             try:
@@ -215,7 +215,7 @@ def build():
 def check():
     with closing(sqlite3.connect(INDEX.as_uri() + '?mode=ro', uri=True)) as db:
         if db.execute('select fingerprint from metadata').fetchone() != (fingerprint(sources()),):
-            raise ValueError('索引已过期，请重新运行 scripts/mc_index.py')
+            raise ValueError('索引已过期，在技能根目录运行 python -X utf8 scripts/mc_index.py 重建')
         return db.execute('select count(*) from cards').fetchone()[0]
 
 

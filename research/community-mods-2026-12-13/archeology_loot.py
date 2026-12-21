@@ -131,13 +131,13 @@ def section(row):
 def main():
     text = ['# Better Archeology：奖励表从哪里写入？', '',
             '回到[考古系统专题](better-archeology.md)。按完整表名查两版数据，每个链接都固定到该行所属快照。head 为本次锁定的 26.3 源码。', '',
-            '第三列读取结构原件 `blocks[].nbt.LootTable`，坐标为模板局部 X、Y、Z。第四列递归检查 `delegate`，反查池元素的 `processors` 和 `location`，括号内是原模板第一套调色板中匹配输入方块 ID 的数量，不是处理后奖励数。池权重、前置替换、朝向、随机判定与上限都可能影响实际结果。', '',
-            '第五列只跟踪同目录 `minecraft:loot_table` 条目的字符串 `value`，数组下标从 0 开始。由预存表和写表规则出发逐层追踪；孤立的父表即使引用了子表，也不能证明两者会在世界中出现。未展开实体物品、运行代码、外部数据包或内嵌处理器列表。处理器有声明也不保证实际命中。', '',
+            '第三列读取结构原件 `blocks[].nbt.LootTable`，坐标为模板局部 X、Y、Z。第四列递归检查 `delegate`，反查池元素的 `processors` 和 `location`，括号内按原模板第一套调色板统计匹配输入方块 ID 的数量。实际写表还受池权重、前置替换、朝向、随机判定与上限影响。', '',
+            '第五列只跟踪同目录 `minecraft:loot_table` 条目的字符串 `value`，数组下标从 0 开始。从模板预存的表或处理器写表规则逐层追到子表，另查处理器的命中条件。父表缺少入口时，子表的这条调用路径也待核实。检索范围不含实体物品、运行代码、外部数据包和内嵌处理器列表。', '',
             '## 怎样读间接引用', '',
-            '- `loot_catacombs_generic` 被战斗、普通、黄金和图书馆四张地下墓穴箱表调用；`loot_catacombs_equipment` 被战斗和普通箱表调用。查掉落时先核对父表所在房间，再按第五列检查父池的抽取次数和条件，不能仅看子表的物品权重。',
-            '- `sword_loot` 有明确的父表 `chest_loot_prototype`，但后者没有追到模板或处理器入口。这与完全没找到父表的情形不同。',
-            '- `chest_radiance_totem` 和 `sussand_underwater` 也未追到入口。水下模板池里出现的 `betterarcheology:sussand_underwater` 是处理器名，不是 `betterarcheology:archeology/sussand_underwater` 这张表。',
-            '- `light_temple/side_room_4` 在两份解析结果中都没有调色板。局部位置 `(1,1,4)` 的方块实体记录明确保存了 `minecraft:chest` 和 `chest_light_temple_book`；不能用这条记录反推出整个模板的方块状态，也不能据此判定游戏一定接受该模板。']
+            '- `loot_catacombs_generic` 被战斗、普通、黄金和图书馆四张地下墓穴箱表调用；`loot_catacombs_equipment` 被战斗和普通箱表调用。查掉落时先核对父表所在房间，再按第五列检查父池的抽取次数和条件，最后看子表的物品权重。',
+            '- `sword_loot` 的父表为 `chest_loot_prototype`，后者尚未追到模板或处理器入口。',
+            '- `chest_radiance_totem` 和 `sussand_underwater` 也未追到入口。水下模板池引用的是处理器 `betterarcheology:sussand_underwater`，战利品表的完整 ID 为 `betterarcheology:archeology/sussand_underwater`。',
+            '- `light_temple/side_room_4` 在两份解析结果中都没有调色板。局部位置 `(1,1,4)` 的方块实体记录保存了 `minecraft:chest` 和 `chest_light_temple_book`。其余方块状态无法从该记录还原，模板能否加载需在目标游戏中核对。']
     for row in [*heads(cache), *catalog()]:
         if row['id'] == 'better-archeology' and 'warning' not in row:
             text.extend(['', *section(row)])

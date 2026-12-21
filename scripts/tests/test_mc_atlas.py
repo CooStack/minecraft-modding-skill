@@ -1,8 +1,10 @@
 """验证语法索引与实际 1.21.1 产物。"""
 import argparse
+import json
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
 import sys
 import unittest
 
@@ -12,6 +14,25 @@ import mc_atlas as atlas
 
 class AtlasTests(unittest.TestCase):
     out = atlas.SKILL_DIR / 'references/minecraft-1.21.1/atlas'
+
+    def test_limit_notice_keeps_json_lines_parseable(self):
+        result = subprocess.run([sys.executable, '-B', '-X', 'utf8', atlas.__file__, 'query',
+                                 '--version', '26.4', '--kind', 'method', 'tick', '--limit', '1', '--json'],
+                                capture_output=True, encoding='utf8', check=True)
+        self.assertTrue(json.loads(result.stdout)['path'])
+        self.assertIn('--limit', result.stderr)
+
+    def test_legacy_class_lookup_diagnostics(self):
+        command = [sys.executable, '-B', '-X', 'utf8', str(atlas.SKILL_DIR / 'scripts/mc1211_query.py')]
+        fqn = 'net.minecraft.world.item.ItemStack'
+        for name in [fqn, 'ItemStack', 'net.minecraft.wrongpkg.ItemStack']:
+            result = subprocess.run([*command, 'class', name], capture_output=True, encoding='utf8', check=True)
+            self.assertEqual(json.loads(result.stdout)['fqn'], fqn)
+            self.assertEqual('核对包名' in result.stderr, 'wrongpkg' in name)
+        result = subprocess.run([*command,'search',fqn], capture_output=True, encoding='utf8')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('class ' + fqn, result.stderr)
+        self.assertNotIn('Traceback', result.stderr)
 
     def test_java(self):
         from tree_sitter_language_pack import get_parser

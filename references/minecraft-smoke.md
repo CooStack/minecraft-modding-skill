@@ -82,4 +82,4 @@ For a CooParticlesAPI-style project:
 - `TestManager` starts, tracks, and ticks those groups
 - renderer demo entities under `test/options/renderer` are strong smoke candidates
 
-That arrangement is useful for proving lifecycle integration and stability. It is not a substitute for deterministic offscreen golden tests against the standalone shader API.
+Use the harness for lifecycle integration and stability, and deterministic offscreen golden tests for the standalone shader API.

@@ -55,7 +55,7 @@ class EncounterReviewTests(unittest.TestCase):
         self.assertEqual(result['cases']['6/delayed'], [[32, 'p1', 'success']])
 
     def test_fixed_window_rejects_distance_fields(self):
-        with self.assertRaisesRegex(ValueError, '混入距离'):
+        with self.assertRaisesRegex(ValueError, 'fixed.*距离窗口参数 lead 和 grace'):
             encounter_review.review(self.rule | dict(fixed=[16, 22]))
 
     def test_fixed_window_closes_before_damage_and_attempt_stays_spent(self):
@@ -89,6 +89,12 @@ class EncounterReviewTests(unittest.TestCase):
         for patch in (dict(release=True), dict(speed=float('nan')), dict(once=1), dict(distances=[1, 1, 3]),
                       dict(sweep_cm=[100, 10]), dict(delay=-1), dict(end=10001), dict(cooldwon=2)):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
+                encounter_review.review(self.rule | patch)
+
+    def test_range_errors_identify_units(self):
+        for patch, message in ((dict(speed=-1), 'speed.*格/刻'), (dict(radius=-1), 'radius.*格'),
+                               (dict(end=-1), 'end.*10000.*刻'), (dict(sweep_cm=[0, 10001]), 'sweep_cm.*百分之一格')):
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, message):
                 encounter_review.review(self.rule | patch)
 
     def test_cli_runs_documented_example_without_site_packages(self):

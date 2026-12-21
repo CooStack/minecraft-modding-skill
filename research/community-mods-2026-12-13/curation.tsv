@@ -2,7 +2,7 @@ id	category	priority	name	feature	study_question	tags
 create	technology	featured	Create / 机械动力	旋转传动、移动结构和 Ponder 可视化教学。怎样摆放机器本身就是玩法。	从轴和旋转源追到应力网络，再比较静态方块与移动结构的表现及同步边界。	kinetics,contraption,tutorial,animation
 mekanism	technology	featured	Mekanism / 通用机械	矿物多段加工、化学物流、反应堆及输导矩阵。	沿一台化学处理机追踪配方、侧面配置、持久化和客户端显示；另看多方块拆组后的状态归属。	machine,pipeline,multiblock,network
 ae2	technology	featured	Applied Energistics 2 / 应用能源 2	存储和自动合成由 ME 网络组织，频道与样板影响布网。	从一次合成请求追到依赖图、任务执行、库存变动和取消回收。	storage,network,crafting,automation
-anvilcraft	technology	featured	AnvilCraft / 铁砧工艺	把铁砧下落、砸击和方块序列变成可组合的自动化工序。	追踪下落命中到配方匹配、相邻方块修改和物理反馈；别把 26.4 预发布当稳定版。	kinetics,impact,crafting,cross-version
+anvilcraft	technology	featured	AnvilCraft / 铁砧工艺	把铁砧下落、砸击和方块序列变成可组合的自动化工序。	从下落命中追到配方匹配、相邻方块修改和物理反馈；本轮收录的 26.4 构建为预发布版。	kinetics,impact,crafting,cross-version
 polyfactory	technology	featured	PolyFactory	服务端工厂，旋转动力驱动设备和运输，可观察原版客户端如何看到机器。	对比真实服务端方块状态、客户端所见展示实体、递送与重连时的投影生命周期。	kinetics,polymer,server-side,display-entity
 techreborn	technology	featured	Tech Reborn / 科技复兴	从资源加工到电网与高阶机器的技术路线，覆盖多个正式游戏版本。	选一台机器，比较 1.21.1 与 26.4 的注册、能量接入、菜单和存档变更。	energy,machine,cross-version
 integrated-dynamics	technology	pick	Integrated Dynamics / 集成动力	读取世界状态，用变量卡和运算符表达自动化规则。	追一张变量卡的类型、求值、失效缓存和错误反馈，区分表达式与执行器。	logic,automation,data-driven,cross-version
@@ -13,33 +13,33 @@ enderio	technology	pick	Ender IO / 末影接口	同一位置部署不同导管�
 immersive-aircraft	technology	pick	Immersive Aircraft / 沉浸式飞机	可制作和驾驶的双翼机、飞艇等，科技与探索交叉。	从载具输入追到伺服端运动、乘客同步、镜头及螺旋桨视觉反馈。	vehicle,animation,network
 occultism	magic	featured	Occultism / 神秘学	通过仪式召唤灵体，让灵体承担搬运、采矿等自动化工作。	查仪式匹配、召唤结果、灵体任务和主人权限如何解耦；重点比较卸载与重启。	ritual,automation,ai
 malum	magic	featured	Malum / 灵灾	灵魂材料、仪式、饰品和粒子表现构成黑暗魔法进度。	从一次灵魂收集追到客户端显示，区分共享状态、粒子跟随和特效结束条件。	soul,ritual,particles
-spectrum	magic	featured	Spectrum / 频谱世界	用颜色、探索和发现推进制作，部分配方由玩家进度解锁。	选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，而非照搬内容。	progression,recipe,visuals
+spectrum	magic	featured	Spectrum / 频谱世界	用颜色、探索和发现推进制作，部分配方由玩家进度解锁。	选择一种颜色解锁机制，追踪发现条件、玩家记录和配方可见性，提炼可用于原创配方的解锁规则。	progression,recipe,visuals
 theurgy	magic	pick	Theurgy	炼金转换、分解与重新组合，仪器可以串成自动化工序。	比较转换配方、物料路由和失败条件如何让炼金系统既可预测又可扩展。	alchemy,automation,data-driven
 toil-and-trouble	magic	pick	Toil and Trouble	让炼药锅直接酿药、浸药箭，也可抛入材料实现自动化；规模小，适合读完整流程。	追炼药锅自定义配方、原版酿造后备规则、交互与状态保存，核对附属是否只需要数据包。	alchemy,recipe,data-driven,cross-version
 vampirism	magic	pick	Vampirism / 吸血鬼生存	吸血鬼与猎人分支、技能和生存条件改变日常玩法。	比较玩家阵营数据、升级解锁和多人服状态同步，审视死亡与转换的处理。	progression,faction,transformation
 frostiful	magic	pick	Frostiful	低温生存、环境温度与冰雪主题装备和生物相互作用。	从环境温度采样到角色状态，再追踪冻结提示；区分核心规则和客户端冷感表达。	survival,temperature,status,visuals
-bending	magic	pick	Bending	元素操控动作和组合，把环境、输入与投射体变成施法条件。	用一个能力追踪输入、目标校验、执行和粒子表现；确认选中的是模组构建而不是插件。	spell,particles,input,entity
+bending	magic	pick	Bending	元素操控动作和组合，把环境、输入与投射体变成施法条件。	按加载器选定模组构建，排除插件版；用一个能力追踪输入、目标校验、执行和粒子表现。	spell,particles,input,entity
 eternal-starlight	adventure	featured	Eternal Starlight / 永恒星光	星光维度、新生物与 Boss，战斗和氛围特效兼具。	挑一场 Boss 战，拆为预警、阶段变更、命中判定和客户端粒子／音效四条线索。	boss,dimension,worldgen,particles
 twilight-forest	adventure	featured	The Twilight Forest / 暮色森林	带阶段门槛的维度探险、地牢和 Boss 链。	对照成就、区域限制和结构探索，记录失败预警如何给玩家下一步线索。	boss,dimension,progression,worldgen
 aether	adventure	featured	The Aether / 天境	空岛维度、专属材料、地牢与 Boss，探索节奏与主世界不同。	挑一座地牢查结构触发、门槛、战斗和战利品；检查代码与资源许可证范围。	boss,dimension,worldgen,progression
 cobblemon	adventure	featured	Cobblemon / 方块宝可梦	野外生成、捕捉、对战与模型动画，带来独立成长循环。	从一次相遇追到战斗状态、退出和表现同步；不复制宝可梦名称、素材或模型。	battle,animation,worldgen,progression
 deeperdarker	adventure	pick	Deeper and Darker / 幽匿深域	以远古城市为入口，扩展幽匿主题维度、生物和探索。	调查传送入口、维度生成和随场景变化的视听反馈如何连成探索路径。	dimension,worldgen,atmosphere
-yungs-better-dungeons	adventure	pick	YUNG’s Better Dungeons	重做地牢布局和遭遇，模块化结构为原版式探索提供变化。	定位具体地下城模组对应的源码和版本，不把 YUNG 其他项目的版本并到这里。	worldgen,structure,loot
+yungs-better-dungeons	adventure	pick	YUNG’s Better Dungeons	重做地牢布局和遭遇，模块化结构为原版式探索提供变化。	按地下城模组的子目录定位源码，单独核对它在 YUNG 多项目仓库中的版本。	worldgen,structure,loot
 better-archeology	adventure	pick	Better Archeology / 更好的考古	从遗迹、挖掘到化石与文物，放大原版考古循环。	区分结构布点、挖掘掉落、藏品和回报逻辑，追踪同一遗物的获取路径。	worldgen,structure,loot,progression
 mutant-monsters	adventure	pick	Mutant Monsters / 突变怪物	把熟悉的原版生物换成有独立招式和压迫感的遭遇。	对照一个怪物的攻击选择、蓄力预警、范围判定、特效和掉落。	boss,mob,animation
-roguelikedungeons	adventure	featured	Roguelike Dungeons	程序化拼装的大型多层地下城，布局及战利品可变。	追踪房间选择、连通性、深度与战利品权重；确认发行文件来自该项目而非同名重铸版。	worldgen,structure,loot,cross-version
-moogs-voyager-structures	adventure	pick	Moog’s Voyager Structures	大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。	将它作为数据驱动的结构样本，阅读模板、处理器和战利品表，不把壳当 Java 架构参考。	worldgen,datapack-style,loot,cross-version
+roguelikedungeons	adventure	featured	Roguelike Dungeons	程序化拼装的大型多层地下城，布局及战利品可变。	先按项目 ID 核对发行文件，排除同名重铸版，再追踪房间选择、连通性、深度与战利品权重。	worldgen,structure,loot,cross-version
+moogs-voyager-structures	adventure	pick	Moog’s Voyager Structures	大量原版方块风格结构，包含敌人和地下城，兼有加载器包与数据包形态。	沿结构模板、处理器和战利品表研究数据驱动的生成流程；Java 执行逻辑另查对应版本的结构库。	worldgen,datapack-style,loot,cross-version
 epic-fight	mechanics	featured	Epic Fight / 史诗战斗	重写近战手感，以姿态、连招、动作时序和命中反馈形成操作空间。	从攻击输入追到动作状态、有效命中帧、碰撞与服务端结算，避免用纯视觉时长推伤害。	combat,animation,hitbox,state-machine
-immersiveportals	mechanics	featured	Immersive Portals / 沉浸式传送门	门内直接看到另一侧，穿越时尽可能保持空间连续。	拆分门户递归渲染、区块可见性和服务端传送，不据此推断任意渲染模组兼容。	portal,rendering,dimension,network
+immersiveportals	mechanics	featured	Immersive Portals / 沉浸式传送门	门内直接看到另一侧，穿越时尽可能保持空间连续。	拆分门户递归渲染、区块可见性和服务端传送；按目标渲染模组和版本单独验证兼容性。	portal,rendering,dimension,network
 farmers-delight	mechanics	featured	Farmer’s Delight / 农夫乐事	案板、烹饪锅、刀具和食物组成操作可见的加工流程；本体和 Fabric 移植合并。	从同一锅配方或案板动作比较本体与移植的交互、配方格式、掉落和反馈各自如何实现。	cooking,recipe,interaction,port,cross-version
 carpet	mechanics	featured	Fabric Carpet	通过规则和脚本改变机器、红石、游戏刻与自动化玩法，也有调试工具。	选一个实际改变生存的可开关规则，追踪设置入口、注入点与关闭后的原版行为。	rule,mixin,tick,redstone,cross-version
 flowing-fluids	mechanics	featured	Flowing Fluids	把水和熔岩改为有限流体，地形、容器和水量影响流动结果。	查流体状态编码、更新调度、守恒检查与边界性能；重点对比跨区块和多人场景。	fluid,simulation,tick,cross-version
 combat-roll	mechanics	pick	Combat Roll / 战斗翻滚	以方向性闪避动作和受限频率改变近战走位。	追踪触发条件、翻滚状态、安全校验、冷却与动作同步。	combat,movement,animation
-exposure	mechanics	pick	Exposure / 拾光定影	摄影机、胶卷、冲洗及照片形成完整玩法，而非仅截图快捷键。	跟踪一张照片从采集到元数据、冲洗、显示和多人同步；注意尺寸和网络上限。	camera,rendering,item,network
+exposure	mechanics	pick	Exposure / 拾光定影	用摄影机拍摄、冲洗胶卷，再把照片展示给其他玩家。	跟踪一张照片从采集到元数据、冲洗、显示和多人同步；注意尺寸和网络上限。	camera,rendering,item,network
 minecraft-comes-alive-reborn	mechanics	pick	Minecraft Comes Alive Reborn / 虚拟人生重生	村民社交、关系、家庭和代际系统改变村庄生存体验。	从一次对话追到关系变更和家谱持久化，再检查村民身份和同步边界。	villager,ai,social,persistence
-enhancedvisuals	mechanics	pick	EnhancedVisuals / 增强视觉	以受伤等游戏事件驱动屏幕反馈；本项偏表现层，作特效对照而非新玩法。	分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。	overlay,feedback,visuals,cross-version
+enhancedvisuals	mechanics	pick	EnhancedVisuals / 增强视觉	受伤等游戏事件触发屏幕反馈，适合对照特效的叠加与消退。	分离触发事件、屏幕效果叠加和时长配置，区分屏幕特效与服务端伤害机制。	overlay,feedback,visuals,cross-version
 playerrevive	mechanics	pick	PlayerRevive	把立即死亡替换为倒地状态，提供队友施救及超时失败。	追踪从致死到倒地、被救和死亡三个分支以及断线回归处理。	multiplayer,state-machine,revive,cross-version
 additional-enchanted-miner	technology	pick	Additional Enchanted Miner / QuarryPlus	采石场、泵和可附魔采矿设备，把挖掘做成自动化任务。	追矿区标定、工作进度、产物路由与存档恢复。	machine,automation,cross-version
 enderscape	adventure	featured	Enderscape	重做末地生态，加入新地形、生物、结构和探索内容。	看生物群系与结构的注入、地形过渡，以及旧存档生成边界。资产保留权利，只参考代码。	worldgen,dimension,cross-version
-neo-origins	mechanics	featured	Neo Origins	用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。	从一项数据驱动能力追到条件、激活、同步和数据重载；不直接假定 Fabric Origins 的扩展全兼容。	data-driven,ability,addon,cross-version
+neo-origins	mechanics	featured	Neo Origins	用种族能力、代价和条件改变玩家的生存路线，支持部分既有 Origins 扩展。	从一项数据驱动能力追到条件、激活、同步和数据重载；逐项验证所需的 Fabric Origins 扩展。	data-driven,ability,addon,cross-version
 embers-and-icicles	mechanics	pick	Embers and Icicles	细雪冻结、积雪重力等规则改变寒带生存。	从一个积雪规则追触发条件、邻接更新与服务端同步。	survival,snow,simulation,cross-version

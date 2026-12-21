@@ -80,7 +80,7 @@ Apply these rules before writing the declaration and again before finishing the 
 - Allowed static categories are exhaustive: a stable registration string ID with multiple live use sites or an independent consumer, one semantic fixed value shared by multiple methods or classes, a missing physical or mathematical constant, a fundamental base constant that defines a custom algorithm, a missing consensus basic constant, a registered singleton object whose identity must be shared, or a deterministic read-only object whose repeated constant-only construction has material cost. A stable ID used only once inside one registered singleton or cache-key object's initializer is not a separate static-constant category and must remain an inline literal. The two method-local numeric cases above are not static categories. Do not invent another category for convenience, naming, testing, or style-checker compliance.
 - Constructor parameter defaults are never an allowed static-constant use site. The prohibition applies even when the referenced constant belongs to an otherwise approved category, and it still applies when Kotlin assigns the parameter again to a property or field.
 - Cooldowns, tick counts, durations, delays, speeds, maximum speeds, acceleration, turn rates, biases, offsets, distances, radii, ranges, chances, counts, multipliers, thresholds, interpolation factors, animation values, and other tuning inputs for one concrete feature stay inline when used once in a simple expression. Use method-local semantic constants when a complex argument formula or calculation combines fixed values with different meanings.
-- A descriptive uppercase name alone does not turn a tuning value into an algorithmic, physical, or shared constant. Promote it to class scope only when multiple methods created or modified in the class rely on the same semantic value, or when other classes consume that shared value; an equal literal with a different meaning is not a match.
+- Promote a tuning value to class scope only when several added or modified methods rely on the same meaning, or other classes consume that shared value.
 - Use the narrowest correct scope. Java method-local constants use `final`; Kotlin method-local constants use `val`. Promote a value to static or companion/object scope only after method scope is insufficient for its actual consumers, or when static lifetime is needed to avoid an approved object's repeated expensive construction.
 - Do not merge numerically equal values that represent different concepts. A damage multiplier and an animation multiplier remain separate even if both currently equal `1.5`.
 - After deleting behavior or fixing a bug, recount every affected constant's live use sites and reassess its semantic owner. If a formerly shared static constant is now used by only one method or one local scope, move the value into that scope as Java `final` or Kotlin `val` and remove the static declaration unless it independently passes the registered-singleton or expensive cached-object category.
@@ -98,7 +98,7 @@ Before finishing any Java or Kotlin implementation change, run this audit agains
 rg -n --glob "*.java" --glob "*.kt" "\bstatic\b|\bfinal\b|\bconst\s+val\b|\bval\s+[A-Z][A-Z0-9_]*\b" "<touched-path>"
 ```
 
-This deliberately broad scan catches reordered or multiline Java modifiers and annotations between modifiers and the value type. It is an admission list, not an automatic violation list: local `final` values, final types, registered object singletons, and approved constants may appear, but class-level value declarations must still be classified under the exhaustive categories before completion.
+The broad scan catches reordered and multiline modifiers and interleaved annotations. Separate local `final` values and final types, then classify all class-level values, including registered singletons, under the categories above.
 
 Forbidden when the values are used by only one simple call:
 
@@ -173,4 +173,3 @@ val floatWhole: Float = 1F
 val floatNormalized: Float = 1.0F
 val floatRatio: Float = 1.2F
 ```
-

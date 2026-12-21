@@ -29,18 +29,18 @@ def reference(revision, path, reason):
 def check_card(lines, candidate, evidence):
     rows = [row for row in lines if row.strip()]
     if not rows[0].startswith('# ') or not rows[0][2:].strip() or len(rows) < 7 or (len(rows)-1) % 6:
-        raise ValueError('R5 经验卡结构')
+        raise ValueError('R5 文件以一级标题开头，每张经验卡占六个非空行：二级标题、线索、判断、依据、边界、验证')
     titles = set()
     for start in range(1, len(rows), 6):
         fields = ('## ', '线索：', '判断：', '依据：', '边界：', '验证：')
         for row, prefix in zip(rows[start:start+6], fields):
             if not row.startswith(prefix) or not row[len(prefix):].strip():
-                raise ValueError('R5 经验卡字段')
+                raise ValueError(f'R5 第 {start//6+1} 张经验卡：需要以「{prefix}」开头的非空行')
         links = re.findall(r'\[[^\]]+\]\(([^)]+)\)', rows[start+3])
         title = rows[start][3:].strip()
         if title in titles or len(set(links)) < 2 or any(
                 not re.fullmatch(r'\.\./(?:[\w-]+/)*[\w.-]+\.md(?:#[^)]+)?', link) for link in links):
-            raise ValueError('R5 重复标题或缺少相对依据链接')
+            raise ValueError('R5 卡片标题须唯一，依据须含至少两条不同的 ../ 开头的 Markdown 文档链接')
         titles.add(title)
         for link in links:
             file, _, anchor = link[3:].partition('#')
@@ -68,15 +68,15 @@ def check_table(lines, base, decisions):
     for number, row in enumerate(lines, 1):
         fields = row.split('\t')
         if len(fields) != 6 or not all(f.strip() for f in fields) or not re.fullmatch('[a-z0-9_-]+', fields[0]) or not re.fullmatch('[1-9][0-9]{0,5}', fields[1]):
-            raise ValueError(f'R5 表格字段 L{number}')
+            raise ValueError(f'R5 L{number}：用制表符分隔六个非空字段，首列限 a–z、0–9、_、-，第二列为 1–999999 的行号')
         if not 4 <= len(fields[2].split()) <= 8:
-            raise ValueError(f'R5 检索词数量 L{number}')
+            raise ValueError(f'R5 L{number}：第三列填写 4–8 个空格分隔的检索词')
         mod, line = fields[0], int(fields[1])
         key = mod, line, fields[3]
         if key in decisions:
             raise ValueError(f'R5 重复判断 L{number}')
         decisions.add(key)
-        reason = f'R5 手册定位 L{number}'
+        reason = f'R5 L{number}：用模组 ID 和基线手册的二级标题行号定位（从 1 开始，排除目录页）'
         if mod == 'index':
             raise ValueError(reason)
         if mod not in books:
@@ -100,7 +100,7 @@ def check_text(blob):
 
 def review(base, candidate):
     if not all(re.fullmatch('[0-9a-f]{40}', revision) for revision in (base, candidate)):
-        raise ValueError('R1 需要完整 Git SHA')
+        raise ValueError('R1 基线和合并提交均需 40 位小写十六进制 Git SHA')
     changes = git('diff-tree', '--no-commit-id', '--no-renames', '--no-abbrev', '--raw', '-r', '-z', base, candidate).split(b'\0')[:-1]
     if not changes or len(changes) > 64 or len(changes) % 2:
         raise ValueError('R1 变更文件数应为 1–32')
@@ -116,13 +116,13 @@ def review(base, candidate):
         path = changes[pos+1].decode('ascii')
         package = PACKAGE.fullmatch(path)
         if not (CARD.fullmatch(path) or TABLE.fullmatch(path) or package):
-            raise ValueError('R1 范围外路径')
+            raise ValueError('R1 请按 CONTRIBUTING.md 的允许路径提交经验卡、系统经验表或示例源码包')
         if status not in ('A', 'M') or mode != '100644' or old not in (':000000', ':100644'):
             raise ValueError('R1 只允许新增或更新普通文本')
         length = int(git('cat-file', '-s', blob))
         size += length
         if length > 128*1024 or size > 1024*1024:
-            raise ValueError('R1 文件过大')
+            raise ValueError('R1 单文件上限 128 KiB，本次变更文件合计上限 1 MiB')
         lines = check_text(blob)
         if package:
             packages.setdefault(package[1], number)

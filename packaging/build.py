@@ -20,11 +20,11 @@ def runtime_files():
         meta, name = entry.split('\t', 1)
         path = ROOT / name
         if not meta.startswith('100644 ') or not meta.endswith(' 0') or path.resolve(strict=True) != path:
-            raise ValueError(f'拒绝非常规文件或链接 {name}')
+            raise ValueError(f'{name}：打包要求 Git 模式 100644、阶段 0，路径不能经过链接')
         if path.suffix not in {'.md', '.yaml', '.yml', '.py', '.template', '.sqlite', '.json',
                                '.jsonl', '.csv', '.tsv', '.html', '.js', '.svg'} or any(
                 part.startswith('.') or part in ('__pycache__', 'node_modules') for part in Path(name).parts):
-            raise ValueError(f'未批准的文件类型或目录 {name}')
+            raise ValueError(f'{name}：检查 runtime_files() 允许的文件扩展名和目录')
         yield name
 
 
@@ -32,11 +32,11 @@ def build(output):
     package = json.loads((GUIDE / 'package.json').read_bytes())
     name = package['name']
     if name != 'minecraft-modding-guide':
-        raise ValueError('非预期的插件 ID')
+        raise ValueError('packaging/guide/package.json 的 name 应为 minecraft-modding-guide')
     skill = (ROOT / 'SKILL.md').read_text(encoding='utf8')
     version = re.search(r'^Skill version: `(\d+\.\d+\.\d+)`\.', skill, re.M)[1]
     if f'\nname: {name}\n' not in skill or package['version'] != version:
-        raise ValueError('Skill 与插件版本或名称不一致')
+        raise ValueError(f'请核对 SKILL.md 的 name（应为 {name}）和 packaging/guide/package.json 的 version（应为 {version}）')
     if package.keys() & {'scripts', 'dependencies', 'optionalDependencies', 'devDependencies', 'peerDependencies', 'bin'}:
         raise ValueError('插件不允许安装脚本、依赖或命令入口')
     folder = output / f'Minecraft-Modding-Guide-{version}'
@@ -55,13 +55,13 @@ def build(output):
     files[f'{plugin}/LICENSE'] = ROOT / 'LICENSE'
     for target, source in files.items():
         if source.resolve(strict=True) != source:
-            raise ValueError(f'拒绝链接 {target}')
+            raise ValueError(f'{target}：请使用真实源文件路径，移除路径中的链接')
         data = source.read_bytes()
         if target == f'{plugin}/client.js':
             data = data.replace(b'@local/minecraft-modding-context', name.encode())
         if source.suffix != '.sqlite':
             if data.startswith(b'\xef\xbb\xbf'):
-                raise ValueError(f'不允许 BOM {target}')
+                raise ValueError(f'{target}：请另存为 UTF-8 无 BOM')
             data = data.decode('utf8').replace('\r\n', '\n').encode()
         dest = folder / target
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -97,5 +97,5 @@ def build(output):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', type=Path, default=ROOT / 'dist')
+    parser.add_argument('--out', type=Path, default=ROOT / 'dist', help='发布目录，默认 dist；生成带版本号的目录、ZIP 和 SHA-256 文件，遇同名产物停止')
     build(parser.parse_args().out.resolve())

@@ -1,6 +1,6 @@
 # 自动化附属如何判断信号、任务和物品已经生效？
 
-下列行号以缓存的默认分支 SHA 为准，标有「旧版」的行号取自 [清单](../manifest.json) 对应的 1.21.1 标签。源码路径相对各自仓库根目录。文件相同只说明所列实现逐行相同，不能据此推定整个模组或加载器兼容。附属方案是根据静态调用链提出的验证用例，未运行游戏。
+下列行号以缓存的默认分支 SHA 为准，标有「旧版」的行号取自 [清单](../manifest.json) 对应的 1.21.1 标签。源码路径相对各自仓库根目录。“文件相同”指所列实现逐行一致。附属方案是根据静态调用链提出的验证用例，兼容性需按目标模组和加载器组合实测。
 
 ## Create · 同频的两个接收器为什么读数不同？
 
@@ -34,7 +34,7 @@
 
 `src/main/java/mekanism/common/tile/machine/TileEntityDimensionalStabilizer.java:130-190`、`src/main/java/mekanism/common/tile/machine/TileEntityDimensionalStabilizer.java:250-265`，旧版 `src/main/java/mekanism/common/tile/machine/TileEntityDimensionalStabilizer.java:122-182`
 
-**已勾选不保证能加载。** 服务端更新先按标志刷新票并处理能量槽。在允许区块加载且 `canFunction()` 成立时，主线打开根事务，内部提取量达到整 tick 需求才提交并激活。加载器的 `canOperate` 还要检查配置和活动状态。旧版先用 `Action.SIMULATE` 验证足额，再 `EXECUTE` 扣能。附属控制台应分栏展示选区与活动状态，低于单 tick 需求时保留选区但提示停机。移植时按依赖版本选择扣能方式，避免重复扣款。
+**区块加载要同时检查选区、配置和供能。** 服务端更新先按标志刷新票并处理能量槽。在允许区块加载且 `canFunction()` 成立时，主线打开根事务，内部提取量达到整 tick 需求才提交并激活。加载器的 `canOperate` 还要检查配置和活动状态。旧版先用 `Action.SIMULATE` 验证足额，再 `EXECUTE` 扣能。附属控制台应分栏展示选区与活动状态，低于单 tick 需求时保留选区但提示停机。移植时按依赖版本选择扣能方式，避免重复扣款。
 
 `src/main/java/mekanism/common/tile/machine/TileEntityDimensionalStabilizer.java:92-112`、`src/main/java/mekanism/common/tile/machine/TileEntityDimensionalStabilizer.java:331-338`，旧版 `src/main/java/mekanism/common/tile/machine/TileEntityDimensionalStabilizer.java:88-104`
 
@@ -66,7 +66,7 @@
 
 [旧手册](../handbook/polyfactory.md) 的缓冲交换适用于 `0.4.2+1.21.1`。默认分支 `master`，提交 `c67c52b1bc634505aa025210df813bbf5f6511db`。
 
-**主线增加即时投递。** `pushDataUpdate` 拒绝频道 `-1`，保存含来源、方向和 `dataId` 的最新值，再对 `instant()` 节点同步调用 `receiveData`。返回的是该频道登记的接收器数，不能作成功回执。服务端 `onTick` 交换缓冲，只向非即时节点投递。若交换前依次写入 A、B，即时节点可收到两次，普通节点只收到 B。旧版写入签名没有 `dataId`，这条发送路径统一等到 tick 派发。附属计数器若需要兼容两版，可发送累计总值，让显示端覆盖读数，避免按收到的消息条数计算产量。
+**主线增加即时投递。** `pushDataUpdate` 拒绝频道 `-1`，保存含来源、方向和 `dataId` 的最新值，再对 `instant()` 节点同步调用 `receiveData`。返回值统计该频道登记的接收器数；确认投递成功需查接收端处理结果。服务端 `onTick` 交换缓冲，只向非即时节点投递。若交换前依次写入 A、B，即时节点可收到两次，普通节点只收到 B。旧版写入签名没有 `dataId`，这条发送路径统一等到 tick 派发。附属计数器若需要兼容两版，可发送累计总值，让显示端覆盖读数，避免按收到的消息条数计算产量。
 
 `src/main/java/eu/pb4/polyfactory/nodes/data/DataStorage.java:84-140`，旧版 `src/main/java/eu/pb4/polyfactory/nodes/data/DataStorage.java:109-155`
 

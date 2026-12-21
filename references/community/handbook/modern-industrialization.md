@@ -1,6 +1,6 @@
 # 现代工业化（Modern Industrialization）
 
-概览：Minecraft **1.21.1、NeoForge、2.5.14**，归档标签 `tags/2.5.14`，提交 `8f085cc9cef82169047c06f5d67c17af0fb42d76`。清单同项目仅有这条发行，未列其他加载器或 26.4；源码中的 `thirdparty.fabrictransfer` 不是 Fabric 发行证据。版本见 `gradle.properties:12`，依赖见 `src/main/templates/META-INF/neoforge.mods.toml:19`。以下为静态查阅，数值只适用于该快照；引用是去掉归档首层后的路径。
+概览：Minecraft **1.21.1、NeoForge、2.5.14**，归档标签 `tags/2.5.14`，提交 `8f085cc9cef82169047c06f5d67c17af0fb42d76`。清单同项目仅有这条发行，未列其他加载器或 26.4；`thirdparty.fabrictransfer` 是这份 NeoForge 源码中的包名。版本见 `gradle.properties:12`，依赖见 `src/main/templates/META-INF/neoforge.mods.toml:19`。以下为静态查阅，数值只适用于该快照；引用是去掉归档首层后的路径。
 
 ## 从哪里读注册与资源？
 
@@ -8,27 +8,27 @@
 
 ## 从锡矿、锻锤到第一块青铜
 
-锡等矿石通过 NeoForge 生物群系修饰器加入生成，和采石场配方是两套数据。把矿石放入锻锤菜单；加装锤类工具可改善产率、解锁配方，但扣耐久。菜单持有输入、工具和结果槽，取走整组结果才走制作回调；工具槽不收非工具标签物品。用铜、锡粉混青铜粉后熔炼；九小堆粉合一整粉。想加材料，联改矿物生成、材料零件标签及配方，不要把共用矿石写成一个固定物品。参见 `src/generated/resources/data/modern_industrialization/neoforge/biome_modifier/ore_generator_tin.json:1`、`src/main/java/aztech/modern_industrialization/blocks/forgehammer/ForgeHammerScreenHandler.java:95`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/making_bronze.md:15`。
+锡等矿石通过 NeoForge 生物群系修饰器加入生成，和采石场配方是两套数据。把矿石放入锻锤菜单；加装锤类工具可改善产率、解锁配方，但扣耐久。菜单持有输入、工具和结果槽，取走整组结果才走制作回调；工具槽不收非工具标签物品。用铜、锡粉混青铜粉后熔炼；九小堆粉合一整粉。想加材料，联改矿物生成、材料零件标签及配方，共用矿石用标签匹配。参见 `src/generated/resources/data/modern_industrialization/neoforge/biome_modifier/ore_generator_tin.json:1`、`src/main/java/aztech/modern_industrialization/blocks/forgehammer/ForgeHammerScreenHandler.java:95`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/making_bronze.md:15`。
 
 ## 锅炉、水泵和青铜机器如何组成起步产线？
 
-青铜水泵靠相邻水源产水，并往输出面推送；锅炉加水和燃料，预热后才出蒸汽。燃烧组件管理温度与燃料能量缓存，不是每次塞燃料就立即输出。首台压缩机可先靠蒸汽桶压制机器板，再铺设混合机、粉碎机和切割机；青铜机器只接得住最高 2 EU/t 的配方。扩展锅炉时把升温、燃料补充和输出背压拆开验证。参见 `src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/water_pump.md:13`、`src/main/java/aztech/modern_industrialization/machines/components/FuelBurningComponent.java:109`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/steam_machines.md:20`。
+青铜水泵靠相邻水源产水，并往输出面推送；锅炉加水和燃料，预热后才出蒸汽。燃烧组件管理温度与燃料能量缓存，补料后先检查温度。首台压缩机可先靠蒸汽桶压制机器板，再铺设混合机、粉碎机和切割机；青铜机器只接得住最高 2 EU/t 的配方。扩展锅炉时把升温、燃料补充和输出背压拆开验证。参见 `src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/water_pump.md:13`、`src/main/java/aztech/modern_industrialization/machines/components/FuelBurningComponent.java:109`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/steam_machines.md:20`。
 
 ## 焦炉、炼钢与蒸汽采石场如何解锁？
 
-焦炉用煤制焦炭，主体为控制器、砖和舱口；基础布局需物品输入、物品输出、流体输入，可加流体输出回收杂酚油，否则该概率副产物被丢弃。把焦炭粉与铁制成未熟钢粉，再用耐火黏土砖的蒸汽高炉烧钢。钢升级可潜行右击青铜机器；蒸汽采石场持续消耗钻头，用配方生矿，不是在世界逐块挖掘。建议保留杂酚油缓冲，再按钻头供应量扩建。参见 `src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/coke_oven.md:23`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/steel.md:13`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/steel_machines.md:18`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/quarry.md:20`。
+焦炉用煤制焦炭，主体为控制器、砖和舱口；基础布局需物品输入、物品输出、流体输入，可加流体输出回收杂酚油，否则该概率副产物被丢弃。把焦炭粉与铁制成未熟钢粉，再用耐火黏土砖的蒸汽高炉烧钢。钢升级可潜行右击青铜机器；蒸汽采石场持续消耗钻头，按配方产矿，不消耗世界中的矿石方块。建议保留杂酚油缓冲，再按钻头供应量扩建。参见 `src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/coke_oven.md:23`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/steel.md:13`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/steel_machines.md:18`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/quarry.md:20`。
 
 ## 配方为什么能显示却不启动？
 
-单体机器服务端每 tick 调用 `CrafterComponent`，按工作状态同步外观，再经设定输出面自动抽出。配方由数据供给，`eu` 和 `duration` 都必须为正，物品、流体和加工条件分开声明；机器组件掌管当前任务和库存。条件、原料、能量、出货空间都要查，配方浏览器只说明数据存在。扩展优先加同类型配方，测试塞满输出、补电和重载后的续跑。参见 `src/main/java/aztech/modern_industrialization/machines/blockentities/AbstractCraftingMachineBlockEntity.java:92`、`src/main/java/aztech/modern_industrialization/machines/components/CrafterComponent.java:489`、`src/main/java/aztech/modern_industrialization/machines/recipe/MachineRecipe.java:63`。
+单体机器服务端每 tick 调用 `CrafterComponent`，按工作状态同步外观，再经设定输出面自动抽出。配方由数据供给，`eu` 和 `duration` 都必须为正，物品、流体和加工条件分开声明；机器组件掌管当前任务和库存。在配方浏览器确认配方后，还要检查机器的加工条件、原料、能量和出货空间。扩展优先加同类型配方，测试塞满输出、补电和重载后的续跑。参见 `src/main/java/aztech/modern_industrialization/machines/blockentities/AbstractCraftingMachineBlockEntity.java:92`、`src/main/java/aztech/modern_industrialization/machines/components/CrafterComponent.java:489`、`src/main/java/aztech/modern_industrialization/machines/recipe/MachineRecipe.java:63`。
 
 ## 多方块为何不成型，舱口又归谁？
 
-摆控制器后拿扳手看结构，按角色放舱口。控制器建匹配器监听结构变动，重匹配后回调、同步成型状态，并可向在线建造者发成型进度与 FTB Quests 事件；控制器旋转会解绑舱口，不应继续沿用旧朝向。结构有效不代表能源舱口已接电。扩展模板时测试允许替代的舱口、旋转、拆任一壳体，以及区块交界。参见 `src/main/java/aztech/modern_industrialization/machines/multiblocks/MultiblockMachineBlockEntity.java:64`。
+摆控制器后拿扳手看结构，按角色放舱口。控制器建匹配器监听结构变动，重匹配后回调、同步成型状态，并可向在线建造者发成型进度与 FTB Quests 事件；控制器旋转会解绑舱口，需按新朝向重连。结构成型后再核对能源舱口是否接电。扩展模板时测试允许替代的舱口、旋转、拆任一壳体，以及区块交界。参见 `src/main/java/aztech/modern_industrialization/machines/multiblocks/MultiblockMachineBlockEntity.java:64`。
 
 ## 怎样配物品管、过滤和配置卡？
 
-最多三根管同格，不同颜色不互连。扳手改接法，潜行右击能拆；无扳手右击连接进入过滤界面，可用白名单、黑名单和优先级。方块实体存管节点与伪装，网络管理器进维度的 `SavedData`；物品网络只从允许抽出的端点取货，不承诺向满目标投递。配置卡用于复制设置和伪装，副手持卡可在铺物品管时套用。扩展时为满箱回退、同级竞争和重载后过滤做测试。参见 `src/main/java/aztech/modern_industrialization/pipes/item/ItemNetwork.java:60`、`src/main/java/aztech/modern_industrialization/pipes/impl/PipeNetworks.java:42`、`src/main/resources/assets/modern_industrialization/mi_guidebook/electric_age/config_card.md:13`。
+最多三根管同格，不同颜色不互连。扳手改接法，潜行右击能拆；无扳手右击连接进入过滤界面，可用白名单、黑名单和优先级。方块实体存管节点与伪装，网络管理器进维度的 `SavedData`；物品网络只从允许抽出的端点取货，投递还要看目标的剩余空间。配置卡用于复制设置和伪装，副手持卡可在铺物品管时套用。扩展时为满箱回退、同级竞争和重载后过滤做测试。参见 `src/main/java/aztech/modern_industrialization/pipes/item/ItemNetwork.java:60`、`src/main/java/aztech/modern_industrialization/pipes/impl/PipeNetworks.java:42`、`src/main/resources/assets/modern_industrialization/mi_guidebook/electric_age/config_card.md:13`。
 
 ## 流体网络、筒仓和储罐有什么区别？
 
@@ -40,7 +40,7 @@
 
 ## 电机升级、超频和红石停机
 
-普通单体电机工作会逐步积累超频效率，也可拿润滑油容器右击；高阶机壳改变机器接受的电压等级，不是单纯提速。超驱模块在停工时以原工作耗电维持效率，断电则照常衰减。机器自身持有升级、功率上限、朝向和库存，菜单负责显示与调整；扩展别让 GUI 假定“停机就零耗电”。参见 `src/main/java/aztech/modern_industrialization/machines/blockentities/ElectricCraftingMachineBlockEntity.java:125`、`src/main/resources/assets/modern_industrialization/mi_guidebook/electric_age/basic_machines.md:21`、`src/main/resources/assets/modern_industrialization/mi_guidebook/midgame/upgrades.md:15`。
+普通单体电机工作会逐步积累超频效率，也可拿润滑油容器右击；换用高阶机壳后，须按机器新的电压等级检查供电。超驱模块在停工时以原工作耗电维持效率，断电则照常衰减。机器自身持有升级、功率上限、朝向和库存，菜单负责显示与调整；扩展 GUI 时要显示停工期间维持效率的耗电量。参见 `src/main/java/aztech/modern_industrialization/machines/blockentities/ElectricCraftingMachineBlockEntity.java:125`、`src/main/resources/assets/modern_industrialization/mi_guidebook/electric_age/basic_machines.md:21`、`src/main/resources/assets/modern_industrialization/mi_guidebook/midgame/upgrades.md:15`。
 
 ## 铝、不锈钢、原油和柴油如何接续？
 
@@ -52,7 +52,7 @@
 
 ## 裂变反应堆怎样产汽和育料？
 
-选堆芯尺寸，放燃料和核流体舱口，再接水、排汽；可产钚，亦能制后续用的氘、氚。控制器成型后从舱口重建网格，红石控制允许与否决定是否用燃料；网格模拟快慢中子吸收、散射和热传递。结构失效则关闭运行指示并清统计，断红石不等于不再模拟余热。扩展燃料应回归空格漏失、不同布局及冷却中断。参见 `src/main/java/aztech/modern_industrialization/machines/blockentities/multiblocks/NuclearReactorMultiblockBlockEntity.java:114`、`src/main/java/aztech/modern_industrialization/nuclear/NuclearGridHelper.java:102`、`src/main/resources/assets/modern_industrialization/mi_guidebook/midgame/nuclear_reactor.md:25`。
+选堆芯尺寸，放燃料和核流体舱口，再接水、排汽；可产钚，亦能制后续用的氘、氚。控制器成型后从舱口重建网格，红石控制允许与否决定是否用燃料；网格模拟快慢中子吸收、散射和热传递。结构失效则关闭运行指示并清统计，仅切断红石时，成型结构仍可继续模拟余热。扩展燃料应回归空格漏失、不同布局及冷却中断。参见 `src/main/java/aztech/modern_industrialization/machines/blockentities/multiblocks/NuclearReactorMultiblockBlockEntity.java:114`、`src/main/java/aztech/modern_industrialization/nuclear/NuclearGridHelper.java:102`、`src/main/resources/assets/modern_industrialization/mi_guidebook/midgame/nuclear_reactor.md:25`。
 
 ## 聚变与 UU 物质怎样消化终局电力？
 
@@ -60,11 +60,11 @@
 
 ## 工具、飞行装备与联机菜单怎样工作？
 
-蒸汽钻要水和固体燃料；柴油钻吃流体燃料，可潜行右击切掉落模式；喷气背包要按键启飞，燃料决定速度。重力胸甲改用 EU，可右击储能单元或变压器充电，手册只承诺飞行和防摔。键位上传、机器组件同步与槽位调整分为不同消息；机器组件归方块实体，操作从玩家当前菜单发起。扩展要测试空燃料、换装和多人同时开菜单。参见 `src/main/java/aztech/modern_industrialization/network/MIPackets.java:72`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/forge_hammer.md:26`、`src/main/resources/assets/modern_industrialization/mi_guidebook/electric_age/jetpack.md:17`、`src/main/resources/assets/modern_industrialization/mi_guidebook/lategame/gravichestplate.md:15`。
+蒸汽钻要水和固体燃料；柴油钻吃流体燃料，可潜行右击切掉落模式；喷气背包要按键启飞，燃料决定速度。重力胸甲改用 EU，可右击储能单元或变压器充电，手册列出的功能为飞行和防摔。键位上传、机器组件同步与槽位调整分为不同消息；机器组件归方块实体，操作从玩家当前菜单发起。扩展要测试空燃料、换装和多人同时开菜单。参见 `src/main/java/aztech/modern_industrialization/network/MIPackets.java:72`、`src/main/resources/assets/modern_industrialization/mi_guidebook/steam_age/forge_hammer.md:26`、`src/main/resources/assets/modern_industrialization/mi_guidebook/electric_age/jetpack.md:17`、`src/main/resources/assets/modern_industrialization/mi_guidebook/lategame/gravichestplate.md:15`。
 
 ## 机器外壳、UV 和动态外观如何拼？
 
-青铜壳 PNG 实测 16×16，不透明像素主色为金黄 `#D5BC2B`、橙黄 `#D69C14`；模型继承 `cube_all`，六面共用材质。客户端用烘焙外壳加各面贴层，垂直面的 UV 随朝向转、底面反向修正，输出面可显示独立图标。普通静止蒸汽纹理实测 16×256，16 帧、每帧 2 tick、满速 32 tick 循环，主色浅灰 `#B8B8B8`、`#B1B1B1`。蒸汽涡轮激活正面是 16×64 暗灰四帧，每帧 2 tick；运行状态选择 active sprite，挂帧由 `.mcmeta` 而非骨骼动画控制。本样例没有骨骼关键帧证据；新增壳体应检查六面 UV、转向和停止时回退。参见 `src/generated/resources/assets/modern_industrialization/models/block/bronze_machine_casing.json:2`、`src/client/java/aztech/modern_industrialization/client/machines/models/MachineBakedModel.java:141`、`src/generated/resources/assets/modern_industrialization/textures/fluid/steam_still.png.mcmeta:3`、`src/main/resources/assets/modern_industrialization/textures/block/machines/steam_turbine/overlay_front_active.png.mcmeta:3`。
+青铜壳 PNG 实测 16×16，不透明像素主色为金黄 `#D5BC2B`、橙黄 `#D69C14`；模型继承 `cube_all`，六面共用材质。客户端用烘焙外壳加各面贴层，垂直面的 UV 随朝向转、底面反向修正，输出面可显示独立图标。普通静止蒸汽纹理实测 16×256，16 帧、每帧 2 tick、满速 32 tick 循环，主色浅灰 `#B8B8B8`、`#B1B1B1`。蒸汽涡轮激活正面是 16×64 暗灰四帧，每帧 2 tick；运行状态选择 active sprite，帧序由 `.mcmeta` 控制，无需骨骼关键帧。新增壳体应检查六面 UV、转向和停止时回退。参见 `src/generated/resources/assets/modern_industrialization/models/block/bronze_machine_casing.json:2`、`src/client/java/aztech/modern_industrialization/client/machines/models/MachineBakedModel.java:141`、`src/generated/resources/assets/modern_industrialization/textures/fluid/steam_still.png.mcmeta:3`、`src/main/resources/assets/modern_industrialization/textures/block/machines/steam_turbine/overlay_front_active.png.mcmeta:3`。
 
 ## 整合包从哪接配方、兼容和可视化？
 
@@ -72,6 +72,6 @@ GrandPower、GuideME 为声明必需；AE2、KubeJS、JEI 为可选。AE2 附属
 
 ## 可做什么原创产线实验？
 
-建议做“浮动负载微型炼厂”：主桶满时向备用桶分流，红石允许的周期内重启精炼，记录每次交接的库存、EU 与副产物；再跨区块拆接、保存后重载，核对总量守恒。逐个拔能源舱口、堵满流体目标，检查外观、菜单和真实进度是否一致。以上是建议，未实跑。测试重点来自 `src/main/java/aztech/modern_industrialization/pipes/fluid/FluidNetwork.java:137`、`src/main/java/aztech/modern_industrialization/machines/multiblocks/MultiblockMachineBlockEntity.java:69`。
+测试方案（未实跑）：搭建“浮动负载微型炼厂”：主桶满时向备用桶分流，红石允许的周期内重启精炼，记录每次交接的库存、EU 与副产物；再跨区块拆接、保存后重载，核对总量守恒。逐个拔能源舱口、堵满流体目标，检查外观、菜单和真实进度是否一致。测试重点来自 `src/main/java/aztech/modern_industrialization/pipes/fluid/FluidNetwork.java:137`、`src/main/java/aztech/modern_industrialization/machines/multiblocks/MultiblockMachineBlockEntity.java:69`。
 
 **未逐项读完：** 全量配方与进度、矿物分布表、村民交易、各舱口模板、创意储存、量子装备、兼容模块内部、着色器和测试夹具；未加载客户端或验证整合包中的替代配方。

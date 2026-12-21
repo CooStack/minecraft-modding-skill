@@ -1,4 +1,4 @@
-"""只验证渲染前置条件与失败恢复，不把模拟视口算作真实画面验证。"""
+"""用模拟视口验证渲染前置条件与失败恢复。"""
 
 from pathlib import Path
 import shutil
@@ -47,8 +47,11 @@ const THREE = {
 assert.throws(()=>run(),/未渲染/)
 Plugins.all.push({id:'geckolib',installed:true})
 assert.throws(()=>run({clip:'missing'}),/核对模型/)
-assert.throws(()=>run({views:{'../wrong':[1,0,0]}}),/视角无效/)
-assert.throws(()=>run({hits:[NaN]}),/事件时间/)
+assert.throws(()=>run({views:{'../wrong':[1,0,0]}}),/views.*名称以英文字母开头/)
+assert.throws(()=>run({views:{top:[0,1,0]}}),/x 和 z 至少一个非零/)
+assert.throws(()=>run({size:127}),/size.*128–2048.*像素/)
+assert.throws(()=>run({fps:241}),/fps.*1–240.*帧\/秒/)
+assert.throws(()=>run({hits:[NaN]}),/事件时间.*\[0, 1\].*秒/)
 assert.throws(()=>run({dense:true}),/加密采样/)
 assert.throws(()=>run({surfaces:[0]}),/面索引/)
 const motion={keys:[0.4],curves:{},frames:[0,1],loop:false}

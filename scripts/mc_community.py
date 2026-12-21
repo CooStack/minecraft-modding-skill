@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 from urllib.parse import quote
 import zipfile
 import zlib
@@ -27,13 +28,13 @@ def heads(cache):
         feature='实体、方块实体与物品骨骼动画',study='跟踪动画控制器、模型、渲染层与关键帧回调')
     rows = json.loads((cache/'heads.json').read_text(encoding='utf8'))
     if not isinstance(rows,list) or not rows:
-        raise ValueError('默认分支清单为空或格式错误')
+        raise ValueError('heads.json 顶层应为非空 JSON 数组，每项对应一个项目的默认分支')
     seen = set()
     for r in rows:
         base = projects[r['id']]
         if (r['id'] in seen or r['repo']!=base['repo'] or r['scope']!=base['scope'] or not r['branch']
                 or not re.fullmatch('[0-9a-f]{40}',r['sha']) or not re.fullmatch('[0-9a-f]{64}',r['sha256'])):
-            raise ValueError('默认分支清单与项目不匹配：'+r['id'])
+            raise ValueError(f"heads.json 中 {r['id']} 的 id 须唯一，repo、scope 须与项目一致，branch 须非空；sha 和 sha256 分别为 40、64 位小写十六进制数")
         seen.add(r['id'])
         yield dict(**{k:base[k] for k in ('aliases','tags','feature','study')}, **r,
                    project=r['id'],mc='head',ref=r['branch'],anchors=[],status='默认分支快照，非精确版本')
@@ -134,7 +135,7 @@ def verified_archive(cache, r):
     archive = cache/(r['sha']+'.zip')
     with archive.open('rb') as stream:
         if hashlib.file_digest(stream,'sha256').hexdigest()!=r['sha256']:
-            raise ValueError('归档校验失败：'+r['sha'])
+            raise ValueError(f"归档校验失败：{archive} 的 SHA-256 与提交 {r['sha']} 的清单记录不符")
     return archive
 
 
@@ -146,7 +147,7 @@ def source(db, r, a):
     with zipfile.ZipFile(verified_archive(a.cache,r)) as z:
         path = z.namelist()[0].split('/')[0]+'/'+a.term
         if z.getinfo(path).file_size>16*1024*1024:
-            raise ValueError('源文件过大')
+            raise ValueError(f'{a.term} 解压后超过 source 的单文件上限 16 MiB')
         text = z.read(path).decode('utf-8-sig').splitlines()
     yield from excerpt(text,a,file['issue'])
 
@@ -158,7 +159,7 @@ def excerpt(text,a,issue):
 
 def verified_text(raw, digest):
     if len(raw)>16*1024*1024:
-        raise ValueError('源文件过大')
+        raise ValueError('上游文本超过 --fetch 的单文件上限 16 MiB')
     if hashlib.sha256(raw).digest()!=digest:
         lf = raw.replace(b'\r\n',b'\n')
         for variant in (lf,lf.replace(b'\n',b'\r\n')):
@@ -166,7 +167,7 @@ def verified_text(raw, digest):
                 raw = variant
                 break
         else:
-            raise ValueError('上游源码与收录的文件摘要不一致，已停止读取')
+            raise ValueError('上游源码与收录的 SHA-256 摘要不一致；核对 --sha 对应的版本和文件路径')
     return raw.decode('utf-8-sig').splitlines()
 
 
@@ -174,7 +175,7 @@ def fetch_source(db,r,a):
     from urllib.request import Request, urlopen
     sha = r['sha']
     if db.execute('select digest,scope from snapshots where sha=?',(sha,)).fetchone() != (r['sha256'],r['scope']):
-        raise ValueError('源文件摘要库与提交不匹配')
+        raise ValueError(f'便携索引中提交 {sha} 的归档摘要或路径范围与清单不匹配')
     for body, in db.execute('select body from paths where sha=?',(sha,)):
         for fid,path,_,_,_,issue,_ in json.loads(zlib.decompress(body)):
             if path!=a.term:
@@ -182,7 +183,7 @@ def fetch_source(db,r,a):
             with closing(sqlite3.connect((community/'source-digests.sqlite').as_uri()+'?mode=ro',uri=True)) as hashes:
                 found = hashes.execute('select digest from sources where sha=? and file=?',(sha,fid)).fetchone()
             if not found:
-                raise ValueError('仅能读取已收录摘要的文本文件')
+                raise ValueError(f'{path} 未收录文本摘要；--fetch 仅支持有 SHA-256 记录的文本文件')
             repo = r['repo'].rstrip('/')
             if repo.startswith('https://github.com/'):
                 base = 'https://api.github.com/repos/'+repo.removeprefix('https://github.com/')
@@ -193,7 +194,7 @@ def fetch_source(db,r,a):
                 base = 'https://gitlab.com/api/v4/projects/'+project+'/repository/files/'
                 request = Request(base+quote(path,safe='')+'/raw?ref='+sha,headers={'User-Agent':'minecraft-modding-guide'})
             else:
-                raise ValueError('不支持的上游仓库')
+                raise ValueError('--fetch 仅支持 https://github.com/ 或 https://gitlab.com/ 下的上游仓库')
             with urlopen(request,timeout=20) as response:
                 raw = response.read(16*1024*1024+1)
             yield from excerpt(verified_text(raw,found[0]),a,issue)
@@ -212,7 +213,7 @@ def permalink(r, item):
 def portable(db, r, a, limit, *, include_id=False):
     sha = r['sha']
     if db.execute('select digest,scope from snapshots where sha=?',(sha,)).fetchone() != (r['sha256'],r['scope']):
-        raise ValueError('便携库与提交不匹配：'+sha)
+        raise ValueError(f'便携索引中提交 {sha} 的归档摘要或路径范围与清单不匹配')
     if a.mode=='file':
         matches = []
         for body, in db.execute('select body from paths where sha=? order by lo',(sha,)):
@@ -279,7 +280,7 @@ def call_sites(db, r, a, limit):
     lookup = argparse.Namespace(mode='symbol' if forward else 'refs',term=a.term,kind='code')
     with closing(sqlite3.connect((community/'calls.sqlite').as_uri()+'?mode=ro',uri=True)) as calls:
         if calls.execute('select digest from meta where sha=?',(r['sha'],)).fetchone() != (r['sha256'],):
-            raise ValueError('调用索引与快照不匹配')
+            raise ValueError(f"calls.sqlite 中提交 {r['sha']} 的归档摘要与快照不匹配")
         previous = None
         for hit in portable(db,r,lookup,2**31,include_id=True):
             if forward and hit['kind']!='method':
@@ -330,7 +331,7 @@ def art(r,a):
     matches = []
     with closing(sqlite3.connect((community/'art.sqlite').as_uri()+'?mode=ro',uri=True)) as db:
         if db.execute('select digest,scope from meta where sha=?',(r['sha'],)).fetchone()!=(r['sha256'],r['scope']):
-            raise ValueError('资源索引与快照不匹配')
+            raise ValueError(f"art.sqlite 中提交 {r['sha']} 的归档摘要或路径范围与快照不匹配")
         for body, in db.execute('select content from art where sha=? order by block',(r['sha'],)):
             for path,kind,info,links,issue in json.loads(zlib.decompress(body)):
                 if a.kind and kind!=a.kind or term not in path.casefold():
@@ -450,7 +451,7 @@ def run(a):
             path=None if a.portable else a.cache/(r['sha']+'.sqlite')
             if a.mode in ('imports','members','calls','callers','flow','explain') or path is None or not path.is_file():
                 if a.mode in ('source','evidence'):
-                    raise ValueError('缺少研究缓存。可用 source --fetch 读取单个上游文本，或用 symbol、refs、imports 和 file 离线查询')
+                    raise ValueError(f"{a.mode} 需要提交 {r['sha']} 的本地缓存；用 --cache 指定目录并去掉 --portable。也可用 source --fetch 联网读单个文本，或用 symbol、refs、imports、file 离线查询")
                 with closing(sqlite3.connect((community/'portable.sqlite').as_uri()+'?mode=ro',uri=True)) as db:
                     reader = call_sites if a.mode in ('calls','callers','flow','explain') else portable
                     for hit in reader(db,r,a,left):
@@ -459,7 +460,7 @@ def run(a):
             with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db:
                 db.row_factory=sqlite3.Row
                 if [tuple(m) for m in db.execute('select * from meta limit 2')]!=[(r['sha'],r['sha256'])]:
-                    raise ValueError('数据库与提交不匹配：'+str(path))
+                    raise ValueError(f"数据库与提交不匹配：核对 {path} 的 meta 记录与提交 {r['sha']} 及归档 SHA-256")
                 items = source(db,r,a) if a.mode=='source' else query(db,r,a,left)
                 for hit in items:
                     yield {**info,**hit,'url':permalink(r,hit)}
@@ -481,7 +482,8 @@ def research_cache():
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('mode',choices=['route','card','symbol','members','refs','calls','callers','flow','explain','imports','links','file','art','evidence','source'])
+    ap.add_argument('mode',choices=['route','card','symbol','members','refs','calls','callers','flow','explain','imports','links','file','art','evidence','source'],
+                    help='route 查玩法，card 查项目，symbol 查声明，calls / callers 查调用，art 查资源，source 读原文')
     ap.add_argument('--clip',help='按动画片段原名查轨道')
     ap.add_argument('--list-art',choices=['bones','clips','joints'],help='列出几何骨骼、动作片段或 Epic Fight 关节')
     ap.add_argument('--bone',help='按骨骼原名查模型层级和动画目标')
@@ -489,32 +491,40 @@ def main():
     ap.add_argument('--callee',help='在 calls 的结果中精确筛选被调用的方法名')
     ap.add_argument('--portable',action='store_true',help='仅用随技能分发的索引，忽略本地缓存')
     ap.add_argument('--fetch',action='store_true',help='仅 source 可用。联网读取上游单个文本并核对 SHA-256')
-    ap.add_argument('term',nargs='?',default='')
-    ap.add_argument('-v','--version',choices=['1.21.1','26.4','head'],required=True)
-    ap.add_argument('-m','--mod',help='精确项目或移植版 ID')
+    ap.add_argument('term',nargs='?',default='',help='关键词、类名或 类名#方法名；callers 只填方法名，source 填仓库内完整相对路径')
+    ap.add_argument('-v','--version',choices=['1.21.1','26.4','head'],required=True,help='目标游戏版本；head 查默认分支的固定快照')
+    ap.add_argument('-m','--mod',help='精确项目或移植版 ID；card、source、art 必填')
     ap.add_argument('--sha',help='提交前缀')
-    ap.add_argument('--kind',help='code/recipe/tag/texture/model/animation/state/data/build/mixin/license')
-    ap.add_argument('--line',type=int,default=1)
-    ap.add_argument('--offset',type=int,default=0)
-    ap.add_argument('--limit',type=int,default=5)
-    ap.add_argument('--json',action='store_true')
+    ap.add_argument('--kind',help='file、symbol、refs、imports、evidence 按文件种类筛选，如 code、model、texture；art 按资源种类筛选。Geo 模型用 file --kind model 或 art --kind geometry')
+    ap.add_argument('--line',type=int,default=1,help='source 的起始行号，从 1 开始，默认 1')
+    ap.add_argument('--offset',type=int,default=0,help='跳过的结果条数，从 0 开始')
+    ap.add_argument('--limit',type=int,default=5,help='每页返回 1–100 条，默认 5 条；source 每行一条')
+    ap.add_argument('--json',action='store_true',help='逐行输出 JSON，另有结果时用 next 值续查 --offset')
     ap.add_argument('--cache',type=Path,help='优先于 MC_COMMUNITY_CACHE、技能内研究缓存和用户缓存指针')
     a=ap.parse_args()
     art_options = sum(map(bool,(a.clip or a.bone,a.edges,a.list_art)))
     if art_options and a.mode!='art' or art_options>1:
-        ap.error('art 可用 --edges 查引用、--list-art 列名称，或用 --clip、--bone 查动画和骨骼')
+        ap.error('以下三组选项仅适用于 art，每次选一组：--edges、--list-art、--clip 和/或 --bone')
     if a.mode=='art' and (not a.mod or not (a.term or a.clip or a.bone)):
-        ap.error('art 需指定 -m 和路径片段、动作或骨骼')
+        ap.error('art 需要 -m 项目 ID，并至少提供一项：路径片段、--clip 动作名、--bone 骨骼名')
     if a.fetch and (a.mode!='source' or a.portable):
-        ap.error('--fetch 仅适用于 source，不能与离线选项 --portable 同用')
+        ap.error('--fetch 仅适用于 source；联网读取时去掉 --portable')
     if a.callee and a.mode!='calls' or a.mode=='callers' and '#' in a.term:
-        ap.error('calls 可用 --callee 限定方法名，callers 按未限定的方法名反查')
+        ap.error('--callee 仅适用于 calls；callers 反查时只填方法名，去掉类名和 #')
     if a.mode in ('calls','callers','flow','explain','members') and a.kind not in (None,'code'):
-        ap.error('调用和行为查询仅支持代码')
+        ap.error(f'{a.mode} 仅查代码；使用 --kind code 或省略 --kind')
+    if a.kind and a.mode in ('route','card','links','source'):
+        print(f'{a.mode} 已忽略 --kind {a.kind}；按文件种类筛选请用 file', file=sys.stderr)
+    if a.mode=='file' and a.kind=='geometry':
+        print('Geo 文件用 file --kind model；查骨骼等资源信息用 art --kind geometry -m <项目 ID>',file=sys.stderr)
     if a.mode not in ('card','file','art','links') and not a.term or a.mode in ('source','card') and not a.mod:
-        ap.error('请指定关键词；card/source 必须指定 -m')
+        ap.error('card 需要 -m 项目 ID' if a.mode == 'card' else
+                 'source 需要 -m 项目 ID 和仓库内完整相对路径' if a.mode == 'source' else
+                 f'{a.mode} 需要检索词 term')
     if a.line<1 or a.offset<0 or not 1<=a.limit<=100:
-        ap.error('分页参数越界')
+        ap.error(f'--line 行号从 1 开始，当前为 {a.line}' if a.line < 1 else
+                 f'--offset 至少为 0，当前为 {a.offset}' if a.offset < 0 else
+                 f'--limit 每页可返回 1–100 条，当前为 {a.limit}')
     found=False
     try:
         if a.cache is None and not a.portable:
@@ -533,9 +543,9 @@ def main():
                 hit={k:hit[k] for k in ('mod','mc','sha','ref','status','repo','notes','baseline','warning','releases','license','addon','counts') if hit.get(k)}
             print(' | '.join(f'{k}={v}' for k,v in hit.items() if v not in ('',None) and (v is not False or k=='loop')))
     except (ValueError,TypeError,OSError,sqlite3.Error,zipfile.BadZipFile,KeyError) as exc:
-        ap.error(f'无法核验来源：{exc}；检查 --cache 和提交')
+        ap.error(f'{a.mode} 查询失败（-v {a.version}）：{exc}')
     if not found:
-        print('{"hits":0}' if a.json else '无匹配；请核对版本、项目、提交及分页，不能据此推断功能不存在。')
+        print('{"hits":0}' if a.json else '当前页无匹配；核对 -v、-m 和 --sha，或从 --offset 0 重新查询。')
 
 
 if __name__=='__main__':

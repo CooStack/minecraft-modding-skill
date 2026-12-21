@@ -10,22 +10,22 @@ import sys
 
 def number(value, name):
     if type(value) not in (int, float) or not 0 <= value <= 1000000:
-        raise ValueError(f'{name} 需要 0 到 1000000 之间的有限数值')
+        raise ValueError(f'{name} 须为有限数值，范围：{"(0, 1000000] 格/刻" if name == "speed" else "[0, 1000000] 格"}')
     return Decimal(str(value))
 
 
 def tick(value, name):
     if type(value) is not int or not 0 <= value <= 10000:
-        raise ValueError(f'{name} 需要 0 到 10000 的整数')
+        raise ValueError(f'{name} 须为 0–10000 的整数（{"百分之一格" if name == "sweep_cm" else "刻"}）')
     return value
 
 
 def pair(values, name):
     if not isinstance(values, list) or len(values) != 2:
-        raise ValueError(f'{name} 需要两个整数端点')
+        raise ValueError(f'{name} 需要两个整数端点组成的数组 [起点, 终点]，含两端')
     start, end = (tick(v, name) for v in values)
     if start > end:
-        raise ValueError(f'{name} 的起点不能晚于终点')
+        raise ValueError(f'{name} 的起点 {start} 须小于或等于终点 {end}')
     return start, end
 
 
@@ -35,17 +35,17 @@ def timing(rule):
     speed = number(rule.get('speed'), 'speed')
     radius = number(rule.get('radius', 0), 'radius')
     if end < release or not speed:
-        raise ValueError('末刻不得早于释放，速度须大于零')
+        raise ValueError('末刻 end 须大于或等于释放刻 release，速度 speed 须大于 0 格/刻')
     precision = rule.get('precision', 'decimal')
     if precision not in ('decimal', 'float_step'):
         raise ValueError('precision 仅支持 decimal 或 float_step')
     steps = range(end - release + 1)
     if precision == 'float_step':
         if 'fixed' in rule or radius:
-            raise ValueError('float_step 仅用于从零开始的距离窗口')
+            raise ValueError('precision=float_step 仅支持 radius 为 0 的距离窗口；含 fixed 或非零初始半径时请核对实际精度')
         speed = c_float(float(speed)).value
         if not speed:
-            raise ValueError('速度转换为单精度后为零')
+            raise ValueError('speed 转为单精度后为 0 格/刻，请核对速度与 precision')
         radii = [c_float(speed * t).value for t in steps]
     else:
         radii = [radius + speed * t for t in steps]
@@ -54,7 +54,7 @@ def timing(rule):
         hold = tick(rule.get('hold', 0), 'hold')
         advance = number(rule.get('advance', 0), 'advance')
         if last > end or 'lead' in rule or 'grace' in rule:
-            raise ValueError('固定窗口不能越过末刻或混入距离窗口参数')
+            raise ValueError('固定窗口 fixed 的终点须小于或等于 end；使用 fixed 时移除距离窗口参数 lead 和 grace')
 
         def sample(distance):
             hit = release + max(hold, bisect_left(radii, distance - advance))
@@ -63,12 +63,12 @@ def timing(rule):
         lead = number(rule.get('lead'), 'lead')
         grace = number(rule.get('grace'), 'grace')
         if 'hold' in rule or 'advance' in rule:
-            raise ValueError('距离窗口在越过宽限距离后判定，不能混入固定窗口参数')
+            raise ValueError('距离窗口在越过宽限距离 grace 后判伤；hold 和 advance 仅用于固定窗口 fixed')
 
         def sample(distance):
             # 两个边界均可反制，严格越过后沿的第一刻才受击。
             if precision == 'float_step':
-                # 保留先算实际间距再比较的舍入顺序；不能把阈值移到减号右边。
+                # 先算实际间距再比较，保持与目标端相同的舍入顺序。
                 position = float(distance)
                 first = release + bisect_left(radii, -float(lead), key=lambda r: r - position)
                 hit = release + bisect_right(radii, float(grace), key=lambda r: r - position)
@@ -146,10 +146,10 @@ def review(rule, observed=None):
     cue = tick(rule['cue'], 'cue') if 'cue' in rule else None
     distances = rule.get('distances')
     if not isinstance(distances, list) or not 3 <= len(distances) <= 64:
-        raise ValueError('distances 需要近、中、远等 3 到 64 个站位')
+        raise ValueError('distances 须为含 3–64 个站位距离的数组（格），覆盖近、中、远')
     distances = [number(d, 'distances') for d in distances]
     if distances != sorted(set(distances)):
-        raise ValueError('站位距离须递增且不重复')
+        raise ValueError('distances 中的站位距离（格）须严格递增，去除重复值')
     sample = timing(rule)
     cases = {'lifecycle': lifecycle()}
     issues = []
@@ -161,12 +161,12 @@ def review(rule, observed=None):
         hint = start if cue is None else cue
         cases[f'{key}/timing'] = [hint, start, last, hit]
         if hit is None:
-            issues.append(f'{key} 格在末刻前未结算伤害')
+            issues.append(f"{key} 格到末刻 end={rule['end']} 仍未结算伤害")
         if start is None:
             issues.append(f'{key} 格没有反制窗口')
             continue
         if hit is not None and hit <= last:
-            issues.append(f'{key} 格伤害未等窗口关闭')
+            issues.append(f'{key} 格在第 {hit} 刻结算伤害，反制窗口到第 {last} 刻仍开放')
         if hint + delay > last:
             issues.append(f'{key} 格提示后延迟 {delay} 刻已错过窗口')
         if not start:
@@ -199,10 +199,10 @@ def review(rule, observed=None):
                 failures.append(cm)
         sweep = dict(samples=final - first + 1, failed_cm=failures)
         if failures:
-            issues.append(f'逐百分之一格检查有 {len(failures)} 处异常，首次在 {failures[0]} / 100 格')
+            issues.append(f'sweep_cm 有 {len(failures)} 处缺反制窗口或伤害时序异常，首次在 {failures[0] / 100:g} 格')
     if observed is not None:
         if not isinstance(observed, dict):
-            raise ValueError('对照记录须为场景名到记录数组的对象')
+            raise ValueError('--observed 需要以场景名为键、记录数组为值的 JSON 对象，格式见 --json 输出的 cases')
         for name in sorted(cases.keys() | observed.keys()):
             if name not in observed:
                 issues.append(f'缺记录 {name}')
@@ -217,22 +217,22 @@ def review(rule, observed=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('rule', help='单招规则 JSON 文件，- 从标准输入读取')
-    parser.add_argument('--observed', type=Path, help='逐场景核对独立记录')
+    parser.add_argument('--observed', type=Path, help='逐场景核对独立记录，传入与 cases 同结构的 JSON 对象文件')
     parser.add_argument('--json', action='store_true', help='输出完整时序与场景记录')
     args = parser.parse_args()
     try:
         raw = sys.stdin.read() if args.rule == '-' else Path(args.rule).read_text(encoding='utf8')
         observed = json.loads(args.observed.read_text(encoding='utf8')) if args.observed else None
         if args.observed and observed is None:
-            raise ValueError('对照记录不能为 null')
+            raise ValueError('--observed 读到 null，请提供与 cases 同结构的 JSON 对象')
         data = review(json.loads(raw), observed)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     if args.json:
         print(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
     else:
-        print('离线规则模拟，未运行游戏。', data['precision'], '已对照输入记录' if data['compared'] else '未对照外部记录')
-        print('距离 / 提示 / 开窗 / 末次可用 / 未反制伤害（刻）')
+        print('离线模拟', data['precision'], '已对照输入记录' if data['compared'] else '仅生成参考结果')
+        print('距离（格） / 提示（刻） / 开窗（刻） / 末次可用（刻） / 未反制伤害（刻）')
         for name, row in data['cases'].items():
             if name.endswith('/timing'):
                 print(name.split('/')[0], *row)

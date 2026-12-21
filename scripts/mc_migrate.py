@@ -103,7 +103,7 @@ def parse(source, target, owner):
         masked = find_callers.mask_comments_and_literals(raw, 'java')
         start = raw.index('(')
         if find_callers.matching_delimiter(masked, start, '(', ')') != len(raw)-1:
-            raise ValueError('请输入单个完整调用')
+            raise ValueError('target 只接受一条完整调用或声明；检查括号是否配对，右括号后只可附加分号')
         args = tail[:-1].strip()
     receiver = None
     if symbol.startswith('new ') and paren and not owner:
@@ -112,7 +112,7 @@ def parse(source, target, owner):
     elif '#' in symbol:
         suffix, name = symbol.split('#', 1)
         if owner or not name:
-            raise ValueError('请用 类#成员 或 --owner 类 变量.成员')
+            raise ValueError('使用 类#成员 时须写明成员并省略 --owner；变量访问用 --owner 类 变量.成员')
     elif not paren and not owner and source.owners(symbol):
         suffix, name = symbol, ''
     else:
@@ -170,7 +170,7 @@ def replacement(old):
             note = '缺值时返回空标签，修改后需要显式写回。'
         elif name == 'getList':
             name = 'getListOrEmpty'
-            note = '新版不接收元素类型，请按原约束逐项检查类型。'
+            note = '新版移除了元素类型参数，需按原约束逐项检查类型。'
         elif name == 'contains' and types == ['String', 'int']:
             note = '单参数 contains 只检查键是否存在。还需用对应类型的读取方法验证值。'
     elif owner == 'net.minecraft.core.Registry':
@@ -205,13 +205,13 @@ def replacement(old):
         name = 'hurtServer'
         note = '服务端要取得布尔结果需传 ServerLevel。客户端另查 hurtClient，旧同名入口已返回 void。'
     elif owner in ('net.minecraft.world.item.Item', 'net.minecraft.world.item.ItemStack') and name == 'use':
-        note = '返回 InteractionResult。检查成功结果是否替换手持栈，调用方不能再从旧包装对象取值。'
+        note = '直接返回 InteractionResult。调用方改读成功结果，检查是否替换手持栈。'
     elif owner in ('net.minecraft.client.renderer.entity.EntityRenderer', 'net.minecraft.client.renderer.entity.LivingEntityRenderer') and name == 'render':
         name = 'extractRenderState submit'
         note = '分两步覆写，先从实体提取状态，再从状态提交绘制。'
     elif owner == 'net.minecraft.client.renderer.entity.ItemRenderer' and name == 'renderStatic':
         dest, name = 'net.minecraft.client.renderer.item.ItemModelResolver', 'updateForTopItem'
-        note = '先更新 ItemStackRenderState，随后提交。仅更新不会绘制。'
+        note = '先更新 ItemStackRenderState，再提交绘制。'
     elif owner in ('net.minecraft.client.particle.Particle', 'net.minecraft.client.particle.SingleQuadParticle') and name == 'render':
         dest, name = 'net.minecraft.client.particle.SingleQuadParticle', 'extract'
         note = '仅适合四边形粒子，改写为提取状态，其他粒子需另查渲染路径。'
@@ -226,7 +226,7 @@ def replacement(old):
             'net.minecraft.world.item.ItemStack#getItemHolder': ('typeHolder', '检查空栈返回的引用。'),
             'net.minecraft.world.entity.player.Inventory#getSelected': ('getSelectedItem', '先保证选中槽位有效。'),
             'net.minecraft.world.entity.EntityType.Builder#build': ('build', '传入实体类型的注册键 ResourceKey<EntityType<?>>，复用注册时的键。'),
-            'net.minecraft.world.item.Item#inventoryTick': ('inventoryTick', '只在服务端处理，EquipmentSlot 可为空，不能把它当背包下标。'),
+            'net.minecraft.world.item.Item#inventoryTick': ('inventoryTick', '只在服务端处理。EquipmentSlot 表示装备位，可为空；背包下标需另查。'),
             'net.minecraft.world.level.block.entity.BlockEntity#loadAdditional': ('loadAdditional', '改用 ValueInput，保留父类调用和旧存档键。'),
             'net.minecraft.world.level.block.entity.BlockEntity#saveAdditional': ('saveAdditional', '改用 ValueOutput，保留父类调用和旧存档键。'),
             'net.minecraft.client.gui.GuiGraphics#drawString': ('text', '改在界面提取阶段提交文字，核对返回值。'),
@@ -289,7 +289,7 @@ def compare(target, old, receiver, args):
     else:
         status = 'changed'
     if kind == 'field' and matches and not note:
-        note = '字段索引只证明同名声明，类型和可见性需另查。'
+        note = '字段同名；另查类型和可见性。'
     result = dict(status=status, old=old, new=matches, note=note)
     if len(matches) != 1 or old['syntax_error'] or matches[0]['syntax_error']:
         return result
@@ -334,7 +334,7 @@ def compare(target, old, receiver, args):
 
 def query(target, *, owner=None, changes=False, limit=6, offset=0):
     if limit <= 0 or offset < 0:
-        raise ValueError('limit 须为正数，offset 不能为负')
+        raise ValueError(f'--limit 至少为 1（当前 {limit}），--offset 至少为 0（当前 {offset}）')
     with ExitStack() as stack:
         source, dest = Atlas(stack, '1.21.1'), Atlas(stack, '26.4')
         rows, receiver, args = parse(source, target, owner)
@@ -347,7 +347,7 @@ def query(target, *, owner=None, changes=False, limit=6, offset=0):
         if changes:
             results = [r for r in results if r['status'] not in ('same', 'name_only')]
         if offset and offset >= len(results):
-            raise ValueError('分页越界')
+            raise ValueError(f'共 {len(results)} 条结果，--offset {offset} 已越界；从 --offset 0 重新查询')
         return dict(source='1.21.1', target='26.4', mapping='mojmap', digests=[source.digest, dest.digest],
                     ambiguous=ambiguous, total=len(results), truncated=offset+limit < len(results),
                     results=results[offset:offset+limit])
@@ -377,9 +377,9 @@ def main():
     parser.add_argument('target', help='类、类#成员、类#方法(类型) 或 类.方法(实参)')
     parser.add_argument('--owner', help='变量调用的旧版声明类')
     parser.add_argument('--changes', action='store_true', help='按类列出需检查的旧版成员')
-    parser.add_argument('--limit', type=int, default=6)
-    parser.add_argument('--offset', type=int, default=0)
-    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--limit', type=int, default=6, help='每页条数，至少 1，默认 6')
+    parser.add_argument('--offset', type=int, default=0, help='跳过的结果条数，从 0 开始')
+    parser.add_argument('--json', action='store_true', help='输出 JSON，含本页每项的全部候选与两版源码摘要')
     args = parser.parse_args()
     try:
         data = query(args.target, owner=args.owner, changes=args.changes, limit=args.limit, offset=args.offset)

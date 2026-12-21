@@ -1,4 +1,4 @@
-"""将全部主线源码包与精确版本、手册、源码原件关联，不把路径相同视为实现相同。"""
+"""将主线源码包与精确版本、手册和源码原件关联，按原始字节比对同路径文件。"""
 from collections import Counter, defaultdict
 from html import escape
 import json
@@ -65,7 +65,7 @@ def build(row, history):
     base=row['repo']+('/-/blob/' if 'gitlab.com' in row['repo'] else '/blob/')+sha+'/'
     stats=Counter(files=len(now),packages=len(packages),cited=len(now.keys()&cited))
     body=[f'<p>默认分支提交 <code>{sha}</code> · {len(packages)} 个包或目录 · {len(now)} 份源码</p>',
-          '<p>用途依据路径推断。包间联系只列显式导入的本项目包，不推断调用方向或执行顺序。正文提及表示路径命中，不表示已核对主线行为。</p>']
+          '<p>用途按路径推断，包间联系列出本项目内的显式导入。「正文提及」标记手册命中的路径；要确认主线的调用方向和执行顺序，请沿链接查看方法及其调用点。</p>']
     if not now:
         body.append('<p>默认分支无目标语言源码，检查数据包和发布目录。'+escape(str(row['notes']))+'</p>')
     for r,old in versions:
@@ -116,7 +116,7 @@ def main():
         links.append(f'<details><summary>{escape(r["name"])} · {stats["packages"]} 包 · {stats["files"]} 文件</summary><a href="{key}.html">阅读主线实现与版本差异</a> · 分支 {escape(r["branch"])} · {r["sha"][:12]} · 中文手册路径命中 {stats["cited"]} · 解析提示 {stats.get("alerts",0)}</details>')
     if len(results)!=45:
         raise ValueError('项目数量不符')
-    intro=f'<p>{len(results)} 个项目 · {totals["packages"]} 个包或目录 · {totals["files"]} 份 Java、Kotlin、Scala、Groovy 源码。按提交比对原始字节，路径变化不等于功能删除。源码链接定位至上游固定提交，完整本地副本见源码全文。</p>'
+    intro=f'<p>{len(results)} 个项目 · {totals["packages"]} 个包或目录 · {totals["files"]} 份 Java、Kotlin、Scala、Groovy 源码。按提交比对同路径文件的原始字节。路径变化时，按类型名和调用点追查功能是否迁移。源码链接定位至上游固定提交，完整本地副本见源码全文。</p>'
     (out/'index.html').write_text(page('社区模组 · 主线实现与版本差异',intro+''.join(links)),encoding='utf8')
     (out/'coverage.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf8')
     print(totals)

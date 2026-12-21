@@ -17,7 +17,7 @@ def fetch(path, url, digest, size=None):
         with urlopen(url, timeout=180) as response:
             data = response.read()
     if hashlib.sha1(data).hexdigest() != digest or (size and len(data) != size):
-        raise ValueError(f'校验失败：{path}')
+        raise ValueError(f'{path} 校验失败（{len(data)} 字节）；核对文件大小和 SHA-1，预期摘要为 {digest}')
     if not path.exists():
         with path.open('xb') as dest:
             dest.write(data)
@@ -31,7 +31,7 @@ def main():
     manifest = fetch(root / '26.4.json', f'https://piston-meta.mojang.com/v1/packages/{digest}/26.4.json', digest)
     version = json.loads(manifest.read_bytes())
     if version['id'] != '26.4' or version['type'] != 'release':
-        raise ValueError('不是 26.4 正式版')
+        raise ValueError(f'{manifest} 需要正式版元数据：id 为 26.4，type 为 release')
     for side in ('client', 'server'):
         entry = version['downloads'][side]
         fetch(root / f'{side}.jar', entry['url'], entry['sha1'], entry['size'])
@@ -46,7 +46,7 @@ def main():
         checksum, release, path = bundle.read('META-INF/versions.list').decode().strip().split('\t')
         inner = bundle.read('META-INF/versions/' + path)
         if release != '26.4' or hashlib.sha256(inner).hexdigest() != checksum:
-            raise ValueError('服务端内包校验失败')
+            raise ValueError(f'server.jar 内包 {path} 校验失败；核对 META-INF/versions.list 中的版本 26.4 和 SHA-256')
 
     def classes(jar):
         return {n for n in jar.namelist() if n.endswith('.class')}
@@ -70,14 +70,14 @@ def main():
         with ZipFile(raw) as source:
             missing = expected.difference(source.namelist())
             if missing:
-                raise ValueError(sorted(missing)[:20])
+                raise ValueError(f'反编译缺少 {len(missing)} 个顶层源码文件，详见 vineflower.log；最多列出 20 项：{sorted(missing)[:20]}')
             with ZipFile(archive, 'x', ZIP_DEFLATED) as out:
                 for n in sorted(source.namelist()):
                     if n.endswith('.java'):
                         out.writestr(n, source.read(n).decode('utf-8-sig'))
     with ZipFile(archive) as result:
         if expected.difference(result.namelist()) or result.testzip():
-            raise ValueError('源码包不完整')
+            raise ValueError(f'{archive} 缺少顶层类源码或 ZIP 校验失败；核对客户端和服务端合并结果及 vineflower.log')
         failures = [n for n in result.namelist() if b"Couldn't be decompiled" in result.read(n)]
         print(archive, len(result.namelist()), '顶层路径', len(expected),
               '服务端独有顶层路径', sum('$' not in n for n in s - c), '反编译失败标记', failures)

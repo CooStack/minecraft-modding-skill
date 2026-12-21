@@ -5,7 +5,7 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.16.2`.
+Skill version: `4.16.3`.
 
 缺版本用 `1.0`，改规则递增并同步激活语及 `agents/openai.yaml`。
 
@@ -21,11 +21,11 @@ Skill version: `4.16.2`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (4.16.2)`
+`我已知道这是一个MC项目 (4.16.3)`
 
 ## Outcome-driven task routing
 
-**最小化的是实现复杂度，而不是需求覆盖度；提炼的是已经表达的共同规律，而不是尚未提出的未来需求。**
+**完整覆盖需求，尽量简化实现；只从已表达的需求中提炼共同规律。**
 
 1. 按结果与影响判断，指定交付物不扩项，举例不缩小类别，排除优先。回答、设计、判断前核[前提](references/agent-decisions.md#前提与证据)；仍有实质歧义按[§11](references/agent-decisions.md#11-clarify-decisions-that-change-the-outcome)一次一问。
 2. 决策操作前必读命中章节，止于同级或更高标题。链接相对文档，命令默认在技能根执行。混合任务分阶段取全部适用项，范围变化重判，不预读无关章节。缺规则停相关步骤并报告。
@@ -34,7 +34,7 @@ Skill version: `4.16.2`.
 
 ## Working Process
 
-`[Minecraft Modding Knowledge]` 可选，核来源、版本、加载器与项目，不免检。按版本、命名空间、所有者和成员窄查，禁默认倾倒索引、样板或 JSON。仅查询、映射、侧、版本、源及依赖摘要均未变时复用符号。保留歧义、出处、错误和截断。
+使用可选的 `[Minecraft Modding Knowledge]` 时，核对来源、版本、加载器与当前工程。按版本、命名空间、所有者和成员精确查询，默认只返回相关结果，保留歧义、出处、错误和截断标记。仅查询、映射、侧、版本、源及依赖摘要均未变时复用符号。
 
 ### 取证与方案
 
@@ -43,7 +43,7 @@ Skill version: `4.16.2`.
 | API、Yarn、框架、源码或旧知识库 | [精确查询](references/agent-lookup-guide.md#精确查询)及对应库章节；原版 1.21.1 Mojmap → 26.4 先用[迁移查询](references/agent-lookup-guide.md#迁移查询) |
 | 设计、诊断或实现有实际选择 | [方案取舍](references/agent-lookup-guide.md#方案取舍)；像素、建模、代码按[风格](references/styles.md)选用，偏好只补未指定项，缺省自动 |
 | 创作、归纳、功能设计、扩展、互操作或资产风格研究 | [按问题选证据](references/agent-lookup-guide.md#从问题选择证据)，后四项并查原版和[社区](references/agent-lookup-guide.md#社区与互操作)，音色另按下项，GeckoLib 查库与消费者。说明取舍 |
-| 音效创作、修改或听评 | [按效果设计与取材](references/sound-design.md)，不限 MC 风格；[分项验收](references/sound-review.md)，测量不替代听辨 |
+| 音效创作、修改或听评 | [按效果设计与取材](references/sound-design.md)，不限 MC 风格；[分项验收](references/sound-review.md)，分别记录测量与听辨结果 |
 | 创建模组或功能，含一句话主题 | [创作流程与默认值](references/agent-development.md#one-sentence-mod-creation)，创意留白自行决定，不把新项目默认值用于迁移 |
 | 新玩法、回归、移植、性能 | [首个检查](references/agent-development.md#choose-the-first-useful-check)；改变行为按[机制选择](references/agent-development.md#choose-a-minecraft-mechanism)判断 |
 | 子智能体审查 | [§12](references/agent-decisions.md#12-sub-agent-reviews-must-cover-behavior-and-skill-compliance) 分报功能与规则，主智能体复核 |

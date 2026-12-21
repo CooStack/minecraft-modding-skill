@@ -47,7 +47,7 @@ def routes(game, loader, term=''):
 def yarn_names():
     with closing(yarn_docs.connect(yarn_docs.DATABASE)) as db:
         if tuple(db.execute('SELECT * FROM provenance').fetchone()) != (yarn_docs.ARTIFACT, yarn_docs.TINY_SHA256):
-            raise ValueError('Yarn 来源不符')
+            raise ValueError(f'Yarn 文档库的构件或 Tiny 摘要不匹配；用 {yarn_docs.ARTIFACT} 重建文档库')
         return dict(db.execute('SELECT intermediary,yarn FROM classes'))
 
 
@@ -60,7 +60,7 @@ def lookup(db, game, loader, symbol, *, internal=False, module='', descriptor=No
            search=False, offset=0, limit=20):
     owner, sep, member = symbol.partition('#')
     if sep and not member:
-        raise ValueError('请指定 # 后的成员名')
+        raise ValueError('在 # 后填写成员名；列出直接声明用 类名#*')
     conditions = ['c.game=?', 'c.loader=?', 'instr(lower(c.module),?)']
     params = [game, loader, module.lower()]
     if not internal:
@@ -116,7 +116,7 @@ def query(db, args):
                 item['entries'] = entries
         return results
     if not term and not (args.action == 'search' and args.module):
-        raise ValueError('需要指定符号或模块')
+        raise ValueError('show 需要类名或成员符号；search 需要检索词或 --module 模块名片段')
     return list(lookup(db, game, loader, term, internal=args.all, module=args.module,
                        descriptor=args.descriptor, search=args.action == 'search',
                        offset=args.offset, limit=args.limit + 1))
@@ -124,24 +124,27 @@ def query(db, args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action', choices=('topics', 'route', 'modules', 'search', 'show'))
+    p.add_argument('action', choices=('topics', 'route', 'modules', 'search', 'show'),
+                   help='topics 列主题，route 查任务入口，modules 列模块，search 搜类名片段，show 查精确声明')
     p.add_argument('term', nargs='?', default='', help='任务词、模块、类名片段或精确 类#成员、类#*、#成员')
-    p.add_argument('-v', '--version', required=True, choices=('1.21.1', '26.4'))
-    p.add_argument('-l', '--loader', required=True, choices=('fabric', 'neoforge'))
+    p.add_argument('-v', '--version', required=True, choices=('1.21.1', '26.4'), help='目标游戏版本')
+    p.add_argument('-l', '--loader', required=True, choices=('fabric', 'neoforge'), help='项目加载器')
     p.add_argument('--module', default='', help='按模块名片段筛选符号')
-    p.add_argument('--descriptor', help='精确匹配发布 JAR 原始描述符')
+    p.add_argument('--descriptor', help='按发布 JAR 中的原始 JVM 描述符精确筛选成员重载')
     p.add_argument('--all', action='store_true', help='包括内部、非公开及合成声明，仅用于追踪')
-    p.add_argument('--limit', type=int)
+    p.add_argument('--limit', type=int, help='每页条数，至少 1；默认 6，route 默认 2，--full 或 --json 默认 12')
     p.add_argument('--full', action='store_true', help='展开来源、描述符和泛型签名')
-    p.add_argument('--offset', type=int, default=0)
-    p.add_argument('--json', action='store_true')
+    p.add_argument('--offset', type=int, default=0, help='跳过的记录数，从 0 开始')
+    p.add_argument('--json', action='store_true', help='输出 JSON，含来源构件和分页标记 truncated')
     args = p.parse_args(argv)
     if args.limit is None:
         args.limit = 12 if args.json or args.full else (2 if args.action == 'route' else 6)
     if args.limit < 1 or args.offset < 0 or (args.descriptor and '#' not in args.term):
-        p.error('分页参数无效或 --descriptor 未指定成员')
+        p.error(f'--limit 至少为 1，当前为 {args.limit}' if args.limit < 1 else
+                f'--offset 至少为 0，当前为 {args.offset}' if args.offset < 0 else
+                '--descriptor 需配合成员查询，如 类名#方法名')
     if args.action not in ('search', 'show') and (args.module or args.all or args.descriptor):
-        p.error('符号筛选参数仅适用于 search / show')
+        p.error('--module、--all 和 --descriptor 仅适用于 search 或 show')
     try:
         with closing(connect()) as db:
             rows = query(db, args)
@@ -180,7 +183,7 @@ def main(argv=None):
             if more:
                 print('更多结果：--offset', args.offset + args.limit)
             if not page:
-                print('未命中；检查版本、命名空间、声明类、继承关系和 --all。')
+                print('当前页未命中；核对版本、命名空间和 --offset。查成员时确认声明类或父类，追踪内部实现可加 --all。')
         return 0 if page else 1
     except (ValueError, sqlite3.Error, OSError) as exc:
         print(f'框架索引错误：{exc}', file=sys.stderr)

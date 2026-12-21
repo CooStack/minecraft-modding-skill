@@ -49,6 +49,8 @@ def test_decoded_rails_and_windows(tmp_path, width):
     assert clip['peak_dbfs'] == 0 and clip['rail_frames'] == 2 and clip['first_rail_ms'] == 10
     assert clip['windows'][0]['peak_ms'] is None and clip['windows'][1]['peak_ms'] == 10
     assert len(clip['violations']) == 2 and '未试听' in data['listening']
+    assert '--peak-limit' in clip['violations'][0] and 'dBFS' in clip['violations'][0]
+    assert '--cue-ms' in clip['violations'][1] and '毫秒' in clip['violations'][1]
 
 
 def test_mono_cancellation_and_loop(tmp_path):
@@ -125,12 +127,19 @@ def test_invalid_conditions_and_no_overwrite(tmp_path):
                   ('--bed', wav(tmp_path/'short.wav', [1]*500)),
                   ('--compare', wav(tmp_path/'other.wav', [1]*800, rate=16000)),
                   ('--compare', path, '--match-ms', '40', '60', '--out', tmp_path/'silent')]:
-        assert 'error:' in review(path, *flags, code=2)
+        error = review(path, *flags, code=2)
+        assert 'error:' in error
+        if flags[0] == '--out':
+            assert '--out 指定新目录' in error
+        elif flags[0] == '--cue-ms':
+            assert '≤ 800 帧' in error and '8000 Hz' in error
+        elif flags[0] == '--bed':
+            assert '至少 800 帧' in error and '当前 500 帧' in error
     assert path.read_bytes() == original and not (tmp_path/'silent').exists()
 
 
 def test_missing_numpy_is_not_audio_violation():
-    # -S 禁止加载 site-packages；无依赖时退出 2，不得冒充约定违例。
+    # -S 禁止加载 site-packages；缺依赖退出 2，音频违例退出 1。
     result = subprocess.run([sys.executable, '-S', '-B', '-X', 'utf8', ROOT/'scripts/sound_review.py', 'unused.wav'],
                             capture_output=True, encoding='utf8', timeout=20)
     assert result.returncode == 2 and '需要 NumPy' in result.stderr and not result.stdout
@@ -145,7 +154,7 @@ def test_example_and_final_codec(tmp_path):
     assert np.max(np.abs(audio - parts)) <= 2
     row = review(source, '--cue-ms', '460', '510', '--repeat-ms', '540', '--bed', sketch/'bed.wav')['clips'][0]
     assert 460 <= row['peak_ms'] < 510 and not row['review'] and row['mix']['peak_dbfs'] < 0
-    # 缺少解码器或输入不完整时，不能把扩展名当成通过证据。
+    # 先验证截尾检测，有解码器时再核对实际 Vorbis 解码结果。
     demo = ROOT/'research/one-line-demo/src/main/resources/assets/rainbell/sounds/chime_1.ogg'
     invalid = tmp_path/'cut.ogg'
     invalid.write_bytes(demo.read_bytes()[:-1])
