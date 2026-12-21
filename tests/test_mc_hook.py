@@ -224,6 +224,24 @@ class HookTest(unittest.TestCase):
             self.assertTrue(first['matched'] and all(t in phrase for t in first['matched']))
             self.assertFalse({'micro_motion', 'particle', 'model'} & {c['domain'] for c in trace['selected']})
 
+    def test_work_surface_is_not_block_facing_or_point_only_motion(self):
+        for host in ('codex', 'dsh'):
+            for prompt in ('骨骼约束动画：出拳 IK 腕部到位但拳面朝向不对', '机械臂动画，夹具换向后夹持面贴平工件',
+                           '机械臂的托盘要保持水平', '检查 lock_ik_target_rotation', '动画：握把姿态正确但刀刃朝向错了'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt), trace)
+                self.assertEqual(trace['selected'][0]['domain'], 'orientation', prompt)
+                self.assertNotIn('区分方块定义', str(trace['selected']))
+                self.assertIn('方向无关', text)
+        for prompt in ('IK 只要求球心到位，方向无关', '按方块朝向放置', '相机锁定目标', '画拳面朝下的图标',
+                       '机械臂方块朝向的放置逻辑', '托盘水平移动到终点', '给球形关节做IK，只要求球心到位',
+                       '机械臂的 IK 动画，末端朝向不限', '出拳时生成贴地特效', '齿轮旋转动画',
+                       '旋转机械臂方块的放置方向', 'IK 动画，只要求球心到位，方向无关', '特效：沿刃口方向流动的粒子'):
+            self.assertNotIn('orientation', mc_hook.analyze(prompt)[0], prompt)
+        direct = mc_hook.analyze('夹具朝向不对，另查方块放置朝向')[0]
+        self.assertTrue({'interaction', 'orientation'} <= direct.keys())
+        self.assertTrue({'particle', 'orientation'} <= mc_hook.analyze('给刀刃做特效和转腕动画')[0].keys())
+
     def test_player_arm_binding_is_not_a_version_mapping(self):
         for host in ('codex', 'dsh'):
             for prompt in ('手臂映射，渲染时隐藏预览臂', '把模型轨道映射到玩家真手', '把动画映射到玩家双手',

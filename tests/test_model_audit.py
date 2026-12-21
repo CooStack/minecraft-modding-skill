@@ -467,6 +467,38 @@ def test_cli_tracks_offset_through_parent_transform_and_marks_held_end(resources
     assert point['distance'] > math.dist(point['positions'][0], point['positions'][-1])
 
 
+def test_work_face_separates_fixed_contact_point_from_normal_and_roll(resources):
+    geo, animations, out = resources
+    pad = cube([-2, 0, -1], [4, 2, 2])
+    body = geometry(dict(name='arm'), dict(name='pad', parent='arm', cubes=[pad]))
+    write_json(geo, {'minecraft:geometry': [body]})
+    motion = dict(animation_length=1, bones={
+        'arm': dict(rotation={'0': [0, 0, 0], '0.5': [180, 0, 0], '1': [180, 0, 0]}),
+        'pad': dict(rotation={'0': [0, 0, 0], '0.5': [0, 0, 0], '1': [-180, 90, 0]})})
+    write_json(animations, dict(animations=dict(press=motion)))
+    invoke(geo, out, '--animations', animations.name, '--clip', 'press', '--hit', 0.25,
+           '--point', 'pad#1', 0, -1, 0, '--work-face', 'pad#1', 'Y-', 0, -2, 0,
+           '--work-face', 'pad#1', 'Y+', 0, -1, 0)
+    clip = json.loads(out.read_bytes())['clips']['press']
+    lower, upper = clip['work_faces']
+    assert all(p == [0, 0, 0] for p in clip['points'][0]['positions'])
+    assert len(lower['poses']) == len(clip['samples'])
+    start, side, flipped, end = [lower['poses'][clip['samples'].index(t)] for t in (0, .25, .5, 1)]
+    assert [p['angle_deg'] for p in (start, side, flipped, end)] == pytest.approx([0, 90, 180, 0])
+    assert upper['poses'][0]['angle_deg'] == 180
+    assert start['center'] == flipped['center'] == [0, 0, 0]
+    assert start['corners'] != end['corners']
+    assert sorted(c[1] for c in side['corners']) == pytest.approx([-1, -1, 1, 1])
+
+
+@pytest.mark.parametrize('spec', [('pad#1', 'Y-', 0, 0, 0), ('pad#1', 'X+', 1, 0, 0),
+                                  ('pad#1', 'bad', 1, 0, 0), ('missing#1', 'Y+', 0, 1, 0)])
+def test_work_face_rejects_invalid_reference_or_missing_surface(spec):
+    rig = model_audit.Rig(geometry(dict(name='pad', cubes=[cube([0, 0, 0], [2, 0, 2])])))
+    with pytest.raises(ValueError):
+        model_audit.work_face(rig, *spec)
+
+
 def test_cli_relative_motion_and_seam_use_equal_windows_without_changing_geometry(resources):
     geo, animations, out = resources
     body = geometry(dict(name='base', cubes=[cube([-1, -1, -1], [2, 2, 2])]),

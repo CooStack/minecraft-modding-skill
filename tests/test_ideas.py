@@ -29,6 +29,14 @@ def test_query_errors_point_to_the_option_to_fix():
     assert read_cases('-v','guide','no_match_3adc72bf','--limit','1') == [{'hits':0}]
 
 
+def test_work_face_guide_uses_the_same_scope_as_automatic_retrieval():
+    title = '末端落点与工作面分开验'
+    for phrase in ('出拳时拳底还朝下', '机械臂动画，夹具换向后夹持面贴平工件'):
+        assert read_cases(phrase, '-v', 'guide', '--limit', '1')[0]['section'] == title
+    for phrase in ('IK 只要求球心到位，方向无关', '方块放置朝向', '贴地粒子动画'):
+        assert all(hit.get('section') != title for hit in read_cases(phrase, '-v', 'guide'))
+
+
 def test_studies():
     cards=json.loads((root/'references/community/studies.json').read_text(encoding='utf8'))
     assert len(cards)==len({c['id'] for c in cards})==44

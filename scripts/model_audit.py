@@ -434,18 +434,51 @@ def point_motion(path, seam, dt):
     return result
 
 
+def work_face(rig, part, side, *xyz):
+    if part not in rig.parts or side.upper()[::-1] not in SIDES:
+        raise ValueError('--work-face 需要 parts 中的骨名#序号和局部面 X-、X+、Y-、Y+、Z- 或 Z+')
+    index = rig.names.index(part)
+    face = SIDES.index(side.upper()[::-1])
+    if rig.alpha[index][face] in (None, 'absent', 'transparent'):
+        raise ValueError(f'{part} {side} 无有效工作面，请核对几何、启用面和透明度')
+    target = vector([float(value) for value in xyz])
+    scale = max(abs(target))
+    if not scale:
+        raise ValueError('--work-face 参照方向不能为零向量')
+    target /= scale
+    return index, face, target / np.linalg.norm(target)
+
+
+def face_sample(pose, half, index, face, target):
+    centers, axes = pose
+    axis, positive = divmod(face, 2)
+    normal = axes[index, :, axis] * (1 if positive else -1)
+    center = centers[index] + normal * half[index, axis]
+    # 保持局部角点顺序，法向不变时也能沿同一条边检查扭转。
+    u, v = np.delete((axes[index] * half[index]).T, axis, axis=0)
+    corners = np.array([center-u-v, center+u-v, center+u+v, center-u+v])
+    if not np.isfinite(corners).all():
+        raise ValueError('工作面坐标超出数值范围，请核对几何和父链')
+    angle = math.degrees(math.acos(np.clip(normal @ target, -1, 1)))
+    return dict(center=center.tolist(), normal=normal.tolist(), corners=corners.tolist(), angle_deg=angle)
+
+
 def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relative_to=None,
-              *, _nested=(), _review=None):
+              *, work_faces=(), _nested=(), _review=None):
     if not rig.names:
         raise ValueError('没有可扫描的几何，须用实际几何复核动作')
     tracks, times, frames, keys = schedule(rig, animation, fps, hits)
     events, active, surfaces, opposed = [], {}, {}, {}
     probes = [*points, relative_to] if relative_to else points
     paths = np.empty((len(probes), len(times), 3))
+    surfaces_tracked = [dict(part=rig.names[i], side=SIDES[f][::-1], reference=target.tolist(), poses=[])
+                        for i, f, target in work_faces]
     hidden = list(_nested) if _review is not None else []
     for sample, t in enumerate(times):
         current = {}
         pose = rig.pose(tracks,t)
+        for entry, spec in zip(surfaces_tracked, work_faces):
+            entry['poses'].append(face_sample(pose, rig.half, *spec))
         # 抽出时重叠通常变浅，独立记录首次失去包覆的采样。
         for i,j in hidden.copy():
             if not rig._inside(pose,i,j):
@@ -493,6 +526,8 @@ def scan_clip(rig, animation, fps, hits, rest, near=MIN_NEAR, points=(), relativ
                   hold_on_last_frame=loop=='hold_on_last_frame',
                   samples=times, frames=frames, keys=keys, hits=hits, curves=curves, risks=events,
                   faces=list(surfaces.values()), opposed=list(opposed.values()))
+    if surfaces_tracked:
+        result['work_faces'] = surfaces_tracked
     if points:
         end = result['animation_length']
         dt = min(1/fps, end/2) if result['loop'] else 0
@@ -577,6 +612,7 @@ def inspect_model(args, data):
             return rig.names.index(part), vector([float(value) for value in xyz])
 
         points = [probe(*entry) for entry in args.point or ()]
+        work_faces = [work_face(rig, *entry) for entry in getattr(args, 'work_face', None) or ()]
         relative_to = probe(*args.relative_to) if getattr(args, 'relative_to', None) else None
         for name, animation in clips.items():
             if args.clip and args.clip != name:
@@ -584,7 +620,7 @@ def inspect_model(args, data):
             try:
                 review = []
                 report['clips'][name] = scan_clip(rig, animation, args.fps, args.hit, rest, args.near, points, relative_to,
-                                                  _nested=nested, _review=review)
+                                                  work_faces=work_faces, _nested=nested, _review=review)
                 report['manual'].extend(f'失去包覆候选 {name} {item}' for item in review)
             except (KeyError,TypeError,ValueError,AttributeError,OverflowError,IndexError) as exc:
                 report['skipped'][name] = f'片段缺少必需字段：{exc}' if isinstance(exc, KeyError) else str(exc)
@@ -732,6 +768,8 @@ def main():
                         help='用“骨名#序号”和从盒中心沿局部轴的偏移（模型单位）指定测点，可重复；仅用于 --clip 检查')
     parser.add_argument('--relative-to', nargs=4, metavar=('PART', 'X', 'Y', 'Z'),
                         help='另算各测点减去同一参照点的轨迹，保留模型轴向，需要 --point')
+    parser.add_argument('--work-face', action='append', nargs=5, metavar=('PART', 'SIDE', 'NX', 'NY', 'NZ'),
+                        help='按骨名#序号、局部面（如 Y-）及模型空间参照方向，逐样本记录面心、外法向、四角和夹角；可重复，仅用于 --clip 检查')
     parser.add_argument('--fps', type=int, default=20, help='动画基础采样率，整数 1–240 帧/秒，默认 20')
     parser.add_argument('--near', type=float, default=MIN_NEAR, help=f'近共面距离（模型单位），默认和最小值为 {MIN_NEAR}，超过 0.025 时仅检查')
     parser.add_argument('--out', type=Path, required=True, help='JSON 报告的新文件路径')
@@ -748,6 +786,8 @@ def main():
         parser.error('--hit 需要 --clip，--clip 需要 --animations')
     if args.point and (not args.clip or args.fix or args.suggest):
         parser.error('--point 需要 --clip 和 --animations，只用于检查')
+    if args.work_face and (not args.clip or args.fix or args.suggest):
+        parser.error('--work-face 需要 --clip 和 --animations，只用于检查')
     if args.relative_to and not args.point:
         parser.error('--relative-to 需要 --point')
     try:
@@ -782,6 +822,10 @@ def main():
     for name, reason in list(report['skipped'].items())[:3]:
         print('未覆盖',name,reason)
     for name, clip in report['clips'].items():
+        for face in clip.get('work_faces', ()):
+            for t in clip['hits']:
+                row = face['poses'][bisect_right(clip['samples'], round(t, 9))-1]
+                print(name, t, '秒', face['part'], face['side'], '与参照方向夹角', round(row['angle_deg'], 4), '度')
         if clip['faces']:
             face = clip['faces'][0]
             print('动画重面',name,face['times'][0],*face['pair'],*face['faces'])

@@ -45,6 +45,8 @@
 
 返工按[逐件基准](blockbench-modeling.md#返工先保住什么)分别说明问题、保留项及可观察的退步迹象。验收同时看修复效果和保留项，不跨对象套用同一技法。
 
+灰模绑定前，凡换一面、转一个角就会改变功能的部件，先按[末端工作面与约束分工](animation-authoring.md#末端工作面与约束分工)试摆最容易错向的姿态。委派时明确实际起作用的面、边或轴，以及应保持的关系；交接时分别看落点和朝向。
+
 按材料、截面、视差和动作选择几何与贴图，不从部件名推断厚度。用透明纹理裁轮廓且无需可见侧壁的薄盒，建盒时就按[局部法向厚度 0.01](blockbench-modeling.md#局部厚薄比例)制作，复制前连邻件掠视查[双边与空缝](blockbench-modeling.md#边缘表达)；仅花卉另查[花冠的分件判断](blockbench-modeling.md#花冠的分件判断)。加层、填缝或改裁边后，先在完整装配近看改动处和邻件，再缩看全形；[同骨相交也须逐对交代](model-audit.md#可见穿模)。已指出的缺陷按原观察方向和放大程度复验，不能拿总览代替。
 
 造型前按[美术方向](blockbench-modeling.md#minecraft-art-direction)同时保证 Minecraft 尺度的像素块和可读焦点。薄片及收尖部位在复制前先过[局部厚薄比例](blockbench-modeling.md#局部厚薄比例)，焦点附近的可选细节先做[有无对照](blockbench-modeling.md#焦点附近的细节取舍)。Blockbench 先读[工具、UV 与显示预设](agent-integration-rules.md#blockbench-mcp-modeling-and-uv-first-texturing)。
@@ -59,6 +61,8 @@ For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-m
 ## 导出验收
 
 Apply [all seven checks](blockbench-modeling.md#completion-checks) to final model exports. Preserve authored curves. Unsupported interpolation blocks sign-off until equivalent target-backend verification.
+
+- 换面或扭转会改变动作时，从最终几何和动作[复核工作面](model-audit.md#导出工作面复核)，包括保持和交接。只要求点位时按实际测点验收。
 
 - 对有装填或持物动作的模型，另查[状态、接触与尺寸](model-audit.md#装填与持物复核)。只看装配静帧、关键帧数或零重面会漏掉常驻弹药、无人拉弦和父骨拉伸。
 

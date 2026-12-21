@@ -38,6 +38,7 @@ DOMAINS = {
     'object_motion': '物体运动 自由落体 抛物线 脱手 抛掷 碰撞反弹 滑动摩擦 摆锤',
     'transmission': '机械结构 机械传动 连杆 传动比 齿轮 曲柄 啮合 机械臂 匀速旋转 联动旋转',
     'pose': '动画僵硬 动作发飘 停姿 蓄势 待机僵硬 动态停顿 定拍 预备姿态',
+    'orientation': '末端定向 骨骼约束 逆向运动学 ik 末端朝向 转腕 lock_ik_target_rotation',
     'easing': '动画没力度 自动缓动 曲线平缓 提前减速 运动弧线 轨迹对照 插值降级 击停 拖影 强调帧 smear spline',
     'held_motion': '手持物品动画 手臂映射 映射臂 预览手臂 预览臂 基础握姿 握持控制骨骼 单手持物 双手持物 双手握持 第一人称动画 第三人称手臂 手臂拉伸 手臂过长 切槽 换弹 检视动画 持物动画 握点漂移 手在后撤',
     'loaded_ammo': '装填表现 搭箭 拉弦 拉弓 弓弦 弩箭 弩矢 箭杆 箭尾 弹弓 弹丸 上弦 离弦',
@@ -118,7 +119,7 @@ VFX = ('particle', 'shader', 'vfx_light', 'vfx_volume', 'vfx_space', 'vfx_review
 # 标记只管适用范围，不限制可检索的线索，也不提供排序加分。
 BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in (
     'creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context', 'corolla', 'asset_review', 'relation',
-    'loaded_ammo', 'bb_io', *VFX)}
+    'loaded_ammo', 'bb_io', 'orientation', *VFX)}
 FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
@@ -444,6 +445,22 @@ def player_pose_cues(context, fault):
     return []
 
 
+POINT_ONLY = re.compile(r'(?:只|仅)(?:需要|要求|需|要|看|验|检查|关心)?(?:球心|位置|点位|落点)|(?:方向|朝向|姿态)(?:无关|不限|任意|不要求)')
+
+
+def orientation_cues(part):
+    # 单独的朝向、锁定、贴地也常指方块属性、相机或特效。只在末端关系里解释。
+    if FLAT_ART.search(part) or POINT_ONLY.search(part) or re.search(r'只(?:改|换|画)(?:贴图|纹理|颜色)', part):
+        return []
+    cues = matches(part, {'orientation': DOMAINS['orientation']}).get('orientation', [])
+    end = re.search(r'工作面|受力面|接触面|拳面|拳底|夹持面|夹爪|夹具|足底|脚底|脚掌|刀刃|剑刃|刃口|腕部|末端|机械臂|工具座|托盘|掌心|压板|吸盘', part)
+    motion = re.sub(r'(?:方块(?:的)?(?:放置)?|放置)(?:朝向|方向)|水平方向|水平(?:移|滑|平移|运动)', '', part)
+    direction = re.search(r'朝向|方向|朝[上下前后]|转向|扭转|翻转|偏转|倾斜|贴平|贴合|法向|水平|错面|对正|转角|旋转锁定|锁定旋转|orientation', motion)
+    if end and direction:
+        cues.extend([end[0], direction[0]])
+    return cues
+
+
 def asset_briefs(positive):
     """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
     result = visual_effects(positive)
@@ -466,6 +483,10 @@ def asset_briefs(positive):
                 operation = blockbench_io(previous)
             if operation:
                 result['bb_io'] = [project[0], operation[0]]
+        # 刃口等也可只为粒子提供方向；同句另有骨骼或动作委托时保留两项。
+        if not re.search(r'粒子|特效|\bvfx\b', part) or re.search(r'骨骼约束|转腕|逆向运动学|(?<![a-z])ik(?![a-z])|(?:模型|动画|动作)[和与及、]|[和与及、](?:模型|动画|动作)', part):
+            if cues := orientation_cues(part):
+                result['orientation'] = list(dict.fromkeys([*result.get('orientation', []), *cues]))
         if not effect_only:
             ammo = loaded_ammo_cues(part)
             if ammo:
@@ -587,6 +608,14 @@ def analyze(prompt):
         direct.pop(domain, None)
     briefs = asset_briefs(positive)
     direct.update(briefs)
+    if 'orientation' in briefs:
+        if direct.get('interaction') == ['朝向'] and all(
+                '方块' not in part and (orientation_cues(part) or POINT_ONLY.search(part))
+                for part in asset_parts(positive.casefold()) if '朝向' in part):
+            direct.pop('interaction')
+        # “做 IK，只验位置”中前一分句提供的是方法，不额外要求定向。
+        if set(briefs['orientation']) <= {'ik', '骨骼约束', '逆向运动学'} and POINT_ONLY.search(positive):
+            direct.pop('orientation')
     if 'bb_io' in briefs:
         if direct.get('mixin') == ['拦截'] and re.search(r'宿主拦截|拦截写入|写入.{0,3}拦截|blockbench\s*mcp\s*被拦截', positive, re.I):
             direct.pop('mixin')
