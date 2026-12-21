@@ -1,3 +1,4 @@
+from hashlib import sha256
 from itertools import product
 import json
 import subprocess
@@ -151,6 +152,149 @@ def test_one_frame_is_not_an_entire_motion_or_an_art_judge(tmp_path, segment):
     assert review(tmp_path, [case], [row], 0)['status'] == '复核记录齐全'
     case['mode'] = 'motion'
     assert review(tmp_path, [case], [row])['missing']
+
+
+def client_review(tmp_path, cases, rows, code=1, author='maker', digest=None):
+    # 只模拟验收记录的传递，不产生或声称有游戏实测证据。
+    plan = write_json(tmp_path / 'plan.json', dict(source='client', build='candidate', author=author, cases=cases))
+    evidence = dict(source='client', records=rows,
+                    plan_sha256=sha256(plan.read_bytes()).hexdigest() if digest is None else digest)
+    return invoke('review', plan, write_json(tmp_path / 'evidence.json', evidence), code=code)
+
+
+def test_crouch_needs_the_actual_pose_and_action_phase(tmp_path, segment):
+    case, row = segment
+    pose = dict(scene='world', trigger='举盾', view='侧面', pose='站转蹲', phase='保持')
+    case.update(requires=pose, relation='盾面朝向')
+    row.update(trace='原帧 0–4', capture=pose)
+    assert client_review(tmp_path, [case], [row], 0)['status'] == '复核记录齐全'
+    for change in (dict(pose='站立'), dict(pose='蹲稳'), dict(phase='起手')):
+        report = client_review(tmp_path, [case], [dict(row, capture=dict(pose, **change))])
+        assert report['status'] == '缺证'
+        assert any('capture.' + next(iter(change)) in gap for gap in report['results'][0]['gaps'])
+
+
+def test_crouch_arm_and_item_can_drift_together_despite_a_good_grip(tmp_path, segment):
+    case, row = segment
+    case.update(id='shoulder', relation='臂根对躯干肩位', metric='offset', tolerance=0)
+    cases = [case, dict(case, id='grip', relation='掌心对握点')]
+    shoulder, grip = dict(row, id='shoulder'), dict(row, id='grip', frames=[])
+    # 同一侧视片段，下沉再回稳；中段整臂与盾同步抬离原位，掌柄始终贴合。
+    for frame, y, drift in zip(shoulder['frames'], [0, 2, 4, 2, 0], [0, -2, -6, 0, 0]):
+        frame.update(expected=[0, y], actual=[0, y + drift])
+        palm = [5, y + drift + 3]
+        grip['frames'].append(dict(frame, expected=palm, actual=palm))
+    report = review(tmp_path, cases, [shoulder, grip])
+    assert report['blocking_ids'] == ['shoulder']
+    assert report['results'][0]['first_alert'] == dict(index=1, error=2, vector=[0, -2])
+    assert report['results'][0]['peak']['index'] == 2
+    assert review(tmp_path, cases, [dict(shoulder, verdict='reject', first=1), grip])['status'] == '退回'
+    for frame, contact in zip(shoulder['frames'], grip['frames']):
+        frame['actual'] = frame['expected']
+        contact.update(expected=[5, frame['actual'][1]+3], actual=[5, frame['actual'][1]+3])
+    assert review(tmp_path, cases, [shoulder, grip], 0)['flagged'] == 0
+
+
+def test_real_trigger_and_visibility_are_separate_from_in_frame_corners(tmp_path, segment):
+    case, row = segment
+    case.update(relation='检视时能读出仪表刻度', requires=dict(scene='world', trigger='inspect', view='first_person'))
+    row.update(trace='input:7', capture=dict(scene='title', trigger='probe', view='fixed'))
+    for verdict in ('accept', 'reject'):
+        report = client_review(tmp_path, [case], [dict(row, verdict=verdict, first=1)])
+        assert report['status'] == '缺证' and report['blocking_ids'] == ['axis']
+        assert all(f'capture.{key}' in str(report['results'][0]['gaps']) for key in case['requires'])
+    # 目标恰好是标题页模型展示时，不强加玩家、世界或游戏内输入。
+    title = dict(case, requires=row['capture'], relation='标题展示的刻度')
+    assert client_review(tmp_path, [title], [row], 0)['blocking_ids'] == []
+    row.update(capture=case['requires'], observed='掌心包柄，表盘可读')
+    assert client_review(tmp_path, [case], [row], 0)['status'] == '复核记录齐全'
+    for changes in (dict(trace=' '), dict(capture={}), dict(reviewer=' MAKER '), dict(continuous=False)):
+        assert client_review(tmp_path, [case], [dict(row, **changes)])['status'] == '缺证'
+    assert client_review(tmp_path, [case], [row], author=None)['missing']
+    assert client_review(tmp_path, [case], [row], digest='old')['missing']
+    assert client_review(tmp_path, [dict(case, requires={})], [row])['missing']
+    offline = dict(case, id='preview', source='offline', track='standalone_opengl', requires={})
+    preview = dict(row, id='preview', source='offline', track='standalone_opengl', reviewer='maker')
+    assert client_review(tmp_path, [case, offline], [row, preview])['blocking_ids'] == ['preview']
+    preview['reviewer'] = 'peer'
+    assert not client_review(tmp_path, [case, offline], [row, preview], 0)['blocking_ids']
+    # 真实可见的反例不能被零角度误差、另一项漏拍或尚未完成独立复核冲掉。
+    row.update(observed='角点均在画内，袖层持续盖住刻度', verdict='reject', first=1, reviewer='')
+    report = client_review(tmp_path, [case, dict(case, id='return')], [row])
+    assert report['status'] == '退回' and report['blocking_ids'] == ['axis', 'return']
+    assert report['results'][0]['peak']['error'] == 0
+
+
+def test_mixed_plan_keeps_server_shader_and_player_results_separate(tmp_path, segment):
+    case, row = segment
+    setup = dict(scene='world', trigger='release', view='side')
+    case.update(requires=dict(setup, medium='glass', order='front'))
+    row.update(trace='frame:23', capture=dict(setup, medium='solid', order='front'))
+    draw = dict(id='draw', condition='side', track='game_draw', mode='record', relation='实机提交', requires=setup)
+    submission = dict(id='draw', condition='side', track='game_draw', build='candidate', capture=setup,
+                      trace='frame:23', covered=True, media='draw log', observed='进入回调', verdict='accept')
+    server = dict(id='hit', source='offline', condition='target', track='server', mode='record', relation='扣料')
+    hit = dict(id='hit', source='offline', condition='target', track='server', build='candidate', media='test:2',
+               observed='消耗一次', covered=True, verdict='accept')
+    cases, rows = [server, draw, case], [hit, submission, row]
+    report = client_review(tmp_path, cases, rows)
+    assert report['blocking_ids'] == ['draw', 'axis']
+    assert 'submission.call' in str(report['results'][1]['gaps'])
+    assert 'capture.medium' in str(report['results'][2]['gaps'])
+    missing = dict(submission, verdict='reject', observed='已触发，完整调用表内无应有的绘制')
+    assert client_review(tmp_path, [draw], [missing])['status'] == '缺证'
+    missing['submission'] = dict(frame='23', stage='scene', absence='frame:23 逐调用回读')
+    assert client_review(tmp_path, [draw], [missing])['status'] == '退回'
+    assert 'absence' in client_review(tmp_path, [draw], [dict(missing, verdict='accept')], 2)
+    submission.update(observed='同帧绘制', submission=dict(frame='23', stage='scene', program='beam', target='color',
+                                                        depth='read', blend='alpha', call='draw:2'))
+    row['capture'] = dict(case['requires'], order='behind')
+    assert client_review(tmp_path, cases, rows)['blocking_ids'] == ['axis']
+    row['capture'] = case['requires']
+    assert not client_review(tmp_path, cases, rows, 0)['blocking_ids']
+    row['frames'][1]['actual'] = [0, 1]
+    assert client_review(tmp_path, cases, rows)['status'] == '待复核'
+    row.update(verdict='reject', first=1, observed='离弦偏转，结算仍命中')
+    assert client_review(tmp_path, cases, rows)['status'] == '退回'
+    assert '缺实机项' in client_review(tmp_path, [server], [hit], 2)
+    assert '原帧' in client_review(tmp_path, [dict(case, mode='record')], [row], 2)
+
+
+def test_audit_requires_all_pairs_and_both_kinds_of_equivalent_evidence(tmp_path):
+    inputs = dict(geo='candidate-geo', animations='candidate-clips')
+    case = dict(id='assembly', condition='export', track='model_audit', mode='audit', relation='装配复核',
+                inputs=inputs, clips=['open', 'close'])
+    audit = dict(sha256=inputs, manual=['静止相交候选 掌 / 柄', '静止相交候选 同骨1 / 同骨2'],
+                 faces=[dict(kind='opposed')], clips={'open': dict(risks=[{}], opposed=[{}], faces=[])},
+                 skipped={'close': '缩放'}, notes=['混合变体'], blocked=True, blockers=['coverage'])
+    raw = write_json(tmp_path / 'report.json', audit)
+    row = dict(id='assembly', condition='export', track='model_audit', build='candidate', media=raw.name,
+               observed='合成报告', verdict='accept', covered=True, audit_sha256=sha256(raw.read_bytes()).hexdigest())
+    result, = review(tmp_path, [case], [row])['results']
+    assert result['status'] == '缺证' and result['pending'] == 7
+    resolved = {k: '接合位于内层，见装配复核:5' for k in ('manual/0', 'manual/1', 'faces/0', 'risks/open/0', 'opposed/open/0')}
+    proof = dict(geometry='几何:1', render='渲染:1')
+    row['resolved'] = resolved | {'skipped/close': proof, 'notes/0': proof}
+    assert review(tmp_path, [case], [row], 0)['results'][0]['blockers'] == ['coverage']
+    for field, value in [('manual/1', ''), ('skipped/close', dict(geometry='部分扫描')), ('notes/0', dict(render='图'))]:
+        bad = dict(row, resolved=row['resolved'] | {field: value})
+        assert review(tmp_path, [case], [bad])['results'][0]['pending'] == 1
+    assert review(tmp_path, [dict(case, clips=['open', 'close', 'lost'])], [row])['missing']
+    stale = dict(case, inputs=dict(geo='old'))
+    assert review(tmp_path, [stale], [dict(row, verdict='reject')])['status'] == '缺证'
+    audit['blockers'].append('surface')
+    audit['faces'].append(dict(kind='coplanar'))
+    audit['clips']['open']['faces'].append(dict(kind='near', times=[0.3]))
+    write_json(raw, audit)
+    assert review(tmp_path, [case], [row])['status'] == '缺证'
+    row.update(audit_sha256=sha256(raw.read_bytes()).hexdigest())
+    assert review(tmp_path, [case], [row])['status'] == '退回'
+    row['resolved']['faces/1'] = dict(proof, exclusion='mutually_exclusive')
+    row['resolved']['faces/open/0'] = dict(proof, exclusion='看不见闪烁')
+    assert review(tmp_path, [case], [row])['status'] == '退回'
+    row['resolved']['faces/open/0']['exclusion'] = 'disjoint_fragments'
+    assert 'surface' in review(tmp_path, [case], [row], 0)['results'][0]['blockers']
+    assert review(tmp_path, [case], [dict(row, verdict='reject')])['status'] == '退回'
 
 
 def jar(path, name, version='1'):

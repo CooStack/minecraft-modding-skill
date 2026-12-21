@@ -33,12 +33,15 @@
 
 ## 装备与伤害
 
+- 装填、拉弦或射出时，按[装填物与驱动](encounter-review.md#装填物与驱动)核对空载与已装、操作手与机构、离手与离弦。普通手拉弓只占一槽也要按双手校姿。
 - 手持装备在第一人称使用距离检查[外露材质](pixel-art.md#小尺寸材质的复查方法)与装配。分别辨认整件和外露局部：木柄能否分清树皮、切面和纹路，叶簇能否看清着生和层次？单张截图只记可见差异，UV 或光照根因另查。
 - 玩家持物动画按[手持动作与切换](encounter-review.md#手持动作与切换)从正式工程、导出轨道追到各视角真手，分查握持、机构、声音和切槽。原版玩家第三人称每臂保持单段，只绕肩旋转，禁止新增肘关节或拉伸手臂。射击与多段伤害另按[逐次击发与伤害](encounter-review.md#逐次击发与伤害)分开验证可见轨迹、视线和实际结算。只做资源时列明缺少的运行证据。
 
 ## 模型与动作
 
 建模和返工先判断[形态为什么成立](blockbench-modeling.md#形态为什么成立)。用目标与近邻的差异决定先试哪段整体关系，不从名称直接拆零件开做。委派和验收沿用同一反例。
+
+建骨架前把[本体与随状态装卸的部件](encounter-review.md#装填物与驱动)分开。排 UV 前区分正式可见面和[只映射真手的预览臂](blockbench-modeling.md#映射臂与正式图集)，后者保留灰模与轨道，不分配正式纹素。
 
 返工按[逐件基准](blockbench-modeling.md#返工先保住什么)分别说明问题、保留项及可观察的退步迹象。验收同时看修复效果和保留项，不跨对象套用同一技法。
 
@@ -57,9 +60,11 @@ For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-m
 
 Apply [all seven checks](blockbench-modeling.md#completion-checks) to final model exports. Preserve authored curves. Unsupported interpolation blocks sign-off until equivalent target-backend verification.
 
+- 对有装填或持物动作的模型，另查[状态、接触与尺寸](model-audit.md#装填与持物复核)。只看装配静帧、关键帧数或零重面会漏掉常驻弹药、无人拉弦和父骨拉伸。
+
 - 每个模型独立审查[可见穿模](model-audit.md#可见穿模)。静态装配与动作都要查，包含零重面或无新增碰撞的模型。非设计的穿出只要在适用视角或状态可见就返工；穿入部分始终完全不可见可保留，证据不足不得按内藏放行。
 
-- For every model, including Java blocks/items, Blockbench projects and GeckoLib assets, prevent Z-fighting. Unresolved overlaps, flicker or incomplete coverage MUST block delivery. Start read-only. Use native Blockbench edits; try offline fixes on a new copy only where authorized and permitted. For unsupported geometry require [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染), never replace geometry for the scanner. Re-export and [scan the final assets](model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](encounter-review.md). Report unavailable evidence, not a pass.
+- For every model, including Java blocks/items, Blockbench projects and GeckoLib assets, prevent Z-fighting. Unresolved overlaps, flicker or incomplete coverage MUST block delivery. Start read-only. For Blockbench edits and exports [check whether the session provides Blockbench MCP](blockbench-modeling.md#prioritize-the-available-blockbench-mcp). For unsupported geometry require [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染), never replace geometry for the scanner. Re-export and [scan the final assets](model-audit.md), then review blind sequences and aligned fixes. Distinguish parsing, geometry, visible evidence and actual gameplay. For core equipment or encounters, [check state feedback, reachability, timing and multiplayer recovery](encounter-review.md). Report unavailable evidence, not a pass.
 
 - For Blockbench assets, verify the actual UV layout, texture correspondence, and correct block/weapon display preset under [blockbench-modeling.md](blockbench-modeling.md), including GUI/first-person settings and the scope of any explicit overrides. A correct-looking 3D preview alone does not prove that UV-first authoring was followed. Inspect saved data and authoring evidence. Standalone modeling alone does not authorize gameplay. For mod integration proactively apply [client verification](agent-client.md#启动测试端) within existing permissions; report unavailable checks as unverified.
 

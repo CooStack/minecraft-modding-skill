@@ -548,7 +548,9 @@ def inspect_model(args, data):
     for part in rig.parts.values():
         item = source_cube(data,part)
         part.update(name=item.get('name'),uuid=item.get('uuid'),locked=bool(part['locked'] or item.get('locked')))
-    if not geo and (data.get('animations') or data.get('animation_controllers') or data.get('overrides')):
+    embedded = data.get('animations') if not geo else None
+    if not geo and (data.get('animation_controllers') or data.get('overrides') or
+                    (embedded and not isinstance(embedded, (list, dict)))):
         rig.notes.add('内嵌动画、控制器或变体需另查最终导出')
     results = sorted(rig.faces(args.near),key=lambda f:-f['area'])
     report = dict(model=rig.name, parts=rig.parts, sha256={k:sha256(v) for k,v in vars(args).items() if k in ('geo','texture','animations') and v},
@@ -556,6 +558,15 @@ def inspect_model(args, data):
                   manual=list(MANUAL_CHECKS))
     rest = rig.intersections(rig.rest,all_pairs=True)
     nested = rig._review_rest(rest,report['manual'])
+    if isinstance(embedded, (list, dict)):
+        # 工程内的动画并未交给 Geo 扫描器。保留每个缺口，同名或未命名时按原位置区分。
+        names = list(embedded) if isinstance(embedded, dict) else [
+            item.get('name') if isinstance(item, dict) else None for item in embedded]
+        counts = Counter(name for name in names if isinstance(name, str))
+        for i, name in enumerate(names):
+            unique = isinstance(name, str) and name.strip() and counts[name] == 1 and not name.startswith('/animations/')
+            key = name if unique else f'/animations/{i}'
+            report['skipped'][key] = f'内嵌动画 {i} 需按实际轨道另验最终导出'
     if args.animations:
         clips = json.loads(args.animations.read_bytes())['animations']
         if not isinstance(clips,dict) or not clips or args.clip and args.clip not in clips:
@@ -603,6 +614,9 @@ def risk_keys(report):
 
 def translations(report, data, face):
     parts = report['parts']
+    # 工程与导出使用不同旋转结构，但 Java 方块的试修边界相同。
+    java_export = report['format']=='java'
+    java_block = java_export or (report['format']=='bbmodel' and data.get('meta',{}).get('model_format')=='java_block')
     def size(label):
         x,y,z = parts[label]['half']
         return x*y+y*z+x*z
@@ -612,8 +626,9 @@ def translations(report, data, face):
         item = source_cube(data,part)
         if part['locked'] or item.get('autouv') or item.get('rescale'):
             continue
-        if report['format']=='java' and (item.get('rotation',{}).get('rescale') or
-                                         any(f.get('cullface') or 'uv' not in f for f in item['faces'].values())):
+        if java_export and item.get('rotation',{}).get('rescale'):
+            continue
+        if java_block and (not item.get('faces') or any(f.get('cullface') or 'uv' not in f for f in item['faces'].values())):
             continue
         axis = 'XYZ'.index(side[1])
         fields = ['origin'] if report['format']=='geo' else ['from','to']
@@ -623,7 +638,7 @@ def translations(report, data, face):
             after = {k:list(v) for k,v in before.items()}
             for v in after.values():
                 v[axis] = round(v[axis]+delta,9)
-            if report['format']=='java' and not -16 <= after['from'][axis] <= after['to'][axis] <= 32:
+            if java_block and not -16 <= after['from'][axis] <= after['to'][axis] <= 32:
                 continue
             yield dict(target=label,path=part['path'],uuid=part['uuid'],face=side,before=before,after=after)
 
@@ -690,6 +705,12 @@ def repair(args, data, report, rig):
 def run(args):
     data = json.loads(args.geo.read_bytes())
     report,rig = inspect_model(args,data)
+    if args.fix and (report['format']=='bbmodel' or args.fix.suffix.lower()=='.bbmodel'):
+        # 只有调用方能核对会话工具目录，不能从工程格式或连接失败推断工具缺席。
+        if args.blockbench_mcp == 'present':
+            raise ValueError('已提供 Blockbench MCP，请用原生工具修改工程；离线可用 --check 或 --suggest')
+        if args.blockbench_mcp != 'absent':
+            raise ValueError('请核对会话工具目录：已提供 Blockbench MCP 时用原生工具；仅确认未提供且获准试修时传 --blockbench-mcp absent')
     if args.suggest or args.fix:
         report['repair'] = repair(args,data,report,rig)
     return report
@@ -701,7 +722,8 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check',action='store_true',help='仅检查（默认）')
     mode.add_argument('--suggest',action='store_true',help='模拟修复，不写模型')
-    mode.add_argument('--fix',type=Path,metavar='COPY',help='仅在已授权且环境允许离线改写时试写同目录、同扩展名的新副本；建模仍用原生工具')
+    mode.add_argument('--fix',type=Path,metavar='COPY',help='获准离线改写时试写同目录、同扩展名的新副本；Blockbench 工程另查 --blockbench-mcp')
+    parser.add_argument('--blockbench-mcp',choices=('present','absent'),help='按会话工具目录声明；仅未提供（absent）时可离线试修 Blockbench 工程，断线或操作受阻仍属已提供（present）')
     parser.add_argument('--texture', type=Path, help='Geo 透明度检查，仅支持像素与逻辑 UV 单位 1:1；缩放贴图另按实际比例核验')
     parser.add_argument('--animations', type=Path, help='Geo 动画 JSON，默认扫描全部片段')
     parser.add_argument('--clip', help='按 --animations 中的片段全名定位；验收时扫描全部片段')
@@ -714,6 +736,8 @@ def main():
     parser.add_argument('--near', type=float, default=MIN_NEAR, help=f'近共面距离（模型单位），默认和最小值为 {MIN_NEAR}，超过 0.025 时仅检查')
     parser.add_argument('--out', type=Path, required=True, help='JSON 报告的新文件路径')
     args = parser.parse_args()
+    if args.out.suffix.lower()=='.bbmodel':
+        parser.error('--out 用于检查报告，不能指向 Blockbench 工程')
     if args.fix and (args.out.exists() or args.fix.resolve()==args.out.resolve() or
                      args.fix.resolve().parent!=args.geo.resolve().parent or
                      args.fix.suffix.lower()!=args.geo.suffix.lower()):

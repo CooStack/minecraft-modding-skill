@@ -42,7 +42,7 @@ export function resolutionPolicy(value = defaultResolution) {
 
 export function resolutionContext(value, workspace = '') {
   const policy = resolutionPolicy(value)
-  const scope = '仅在使用 Minecraft-Modding-Guide 制作或修改模型贴图时（不含独立图标、GUI 或纯特效），每16模型单位的 UV 纹素密度'
+  const scope = '仅在使用 Minecraft-Modding-Guide 制作或修改模型贴图时（不含独立图标、GUI、纯特效或纯映射灰模臂），每16模型单位的 UV 纹素密度'
   if (!policy) return scope + '配置无效。请用户按 16:80,32:20 格式修正后继续：密度为 16–128 的整数且不重复，比例为正、最多两位小数，合计 100% 或单档锁定 100%。'
   const { nodes, lock } = policy
   if (lock) return scope + `硬锁定为 ${lock}x（100%），所有贴图各启用面 U/V 均只能是 ${lock}x，不能换档或局部变更。冲突先停下请用户解除锁定。交付前逐面复核，静态单图方盒从技能根执行 python -X utf8 scripts/model_density.py 模型 --expect-x ${lock}，不符或缺证不得交付。`

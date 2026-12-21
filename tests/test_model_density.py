@@ -142,6 +142,24 @@ def test_saved_box_faces_and_embedded_pixels(tmp_path):
     assert 'faces=2' in compare(tmp_path,bb,bb,0)
 
 
+def test_unbound_preview_does_not_hide_visible_faces_or_pass_lock(tmp_path):
+    texture = tmp_path/'actual.png'
+    Image.new('RGBA',(16,16),'red').save(texture)
+    bb = java(1,2)
+    bb.update(resolution=dict(width=16,height=16),outliner=[])
+    preview, sleeve = bb['elements']
+    preview['name'] = sleeve['name'] = 'arm'
+    preview['faces'] = dict(north=dict(texture=False),south=dict(texture=False),east=dict(texture=None))
+    sleeve['faces']['north']['texture'] = 0
+    report = face_report(tmp_path,bb,'--texture',texture,code=2)
+    gap, = report['gaps']
+    assert gap['path']=='/elements/0' and '未绑定' in gap['reason']
+    face, = report['faces']
+    assert face['path']=='/elements/1' and face['density']==[1,1]
+    with pytest.raises(ValueError,match='texture'):
+        model_density.measure(tmp_path/'sample.bbmodel',texture)
+
+
 def test_hidden_rgb_and_exact_repeats(tmp_path):
     texture = tmp_path/'actual.png'
     image = Image.new('RGBA',(16,16))

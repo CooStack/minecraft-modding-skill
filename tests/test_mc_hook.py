@@ -190,6 +190,32 @@ class HookTest(unittest.TestCase):
                 mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
                 self.assertNotIn('relation', trace['direct'], phrase)
 
+    def test_crouch_review_needs_an_animation_or_a_visible_fault(self):
+        for host in ('codex', 'dsh'):
+            for phrase in ('游戏内动画审查要新增效果\n1. 蹲下时的动画 直接飞了', '检查玩家下蹲时的空手施法动作',
+                           '游戏内玩家动画审查', '实机验收玩家空手施法动作',
+                           '第三人称动画审查，蹲着举盾', '玩家潜行时手臂错位，副手持盾起身时飞出',
+                           '玩家下蹲时背包浮空', '玩家蹲下时整个身体浮空', '玩家下蹲时手臂飞出去了',
+                           '检查玩家潜行触发的拔刀动画', '检查游戏内蹲下的动画', '站着正常，蹲下动画飞了'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertIn('先蹲再做、动作中蹲下和起身', text, (host, phrase))
+                self.assertIn('肩与躯干，有持物再查掌与握点', text)
+                self.assertTrue(all(t in phrase for t in trace['direct']['relation']))
+                self.assertNotIn('loaded_ammo', trace['direct'])
+            for phrase in ('玩家潜行只改移速', '给狐狸做蹲下起跳动画', '给骷髅做蹲下瞄准玩家的动画', '实机检查骷髅攻击玩家的动画',
+                           '第三人称看骷髅蹲下射击动画', '狐狸蹲下起跳动画错位', '玩家下蹲时背包容量不一致',
+                           '玩家下蹲动作只修改贴图', '玩家下蹲动画只改脚步声', '画一张玩家蹲姿动作图标', '玩家下蹲时触发粒子动画'):
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + phrase))
+                self.assertNotIn('先蹲再做', text, (host, phrase))
+
+    def test_crouching_without_an_item_does_not_require_grip_calibration(self):
+        for phrase in ('玩家下蹲时的空手手臂动作', '玩家蹲下时的双手结印动画，不拿物品'):
+            text, trace = self.run_prompt('MC ' + phrase)
+            self.assertIn('先蹲再做', text)
+            self.assertNotIn('held_motion', trace['direct'], phrase)
+        self.assertIn('held_motion', mc_hook.analyze('玩家换到空手时持物动画残留')[0])
+
     def test_motion_cues_beat_incidental_animation(self):
         for phrase in ('给长枪做有打击感的挥击动画', '挥击动画怎么做', '设计火铳开火动画，表现明显的后坐力'):
             _, trace = self.run_prompt('MC ' + phrase)
@@ -226,6 +252,84 @@ class HookTest(unittest.TestCase):
         _, trace = self.run_prompt('MC 画双手握持的图标，另做玩家双手挥动提灯的动作')
         self.assertIn('held_motion', trace['direct'])
         self.assertNotIn('双手握持', trace['direct']['held_motion'])
+
+    def test_ammo_and_player_motion_have_separate_scopes(self):
+        for host in ('codex', 'dsh'):
+            for prompt, hands in (('做一把弓的模型', False), ('审查弩模型，空载时还有箭', False), ('弓，待机也有箭', False),
+                                  ('弹弓装填石子动画', False), ('投石机装填石块的动画', False),
+                                  ('给骷髅做拉弓动画', False), ('骷髅模型，拉弓动作不对', False),
+                                  ('自动弩炮锁弦后延时装填', False), ('给自动弩炮做换弹动画', False),
+                                  ('弩装填时弩箭怎么显示', False), ('给猪灵做拉弓动画', False),
+                                  ('拉弓时箭杆变长', False), ('弓弦自己拉了', False),
+                                  ('玩家给自动弩炮换弹动画', True), ('给玩家做拉弦动画', True),
+                                  ('第一人称拉弓动作', True), ('给玩家做拉弓动画和特效', True)):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt), trace)
+                self.assertIn('空载不挂箭', text, prompt)
+                self.assertIn('父骨缩放', text, prompt)
+                self.assertIn('手拉弓用双手', text, prompt)
+                self.assertEqual('只跳过预览臂几何' in text, hands, prompt)
+                self.assertTrue(all(t in prompt for t in trace['direct']['loaded_ammo']))
+            for prompt in ('给映射手臂做 UV', '映射臂灰模参与 UV', '只改预览手臂映射的贴图'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt), trace)
+                self.assertIn('不占正式图集', text, prompt)
+                self.assertFalse({'migration', 'proportions'} & trace['direct'].keys(), prompt)
+            for prompt in ('只改弓模型的贴图', '弓箭图标', '长弓附魔伤害', '给拉弓配音效', '弩箭配方',
+                           '制作弓形石桥模型', '鞠躬动画', '鼠标箭头动画', '给怀表做上弦动画',
+                           '单手手枪模型，弹匣能看到顶弹', '弩装填进度条动画', '不要做拉弓动画，只改配方',
+                           '给小提琴做拉弦动画', '火箭尾翼模型', '只给拉弓动画配音效', '只做拉弓时的粒子动画'):
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt))
+                self.assertNotIn('空载不挂箭', text, prompt)
+                self.assertNotIn('只跳过预览臂几何', text, prompt)
+
+    def test_actual_view_faults_are_not_item_or_sync_requests(self):
+        for host in ('codex', 'dsh'):
+            for prompt in ('检视时前臂挡住表盘', '手持测量仪被袖口挡住', '检视时手臂和道具比例不对'):
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt))
+                self.assertIn('关键部件遮挡', text, prompt)
+            for prompt in ('拉弦时没有另一只手', '拉弦时箭杆方向和准星不一致', '第三人称弓的方向反了'):
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt))
+                self.assertIn('实际出射方向', text, prompt)
+            for prompt in ('修拉弓准星的动画', '只改箭的弹道偏转', '第三人称弹丸飞行判定', '检视图标上手臂太大'):
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + prompt))
+                self.assertNotIn('实际出射方向', text, prompt)
+                self.assertNotIn('关键部件遮挡', text, prompt)
+
+    def test_blockbench_delivery_is_not_mixin_interception(self):
+        for host in ('codex', 'dsh'):
+            for prompt in ('从 Blockbench 工程交付原贴图并核对工程，宿主拦截写入', '保存 bbmodel 时直接写入已拦截',
+                           '没有 BlockbenchMCP，能用脚本修改这个模型吗', 'Blockbench MCP 被拦截，直接写入 bbmodel',
+                           'BlockbenchMCP 断线了，保存工程', 'Blockbench MCP 没有 PNG 导出功能',
+                           'Blockbench MCP 用不了，能否用 Python 生成模型？', '把 bbmodel 导出为 Geo JSON',
+                           'MC 当前环境无 Blockbench MCP，脚本可以生成模型吗',
+                           'MC 用 Python 生成水晶模型，环境未提供 Blockbench MCP',
+                           '工程是 bbmodel，只有 Minecraft MCP，能直接修改吗', '没提供 Blockbench MCP，需要生成一个 bbmodel 并导出贴图'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt=prompt), trace)
+                self.assertIn('提供 Blockbench MCP 时必须用它', text, prompt)
+                self.assertIn('未提供时可用脚本', text, prompt)
+                self.assertIn('不换入口重试', text, prompt)
+                self.assertIn('仍须走 MCP', text, prompt)
+                for line in text.splitlines():
+                    if '禁止脚本代建' in line:
+                        self.assertIn('未提供时', line, prompt)
+                self.assertFalse({'mixin', 'save'} & trace['direct'].keys(), prompt)
+        self.assertIn('mixin', mc_hook.analyze('MC 导出 Blockbench 模型，同时用 Mixin 拦截攻击事件')[0])
+        self.assertIn('save', mc_hook.analyze('保存 bbmodel，同时保存玩家的物品数据')[0])
+        for prompt in ('Blockbench 导出的模型缺了一块纹理，检查 UV', 'MC 检查导出的bbmodel，同时直接修改粒子特效',
+                       'MC 直接修改配置；审查导出的 bbmodel', 'MC 直接生成数据包，核对 bbmodel',
+                       'MC 只读检查 bbmodel，用脚本修改模型配置'):
+            self.assertNotIn('bb_io', mc_hook.analyze(prompt)[0], prompt)
+
+    def test_effect_trigger_alone_is_not_an_edit_to_its_source(self):
+        for prompt in ('MC 检查导出的bbmodel，同时直接修改粒子动画', 'MC 只给玩家换弹动作加粒子特效',
+                       'MC 只给弓模型加粒子特效', 'MC 只在切槽时播放粒子特效', 'MC 查导出的bbmodel后直接修改粒子配置 JSON'):
+            for phrase in {prompt, prompt.replace('只','')}:
+                direct = mc_hook.analyze(phrase)[0]
+                self.assertIn('particle', direct, phrase)
+                self.assertFalse({'bb_io','held_motion','loaded_ammo'} & direct.keys(), phrase)
+        self.assertIn('held_motion', mc_hook.analyze('MC 给玩家做换弹动画和粒子特效')[0])
 
     def test_world_effects_need_visual_evidence_not_gameplay_nouns(self):
         for prompt, domain, expected in (

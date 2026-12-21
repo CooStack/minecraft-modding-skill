@@ -5,7 +5,7 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.16.3`.
+Skill version: `4.16.7`.
 
 缺版本用 `1.0`，改规则递增并同步激活语及 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `4.16.3`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射等构建依赖、插件或源码导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补充 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (4.16.3)`
+`我已知道这是一个MC项目 (4.16.7)`
 
 ## Outcome-driven task routing
 
@@ -34,7 +34,7 @@ Skill version: `4.16.3`.
 
 ## Working Process
 
-使用可选的 `[Minecraft Modding Knowledge]` 时，核对来源、版本、加载器与当前工程。按版本、命名空间、所有者和成员精确查询，默认只返回相关结果，保留歧义、出处、错误和截断标记。仅查询、映射、侧、版本、源及依赖摘要均未变时复用符号。
+可选 `[Minecraft Modding Knowledge]` 须核对项目、来源、版本与加载器。精查版本、命名空间、所有者和成员，只返相关结果，保留歧义、出处、错误及截断标记。仅查询、映射、侧、版本、源及依赖摘要均未变时复用符号。
 
 ### 取证与方案
 
@@ -69,17 +69,17 @@ Skill version: `4.16.3`.
 ### 资产与表现
 
 - 视觉创作、修改、委派、评审及验收先读[目标与反例](references/agent-art.md#创作与评审)。容器 UI 必读[玩家物品栏](references/agent-art.md#容器界面)。像素画、图标、平铺和模型贴图读[像素与贴图](references/agent-art.md#像素与贴图)。
-- 建模、UV、显示、动画先读[模型与动作](references/agent-art.md#模型与动作)。Blockbench 优先 MCP，展开后先[清理灰模占位](references/blockbench-modeling.md#灰模转正式贴图)，再按真实 UV 画，禁止堆叠取色。
+- 建模、UV、显示、动画按[模型与动作](references/agent-art.md#模型与动作)。提供 Blockbench MCP 时必须用它建模导出；未提供可用脚本。先展开再[清占位](references/blockbench-modeling.md#灰模转正式贴图)，按真实 UV 画，禁堆叠取色。
 - 模型交付、修复及对照先读[导出验收](references/agent-art.md#导出验收)。闪面或覆盖不全不得交付。核心装备与遭遇读[反馈与恢复](references/encounter-review.md)。
-- 玩家持物动画在 Blockbench [先校握姿再打键，导出留臂，实机映射真手](references/encounter-review.md#手持动作与切换)。手持装备、射击、多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。
+- 弓弩装填、玩家持物、射击、多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。手拉弓用双手，弹药按状态显示。先校握姿再打键，映射臂导出留灰模，实机画真手。
 - 特效读[尺度与主次](references/vfx-review.md#判断目标与完成度)，[实机逐项验收](references/vfx-review.md#实机与逐项验收)多机位查穿帮，流畅性实采≥24 FPS。动画或特效涉及速度、重量、冲击、爆破核[节奏与爆发力](references/animation-authoring.md#节奏与爆发力)。
 
 ## Verification Scope
 
-本节优先。纯问答不构建或测试；纯注释只审文字、格式和差异；仅 API 改名且契约、行为、序列化、映射、资源及副作用不变时只最窄编译受影响模块和直接消费者。以上扩测须用户明确要求。行为变更按行为验证。代码交付按[行为验收](references/agent-development.md#行为验收)逐文件核规。未测不报通过。
+本节优先。纯问答不构建或测试；纯注释只审文字、格式和差异；仅 API 改名且契约、行为、序列化、映射、资源及副作用不变时只最窄编译受影响模块和直接消费者。以上扩测须用户明确要求。代码交付按[行为验收](references/agent-development.md#行为验收)逐文件核规。未测不报通过。
 
-- 实机表现与玩法交接从规划到交付[逐关系验收](references/visual-evidence.md#逐关系验收)，失败或缺证不放行。
-- 行为变更主动跑非交互测试。新增或修改着色器必须实测[效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑，不依赖客户端或 MCP。世界效果用三维遮挡，编译、出图、提交与实机画面分验。
+- 实机与玩法交接先[逐关系验收](references/visual-evidence.md#逐关系验收)，玩家动画必查蹲起。交付前核销全表。失败退回，缺证待验；状态与答复禁报完成。
+- 行为变更按行为验证，主动跑非交互测试。新增或修改着色器必须实测[效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑，不依赖客户端或 MCP。世界效果用三维遮挡，编译、出图、提交与实机画面分验。
 - GUI 离线查询或游戏操作先读[MCP 模板](references/agent-integration-rules.md#coostackminecraft-mcp)。纯游戏任务只按需补诊断资料。操作前读[实操](references/agent-client.md#实操)，禁止用真实世界作夹具。
 - 模组需客户端验收时按[授权流程](references/agent-client.md#启动测试端)主动复用或预览、补包、受管安装；新开优先离屏，须 `readyToRun=true`。不内置或擅装外部服务。无 MCP 仅必要或用户要求时测客户端。真人输入、主动学习须独立授权，禁用 CU 替代实操。
 

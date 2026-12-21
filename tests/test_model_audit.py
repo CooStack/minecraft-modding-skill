@@ -359,6 +359,33 @@ def test_oblique_same_bone_crossing_is_a_review_candidate_not_a_flicker_error(re
     assert '原件穿模待复核 1' in text and '所查几何通过' not in text
 
 
+def test_embedded_clips_cannot_disappear_in_export_review(tmp_path):
+    from scripts.visual_evidence import check_review
+
+    model, out = tmp_path / 'fixture.json', tmp_path / 'audit.json'
+    names = ['wave', 'hold', 'hold', '', '/animations/2']
+    write_json(model, dict(elements=[{'from': [0, 0, 0], 'to': [1, 1, 1], 'box_uv': True, 'uuid': 'a'}], outliner=['a'],
+                           animations=[dict(name=name) for name in names]))
+    invoke(model, out, code=1)
+    audit = json.loads(out.read_bytes())
+    clips = ['wave', '/animations/1', '/animations/2', '/animations/3', '/animations/4']
+    assert list(audit['skipped']) == clips and not audit['clips']
+    case = dict(id='export', track='model_audit', condition='original', mode='audit', relation='内嵌动画',
+                inputs={'geo': hashlib.sha256(model.read_bytes()).hexdigest()}, clips=clips)
+    plan, evidence = tmp_path / 'plan.json', tmp_path / 'evidence.json'
+    write_json(plan, dict(source='fixture', build='sample', cases=[case]))
+    resolved = {f'manual/{i}': '装配复核:1' for i in range(len(audit['manual']))}
+    row = dict(id='export', track='model_audit', condition='original', build='sample', covered=True,
+               media=out.name, audit_sha256=hashlib.sha256(out.read_bytes()).hexdigest(), resolved=resolved,
+               observed='合成轨道复核', verdict='accept')
+    write_json(evidence, dict(source='fixture', records=[row]))
+    assert check_review(plan, evidence)['results'][0]['pending'] == len(clips)
+    for clip in clips:
+        resolved['skipped/' + clip] = dict(geometry='几何:' + clip, render='渲染:' + clip)
+    write_json(evidence, dict(source='fixture', records=[row]))
+    assert check_review(plan, evidence)['blocking_ids'] == []
+
+
 def test_nested_part_emerges_as_depth_decreases_and_returns(resources, atlas):
     geo, animations, out = resources
     shell = cube([-2]*3,[4]*3)
@@ -632,7 +659,7 @@ def test_mesh_does_not_hide_other_risks_or_allow_partial_fix(tmp_path):
                 outliner=['a','m','b'])
     write_json(model,data)
     original = model.read_bytes()
-    invoke(model,out,'--fix',fixed.name,code=1)
+    invoke(model,out,'--blockbench-mcp','absent','--fix',fixed.name,code=1)
     report = json.loads(out.read_bytes())
     assert report['blocked'] and set(report['blockers'])=={'coverage','surface'}
     assert '/elements/1' in report['notes'][0] and report['faces'][0]['kind']=='coplanar'
@@ -698,26 +725,61 @@ def test_motion_only_overlap_blocks_delivery(resources):
     assert any(0.5 in f['times'] for f in report['clips']['move']['faces'])
 
 
-@pytest.mark.parametrize('suffix',['.bbmodel','.json'])
-def test_offline_repair_preserves_source_and_identifies_duplicate_names(tmp_path,suffix):
+@pytest.mark.parametrize('suffix,bb',[('.bbmodel',True),('.json',True),('.json',False)])
+def test_offline_repair_preserves_source_and_identifies_duplicate_names(tmp_path,suffix,bb):
     model, out, fixed = tmp_path/('item'+suffix), tmp_path/'scan.json', tmp_path/('fixed'+suffix)
     a = {'from':[0,0,0],'to':[2,2,2],'name':'同名','faces':{'north':{'uv':[0,0,2,2],'texture':'#a'}}}
     b = a | {'from':[1,1,0],'to':[3,3,1]}
     data = dict(elements=[a,b])
-    if suffix=='.bbmodel':
+    if bb:
         a.update(uuid='base')
         b.update(uuid='detail')
         data.update(outliner=['detail','base'])
     write_json(model,data)
     original = model.read_bytes()
-    invoke(model,out,'--fix',fixed.name)
+    if bb:
+        for flags in ([], ['--blockbench-mcp','present']):
+            assert '原生工具' in invoke(model,out,*flags,'--fix',fixed.name,code=2)
+            assert not out.exists() and not fixed.exists() and model.read_bytes()==original
+        preview = tmp_path/'suggestion.json'
+        invoke(model,preview,'--blockbench-mcp','present','--suggest',code=1)
+        plan = json.loads(preview.read_bytes())['repair']
+        assert plan['steps'] and not plan['written'] and model.read_bytes()==original
+    flags = ['--blockbench-mcp','absent'] if bb else []
+    invoke(model,out,*flags,'--fix',fixed.name)
     report = json.loads(out.read_bytes())
     step, = report['repair']['steps']
     assert step['path']=='/elements/1' and step['uuid']==b.get('uuid')
     assert report['parts'][step['target']]['name']=='同名'
-    assert model.read_bytes()==original and report['repair']['verified']
+    assert model.read_bytes()==original
+    if bb:
+        assert report['repair']['steps']==plan['steps']
+    assert report['repair']['written'] and report['repair']['verified']
     assert json.loads(fixed.read_bytes())==data | {'elements':[a,b | step['after']]}
     invoke(fixed,tmp_path/'recheck.json','--check')
+
+
+def test_trial_respects_java_block_project_constraints_without_limiting_free():
+    panel = {'from':[31,0,0],'to':[32,1,1],'rotation':[0,0,0],
+             'faces':{'east':dict(uv=[0,0,1,1],texture=0)}}
+    data = dict(meta=dict(model_format='java_block'),elements=[panel])
+    part = dict(path='/elements/0',uuid='a',half=[0.5]*3,locked=False)
+    report = dict(format='bbmodel',near=0.01,parts={'a':part})
+    face = dict(pair=['a'],faces=['+X'],gap=0)
+
+    def positions():
+        return [s['after']['to'][0] for s in model_audit.translations(report,data,face)]
+
+    assert positions()==[31.989]
+    panel['faces']['east']['cullface']='east'
+    assert positions()==[]
+    panel['faces']['east']=dict(texture=0)
+    assert positions()==[]
+    del panel['faces']
+    panel['box_uv']=True
+    assert positions()==[]
+    data['meta']['model_format']='free'
+    assert positions()==[32.011,31.989]
 
 
 def test_geo_suggestion_matches_verified_copy_with_all_clips(resources):
@@ -734,12 +796,19 @@ def test_geo_suggestion_matches_verified_copy_with_all_clips(resources):
     assert repair['sha256']==hashlib.sha256(fixed.read_bytes()).hexdigest()
 
 
+def test_report_cannot_write_a_blockbench_project(resources):
+    geo,_,out = resources
+    project = out.with_suffix('.BBMODEL')
+    assert '检查报告' in invoke(geo,project,code=2)
+    assert not project.exists()
+
+
 def test_no_partial_copy_when_locked_group_blocks_second_repair(tmp_path):
     model,out,fixed = tmp_path/'item.bbmodel',tmp_path/'scan.json',tmp_path/'fixed.bbmodel'
     elements = [{'from':[x,0,0],'to':[x+1,1,1],'uuid':key,'faces':{'north':{'texture':0}}}
                 for x,key in zip([0,0,4,4],'abcd')]
     write_json(model,dict(elements=elements,outliner=['a','b',dict(locked=True,children=['c','d'])]))
-    invoke(model,out,'--fix',fixed.name,code=1)
+    invoke(model,out,'--blockbench-mcp','absent','--fix',fixed.name,code=1)
     plan = json.loads(out.read_bytes())['repair']
     assert plan['steps'] and plan['reason'] and not fixed.exists()
 

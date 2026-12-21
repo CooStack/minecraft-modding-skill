@@ -4,18 +4,25 @@ Use this reference when creating or modifying Minecraft models, UVs, textures, o
 
 ## Zero flickering faces
 
-Every model must pass the [surface audit](model-audit.md) before delivery. Check the saved project and final exports, including assembled variants and motion. Start read-only, repair in the native editor and rescan the exports. Only try `--fix` on a new copy when authorized and the environment permits it. For unsupported geometry use [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染). Do not change topology or thickness to satisfy a scanner. Never sign off on flicker, unresolved risks or missing coverage.
+Every model must pass the [surface audit](model-audit.md) before delivery. Check the saved project and final exports, including assembled variants and motion. Start read-only, [choose the repair method by environment](#prioritize-the-available-blockbench-mcp) and rescan the exports. For unsupported geometry use [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染). Do not change topology or thickness to satisfy a scanner. Never sign off on flicker, unresolved risks or missing coverage.
 
 ## Prioritize The Available Blockbench MCP
 
-- Inspect the Blockbench MCP tools actually exposed in the current session, their descriptions, and input schemas before invoking them. Confirm the target project/model and supported model format from available evidence. Do not infer a callable tool from configuration alone or invent operation names, parameters, or capabilities.
-- Use Blockbench MCP first for supported modeling, UV, texture, display-preset, inspection, and export operations. Do not bypass a working, applicable MCP operation merely to generate model JSON with a script or automate the GUI instead.
-- For on-demand tools, load the exact operation through the host's `load_tools` before calling it. On `unknown tool`, refresh the current tool list and reload the operation once. Check the project and any prior write before retrying. If still unavailable, report the missing operation.
-- If MCP is unavailable or lacks a required operation, report the specific limitation and use only an available, authorized alternative. Never silently claim MCP was used, install a bridge as an unstated prerequisite, or waive UV unwrapping because the preferred tool cannot perform it. If no available path can meet the UV requirement, report the blocker rather than substitute palette-based mapping.
+**先查当前智能体的工具目录，包括按需加载项。** 看是否提供 Blockbench MCP 建模工具（如 `bb_*` 或其他名称的同类接口）。工程扩展名、已安装 Blockbench、文档示例或另有 Minecraft MCP 都不能证明已提供。
+
+**提供 Blockbench MCP 时**，建模、修改工程、打键、保存与导出必须走它的原生操作，禁止脚本代建、直接写改 `.bbmodel`、另写副本回灌或桌面自动化；**未提供时**，可在宿主权限和任务授权内用脚本、文件编辑器等方式读写工程，无需安装或等待。
+
+已提供的工具按需加载。遇 `unknown tool` 先核前次结果，再刷新目录、按契约重新加载。断线、单项能力缺失或写入受阻不改变已核实的工具条件。委派时传递同一条件和宿主限制，不通过转派规避限制。
+
+两种环境都按真实 UV 作画，分阶段预览，回读几何、UV、贴图绑定和动画，做[交付验收](#completion-checks)。下文的 MCP 调用仅适用于提供相应接口的环境。
+
+- 使用 `bb_*` 时，已有工程用 `bb_list`、`bb_attach`，沿用工程 UUID 和最新 revision。`bb_inspect` 查部件、UV、轨道和可用导出器，`bb_edit` 改几何与 UV，`bb_motion` 打键，其他原生操作先查 `bb_catalog` 再用 `bb_call`。分阶段预览，`bb_export` 保存工程或支持的文本资源。已排队只查 `bb_status`。
+- **把核对与写出分开。** `bb_inspect` 的 `uv` 查绑定，`bb_call` 的 `texture` 查位图。已导出文件在宿主允许时可只读审计。需要独立 PNG 时先查有没有同版本原图；若需另画，按真实展开制作独立 PNG，再按契约绑定或替换并回读。仅有内嵌图时核实工具能否交付原始位图，不能拿渲染截图、缩略图或模型文本充当 PNG。不要把读工程、写资源和跑审查串成一条命令。
+- 遇拦截先核对实际读写目标、回执和已完成步骤，不换脚本、扩展名或入口重试被拒的操作。缺少能力时说明具体未完成项，继续独立检查。
 
 ### Texture creation
 
-先查当前桥接工具的创建、列举、替换与回读能力，不能把另一套接口的操作名或参数当成前置条件。使用 `bb_*` 时，新建可用 `bb_create` 的 `plan.texture`，已有工程按当前 revision 用 `bb_edit` 的 `texture`；按契约传 `name`、`width`、`height` 和需要的 `fill`。灰模可用临时纯色，[正式图集](#灰模转正式贴图)从透明底开始。替换已有贴图先查 `bb_catalog` 的 `replace_texture` 契约。
+按所用方式核实贴图创建、列举、替换与回读能力，不能把另一套接口的操作名或参数当成前置条件。使用 `bb_*` 时，新建可用 `bb_create` 的 `plan.texture`，已有工程按当前 revision 用 `bb_edit` 的 `texture`；按契约传 `name`、`width`、`height` 和需要的 `fill`。灰模可用临时纯色，[正式图集](#灰模转正式贴图)从透明底开始。使用 `bb_*` 替换已有贴图先查 `bb_catalog` 的 `replace_texture` 契约。
 
 位图像素尺寸与逻辑 UV 画布分开核对。保留已有画布；`bb_edit` 的 `uvSize` 仅在未放置元素时设置。只有格式和接口明确支持独立贴图 UV 尺寸才覆盖它。不要为创建位图重置项目尺寸。确需调整而接口不支持时，报告具体限制。
 
@@ -118,7 +125,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 
 > 主体用途与预算 / 参考角度、玩家视距 / 身份依据与可改比例、薄片侧影及收尖截面 / 附属形落点、连接方式与装回主体的视图 / 画风尺度、焦点与留白、可省细节 / 各状态气质的不足与越界信号 / 本工种负责的形体、材质或节奏与不可代偿的缺口 / 坐标前向和上向、骨架父子与枢轴、负载与完整动作清单 / 显露时刻及贴图邻面对照 / 交回样段、取舍前后证据、待验证项及唯一整合负责人。
 
-分工时交代[决定整体形态的条件](#形态为什么成立)、容易误读成什么和能分辨的视角。子代理不得自行用数量上限替换视觉目标；发现缺口跨工种时交回对应镜位或时刻。整合负责人把各部分装回同一版本验收；局部合格但整体焦点、体量或节奏丢失时，退回最早偏离的一层重做。
+分工时交代[决定整体形态的条件](#形态为什么成立)、容易误读成什么和能分辨的视角。随委派传[当前环境的建模方式](#prioritize-the-available-blockbench-mcp)。涉及持物或装填时交代谁画本体、[哪些部件按状态出现、谁驱动](encounter-review.md#装填物与驱动)，标清[纯映射臂](#映射臂与正式图集)，不派发其贴图任务。子代理不得自行用数量上限替换视觉目标；发现缺口跨工种时交回对应镜位或时刻。整合负责人把各部分装回同一版本验收；局部合格但整体焦点、体量或节奏丢失时，退回最早偏离的一层重做。
 
 主代理按[生物制作经验](#生物制作经验)或实际机构填写适用项，把做法、失败信号和专项段落链接直接写入每份委派。自动提示可能只给主会话。分做成体、幼体和蛋时，两位生物制作者按共同参照交灰模，主代理合并两种尺度复看后再定稿。各自的走跑、飞行按实际动作交样段，蛋的制作者另交孵育和开裂独立保持。主代理直接复看样段，记录输入版本、镜位或采样条件与缺口。缺少某项就补该项，不能凭其他样段或“审计通过”放行。
 
@@ -213,6 +220,12 @@ For every asset with authored motion, use the [animation authoring guide](animat
 - 区分静态方块、带骨骼动画的方块和纯展示稿。遇到开关机、持续旋转等独立运动，先核实目标导出链能保留哪些几何、枢轴、轨道、透明与发光效果。GeckoLib 等后端按项目依赖和接入要求选择。独立建模且未定后端时，按造型和动作选择可编辑的方盒、薄面或网格，保留分件和表现层，说明适配未验证；若要求直接接入且缺少决定格式的信息，按 §11 澄清。对 `free` 工程的分组、发光等预览效果，须在目标后端核实运行时支持。
 - 衔接项目已有画风。按主技能的图集流程各找一个材质或功能相近的原版和社区实例。看实际可用的贴图与模型，提取一条可应用的规律，例如炉口如何由暗槽包住亮面、铜板接缝如何跨面收口。只有路径或槽位时明确缺图，不臆测像素；只借规律，不复制素材。
 - 先在常用玩家视角决定远看轮廓、中看功能焦点、近看材质细节。若核心是视觉重点，检查环带运动中是否持续遮挡它。按设计检查有意揭示的时刻。
+
+### 映射臂与正式图集
+
+**先看最终由谁绘制。** 仅供姿态预览、实际由玩家皮肤和袖层替代的手臂用无贴图灰模。保留[校姿所需几何、轴点和动作轨道](encounter-review.md#手持动作与切换)，不画皮肤、袖口或灰色占位贴图，不为它预留正式 UV 岛、扩大图集或挤小其他面的展开。只在编辑器里可见，不纳入正式面试画和纹素密度统计。由资产实际绘制的手套、护臂或角色肢体照常展开、绘制和验收。
+
+支持不绑定贴图或排除图集打包时，建臂就隔离，正式面单独展开。`bb_edit` 新盒默认自动展开，不能假定省略 `uv` 或 `texture` 就已隔离。若格式或导出器强制生成 UV，只保留必需的数据，按能力隔离预览材质或绘制分支。回读确认预览臂可见、不挤占成品排布、不串色、不丢轨。不能靠删臂、禁用全部面或缩到色板取色解决。若仍无法兼顾，说明具体限制和占用。
 
 ### 展开时定尺度，展开后画材质
 
@@ -313,6 +326,8 @@ For every asset with authored motion, use the [animation authoring guide](animat
 
 ## 灰模转正式贴图
 
+清理对象是正式图集中的临时像素和绑定；[纯映射臂](#映射臂与正式图集)本身保留灰模。
+
 读回真实展开后、试画前，必须清掉灰模占位。新图从透明底开始。沿用旧图时按图层、临时绑定和原展开定位占位，清除整张图上的临时底色、测试色块和烘进位图的辅助线，包括岛间空隙和重排后废弃的区域。禁止按颜色全图抠除。保留有效 UV、正式材质、其他部件和必要的防渗色留边。
 
 逐岛画足应覆盖的面，保留设计透明区。若另建正式贴图，须把相关面改绑到正式图，确认无引用后从交付工程移除临时贴图。重排 UV 后复查新旧位置。
@@ -347,7 +362,7 @@ Unless the user explicitly specifies a different presentation, the preset select
 
 - Apply the corresponding baseline when creating the asset's display settings and when modifying GUI, first-person, or other display contexts. A request that merely mentions GUI or first-person rendering does not authorize arbitrary custom rotation, translation, or scale.
 - If the user explicitly requests a custom display change, override only the specified contexts/settings and retain the matching preset for the rest, together with any existing user-specified overrides. Do not reset intentional custom settings while making an unrelated geometry or UV edit.
-- Inspect the presets actually available in the current Blockbench environment and verify which corresponds to the required category. Use the exposed, documented MCP operation when available. Never guess a preset name/ID or reconstruct preset values from memory; do not substitute a block or generic item preset for the required weapon preset. If the required preset cannot be identified or applied, report the limitation instead of inventing display values.
+- Verify the required category against the target version's preset data or equivalent inherited transforms. Apply it using the [method for this environment](#prioritize-the-available-blockbench-mcp). Never guess a preset name/ID or reconstruct preset values from memory; do not substitute a block or generic item preset for the required weapon preset. If the required preset cannot be identified or applied, report the limitation instead of inventing display values.
 - Treat these presets as display-transform baselines, not permission to reshape the geometry or remap UVs to compensate for an incorrect display pose. Other asset categories are outside this two-category rule; follow their actual requirements rather than silently assigning them a block or weapon preset.
 - Read back the saved display settings and required exports. Verify that they retain the selected preset or its verified equivalent through the target format's supported inheritance, and that every custom deviation is backed by an explicit user requirement. Include GUI and applicable first-person contexts in this check; check other contexts that were changed as well.
 
@@ -359,7 +374,7 @@ Unless the user explicitly specifies a different presentation, the preset select
 2. [附着位置与过渡](#附着位置与过渡)是否成立？指出落点、接法和能看清它的视角。单独给出[可见穿模](model-audit.md#可见穿模)结论，核对候选覆盖，包含同骨邻件和新增层。写明部件对、视角、状态和内藏或外露依据。近看交线后再缩看整体，裁边后另验[正反面和侧壁](#边缘表达)。再按用途核对支撑、传力、关节行程与运动机制。
 3. 各材质在原像素和缩看时能否通过像素簇和明暗组织区分？
 4. 图案在交点、镜像侧与跨面接缝是否连续？[显露面](#显露面验收)与邻面的材质是否衔接或合理收口，局部细节是否保留？
-5. 正常速度下能否从发力、惯性和收势读出意图、性格、重量与完成状态？中断时进度是否正确？
+5. 正常速度下能否从发力、惯性和收势读出意图、性格、重量与完成状态？中断时进度是否正确？有[装填或持物](model-audit.md#装填与持物复核)时，同刻核对手、机构和装填物。
 6. 在玩家实际观察距离和常用视角下，轮廓、焦点、留白和状态变化是否清楚？与通过的小样相比，哪些层次被遮住或抢走注意力？若损及目标，回到责任层修正。
 7. 回读保存工程及导出资源，核对 UV 与贴图对应、几何、骨骼层级与枢轴、动画绑定与播放、格式和资源引用是否正确。
 
@@ -377,4 +392,4 @@ Unless the user explicitly specifies a different presentation, the preset select
 - 关闭 UV 叠加，回读交付工程和导出的整张贴图，检查 Alpha 通道并贴回模型。无用途的空白区必须全透明。发现[灰模占位](#灰模转正式贴图)残留、临时引用或应覆盖面被清空时，修正并重新导出复查，未通过不得交付。
 - Check that blocks use the default block preset and weapons use the weapon preset, including the saved/exported GUI and applicable first-person transforms. Verify the scope of explicit overrides; a correct UV layout does not establish correct display settings.
 - Inspect previews and UV/texture views for seams, unintended mirroring, bleeding or misplaced detail. Standalone modeling does not itself authorize a game launch. For mod integration follow [client verification](agent-client.md#启动测试端) within existing permissions. Report missing visual evidence.
-- Report the MCP operations actually used or the fallback limitation, the saved model/texture locations, the selected display preset and explicit overrides, and which UV, texture, display, export, and visual checks were verified. Do not mark the asset complete when its required unwrap, UV-guided texture, or required display preset is missing.
+- Report the authoring method actually used, the saved model/texture locations, the selected display preset and explicit overrides, and which UV, texture, display, export, and visual checks were verified. Do not mark the asset complete when its required unwrap, UV-guided texture, or required display preset is missing.

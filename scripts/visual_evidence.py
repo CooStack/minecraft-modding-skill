@@ -388,6 +388,108 @@ def check_segment(case, frames, gaps):
     return summary
 
 
+def filled(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def check_capture(case, row, source, gaps):
+    """比对实际取证条件。作品应有的表现不是采集条件，否则漏绘会被误判为缺证。"""
+    required, actual = case.get('requires', {}), row.get('capture', {})
+    if not isinstance(required, dict) or not isinstance(actual, dict):
+        raise ValueError('requires 与 capture 须为条件名到实际取值的对象')
+    if source == 'client':
+        for key in ('scene', 'trigger', 'view'):
+            if key not in required:
+                gaps.append(f'实机计划缺 requires.{key}')
+    for key, expected in required.items():
+        text(key, 'requires 条件名')
+        if actual.get(key) != text(expected, f'requires.{key}'):
+            gaps.append(f'capture.{key}：计划 {expected}，实录 {actual.get(key, "缺失")}')
+    if (required or source == 'client') and not filled(row.get('trace')):
+        gaps.append('缺 trace：请定位实际场景、触发与取景的原始记录')
+    if case['track'] == 'game_draw':
+        if case['mode'] != 'record' or source != 'client':
+            raise ValueError('game_draw 仅用于实机提交记录，须用 client 和 record')
+        submission = row.get('submission', {})
+        if not isinstance(submission, dict):
+            raise ValueError('submission 须为同帧实际提交记录')
+        if 'absence' in submission:
+            if row.get('verdict') != 'reject' or 'call' in submission:
+                raise ValueError('submission.absence 仅用于已证实未提交的 reject，不能与 call 并填')
+            fields = ('frame', 'stage', 'absence')
+        else:
+            fields = ('frame', 'stage', 'program', 'target', 'depth', 'blend', 'call')
+        for field in fields:
+            if not filled(submission.get(field)):
+                gaps.append(f'缺 submission.{field}：请追到触发帧的实际绘制或派发')
+
+
+def check_audit(case, row, folder, result):
+    """按最终报告的原索引做差集。相交候选只要求复核，不能自动判穿模。"""
+    gaps = result['gaps']
+    inputs, clips = case['inputs'], case['clips']
+    if not isinstance(inputs, dict) or not filled(inputs.get('geo')) or not isinstance(clips, list):
+        raise ValueError('audit 计划需 inputs（至少含 geo 摘要）和完整 clips 名单，静态模型填 []')
+    if not filled(row.get('media')):
+        return None
+    path = folder / row['media']
+    if not path.is_file() or sha256(path) != row.get('audit_sha256'):
+        gaps.append('缺原始模型审计报告或 audit_sha256 不符')
+        return None
+    audit = json.loads(path.read_text(encoding='utf-8-sig'))
+    if not isinstance(audit, dict) or audit['sha256'] != inputs:
+        gaps.append('审计输入与交付资源 inputs 不符')
+        return None
+    if not isinstance(audit['clips'], dict) or not isinstance(audit['skipped'], dict):
+        raise ValueError('模型审计 clips 和 skipped 须为对象')
+    if not all(filled(name) for name in clips) or len(set(clips)) != len(clips):
+        raise ValueError('clips 须列出不重复的片段名，工程内重名片段用报告中的位置标识')
+    if (set(audit['clips']) | set(audit['skipped'])) != set(clips):
+        gaps.append('审计片段与完整 clips 名单不符，请检查是否漏扫或只扫了选段')
+    resolved = row.get('resolved', {})
+    if not isinstance(resolved, dict):
+        raise ValueError('resolved 须按原报告索引记录复核依据')
+    pending = []
+
+    def reconcile(prefix, items):
+        if not isinstance(items, list):
+            raise ValueError(f'模型审计 {prefix} 须为数组')
+        for i in range(len(items)):
+            key = f'{prefix}/{i}'
+            if not filled(resolved.get(key)):
+                pending.append(key)
+
+    surfaces = []
+    reconcile('manual', audit['manual'])
+    for i, face in enumerate(audit['faces']):
+        if face['kind'] == 'opposed' and not filled(resolved.get(f'faces/{i}')):
+            pending.append(f'faces/{i}')
+        if face['kind'] in ('near', 'coplanar'):
+            surfaces.append(f'faces/{i}')
+    for name, clip in audit['clips'].items():
+        for field in ('risks', 'opposed'):
+            reconcile(f'{field}/{name}', clip[field])
+        surfaces.extend(f'faces/{name}/{i}' for i in range(len(clip['faces'])))
+    coverage = [f'notes/{i}' for i in range(len(audit['notes']))] + [f'skipped/{n}' for n in audit['skipped']]
+    # 不改写扫描器的阻断。只允许逐面举证原组合在实际渲染中不存在共同覆盖。
+    for key in coverage + surfaces:
+        proof = resolved.get(key)
+        if (not isinstance(proof, dict) or not all(filled(proof.get(k)) for k in ('geometry', 'render')) or
+                (key.startswith('faces/') and proof.get('exclusion') not in ('mutually_exclusive', 'disjoint_fragments'))):
+            pending.append(key)
+    if pending:
+        gaps.append(f'模型尚有 {len(pending)} 项未核销，含：' + '、'.join(pending[:5]))
+    blockers = audit['blockers']
+    result.update(blockers=blockers, skipped=list(audit['skipped']), pending=len(pending))
+    if (audit['blocked'] != bool(blockers) or bool(coverage) != ('coverage' in blockers) or
+            bool(surfaces) != ('surface' in blockers) or set(blockers) - {'surface', 'coverage'}):
+        raise ValueError('模型审计阻断与原明细不符，请复扫最终资源')
+    if set(surfaces).intersection(pending):
+        gaps.append('尚有未排除的重面或近面，须修正复扫；误报须逐面核对真实同绘范围')
+        return True
+    return False
+
+
 def check_review(plan_path, evidence_path):
     plan, evidence = read_record(plan_path), read_record(evidence_path)
     cases, rows = plan['cases'], evidence['records']
@@ -407,44 +509,66 @@ def check_review(plan_path, evidence_path):
     cases, rows = keyed(cases), keyed(rows)
     if rows.keys() - cases.keys():
         raise ValueError('计划外记录请先补入验收表：' + ', '.join(sorted(rows.keys()-cases.keys())))
+    if plan['source'] == 'client' and all(c.get('source') == 'offline' for c in cases.values()):
+        raise ValueError('实机计划缺实机项；只核对离线材料时请用 source=offline')
+    digest = sha256(plan_path)
     results = []
     for key, case in cases.items():
         row = rows.get(key, {})
         gaps = []
-        result = dict(id=key, relation=text(case['relation'], 'relation'), gaps=gaps)
+        source = case.get('source', plan['source'])
+        if source != plan['source'] and not (plan['source'] == 'client' and source == 'offline'):
+            raise ValueError('仅实机计划可另列 source=offline 的独立检查')
+        visual = case['mode'] not in ('record', 'audit')
+        result = dict(id=key, relation=text(case['relation'], 'relation'), source=source, gaps=gaps)
         for field in ('track', 'condition'):
             text(case[field], field)
-        if case['track'] == 'unverified' or (plan['source'] == 'client' and case['track'] == 'standalone_opengl'):
+        if case['track'] == 'unverified' or (source == 'client' and case['track'] == 'standalone_opengl'):
             raise ValueError(f'{key} 的 track 须为已核实来源；source=client 需要实机记录，standalone_opengl 仅用于离线检查')
-        matches = (plan['source'] == evidence['source'] and row.get('build') == build and
-                   all(row.get(k) == case[k] for k in ('track', 'condition')))
-        if not matches:
+        if not visual and (case['track'] in ('main_screen', 'independent_rig', 'standalone_opengl') or
+                           'turn' in case or 'metric' in case):
+            raise ValueError(f'{key} 画面及运动关系须用 still、motion 或 smooth 核对原帧')
+        if (case['mode'] == 'audit') != (case['track'] == 'model_audit') or (case['mode'] == 'audit' and source == 'client'):
+            raise ValueError('模型报告须用离线 audit 模式和 model_audit 轨道')
+        if (plan['source'] != evidence['source'] or row.get('source', evidence['source']) != source or
+                row.get('build') != build or any(row.get(k) != case[k] for k in ('track', 'condition'))):
             gaps.append('records 缺本项记录' if not row else '请核对与计划不符的 source、build、track 或 condition')
+        check_capture(case, row, source, gaps)
         if 'turn' in case and row.get('driver') != text(case['driver'], 'driver'):
-            matches = False
             gaps.append('转向主体 driver 缺失或与计划不符')
-        absent = [field for field in ('media', 'observed', 'bad', 'boundary', 'reviewer')
-                  if not isinstance(row.get(field), str) or not row[field].strip()]
+        matches = not gaps
+        if (plan['source'] == 'client' or 'plan_sha256' in evidence) and evidence.get('plan_sha256') != digest:
+            gaps.append('plan_sha256 缺失或与冻结计划不符，请核对原始委托和必验项')
+        fields = ('media', 'observed', 'bad', 'boundary', 'reviewer') if visual else ('media', 'observed')
+        absent = [field for field in fields if not filled(row.get(field))]
         gaps.extend('缺 ' + field for field in absent)
+        author = plan.get('author')
+        if visual and (plan['source'] == 'client' or 'author' in plan):
+            if not filled(author) or author.strip().casefold() == str(row.get('reviewer', '')).strip().casefold():
+                gaps.append('画面需记录制作方 author，并由独立 reviewer 复核')
         if row.get('covered') is not True:
             gaps.append('covered：待确认该视角覆盖目标层')
-        if case['mode'] != 'still' and row.get('continuous') is not True:
-            gaps.append('continuous：待确认原速回放完整且关键动作无漏段')
-        result.update(check_segment(case, row.get('frames', []), gaps))
+        audit_failure = False
+        if visual:
+            if case['mode'] != 'still' and row.get('continuous') is not True:
+                gaps.append('continuous：待确认原速回放完整且关键动作无漏段')
+            result.update(check_segment(case, row.get('frames', []), gaps))
+        elif case['mode'] == 'audit' and matches:
+            audit_failure = check_audit(case, row, evidence_path.parent, result)
+            matches = audit_failure is not None
         verdict = row.get('verdict')
         if verdict not in ('accept', 'reject'):
             gaps.append('待独立复核，并在 verdict 记录 accept 或 reject')
-        visible_failure = False
-        if verdict == 'reject':
+        failure = verdict == 'reject' and 'media' not in absent and 'observed' not in absent
+        if visual and verdict == 'reject':
             first = row.get('first')
             if type(first) is not int or not any(f['index'] == first for f in row.get('frames', [])):
                 gaps.append('reject 需用 first 标明首次违和原帧，值须对应 frames 中的 index')
-            elif 'media' not in absent and 'observed' not in absent:
-                visible_failure = True
+                failure = False
             result['first'] = first
         result.update(media=row.get('media'), observed=row.get('observed'), verdict=verdict)
         # 来源匹配且覆盖目标层时，可见反例优先于采样或其他证据缺口。
-        if matches and row.get('covered') is True and visible_failure:
+        if audit_failure or (matches and row.get('covered') is True and failure):
             result['status'] = '退回'
         elif gaps:
             result['status'] = '缺证'
@@ -456,7 +580,8 @@ def check_review(plan_path, evidence_path):
             result['status'] = '复核记录齐全'
         results.append(result)
     status = next(s for s in ('退回', '缺证', '待复核', '复核记录齐全') if any(r['status'] == s for r in results))
-    return dict(source=evidence['source'], build=build, plan_sha256=sha256(plan_path), status=status,
+    return dict(source=evidence['source'], build=build, plan_sha256=digest, status=status,
+                blocking_ids=[r['id'] for r in results if r['status'] != '复核记录齐全'],
                 missing=sum(bool(r['gaps']) for r in results),
                 flagged=sum(r['status'] in ('退回', '待复核') for r in results), results=results)
 
@@ -483,7 +608,7 @@ def main():
     palette.add_argument('--roi', type=int, nargs=4, metavar=('L', 'T', 'R', 'B'), help='选区左、上、右、下像素边界，右下不含；默认整图')
     trace = commands.add_parser('trace', help='检查单向运动段的缺帧、时间回退和反向位移，定位最大顺向步长')
     trace.add_argument('record', type=Path, help='单向段 JSON，含 source、direction、tolerance 和至少 3 帧的 frames（frame、time、value）')
-    review = commands.add_parser('review', help='对照预先列出的关系逐项核对原帧、偏差与人工复核缺口')
+    review = commands.add_parser('review', help='对照冻结计划核对取证条件、原帧、模型审计与独立检查，列出阻断项')
     review.add_argument('plan', type=Path, help='预先固定的验收计划 JSON，含 source、build 和非空 cases')
     review.add_argument('evidence', type=Path, help='原帧观测 JSON，含 source 和按计划 id 对应的 records')
     args = parser.parse_args()

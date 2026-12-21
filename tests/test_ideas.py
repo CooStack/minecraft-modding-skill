@@ -202,6 +202,9 @@ def test_visual_counterexamples_reach_their_checks():
         ('穿过护盾时边界跟着镜头', '世界锚定与观察者反馈', '绕行'),
         ('冲击源离屏后全局反馈消失', '世界锚定与观察者反馈', '转身'),
         ('第三人称前推时手在后撤', '双手持物与切槽过渡', '只看手臂'),
+        ('玩家检视动画', '双手持物与切槽过渡', '关键部件遮挡'),
+        ('拉弦时箭头偏转', '装填物与驱动', '实际出射方向'),
+        ('半透明遮挡', '着色器试作与效果验证', '按介质分验'),
         ('火灭后余烟瞬间消失', '动画的节奏与爆发力', '有效寿命'),
         ('原速录像漏帧', '动画的节奏与爆发力', '补采样'),
         ('紧握时的材质辨识', '在相邻面试画不同材质', '实际尺寸'),
@@ -215,8 +218,19 @@ def test_visual_counterexamples_reach_their_checks():
 
 def test_player_and_world_decisions_in_manual_search():
     for mode in ('guide', 'experience'):
+        delivery = read_cases('从 Blockbench 工程交付原贴图并核对工程，宿主拦截写入', '-v', mode, '--limit', '4')
+        assert delivery[0]['section']=='工程保存与贴图交付'
+        assert '未提供时可用脚本' in delivery[0]['decision'] and '仍须走 MCP' in delivery[0]['boundary']
+        assert not any('拦截' in hit['matched'] for hit in delivery)
         for phrase, anchor, criteria in (
+            ('游戏内动画审查要新增效果 1. 蹲下时的动画 直接飞了', '蹲起与动作叠加', ('先蹲再做', '肩与躯干')),
+            ('玩家站蹲切换时检查空手动作', '蹲起与动作叠加', ('动作中蹲下和起身', '缺层或缺段')),
+            ('玩家潜行时披风错位', '蹲起与动作叠加', ('肩与躯干', '首次偏离')),
             ('动画映射到玩家手臂，游戏隐藏预览臂', '手持动作与切换', ('掌心轴点', '同源采样')),
+            ('给映射臂灰模排 UV', '映射臂与正式图集', ('不占正式图集', '可见护臂')),
+            ('弹弓装填石子动画', '装填物与驱动', ('空载不挂箭', '取消')),
+            ('自动弩炮锁弦后延时装填', '装填物与驱动', ('弩锁住后可松手', '实际装填时刻')),
+            ('拉弓时箭杆伸长', '装填与持物复核', ('实箭整支随弦移动', '父骨缩放')),
             ('藤蔓没有缠绕感', '附着位置与过渡', ('绕过背面', '环箍')),
             ('山谷中的光柱需要泛光', '传递路径与介质形态', ('横向衰减', '硬边警戒线')),
             ('体积雾太工整了', '传递路径与介质形态', ('留空', '均质介质')),
@@ -230,11 +244,12 @@ def test_player_and_world_decisions_in_manual_search():
             assert all(c in card['decision'] + card['check'] + card['boundary'] for c in criteria), card
             assert all(t in phrase for t in card['matched'])
             assert all('迁移时复原行为' not in h.get('section', '') for h in hits)
-        for phrase in ('光束伤害判定', '缠绕技能只改冷却', '手持提灯静态模型', '常驻黑白材质',
-                       '树叶模型，只改颜色', '给骷髅做双手持物的攻击动画', '只改激光枪模型的外观，不做特效'):
+        for phrase in ('光束伤害判定', '缠绕技能只改冷却', '手持提灯静态模型', '常驻黑白材质', '弩箭配方', '拉弓音效', '画一张弹弓图标',
+                       '树叶模型，只改颜色', '给骷髅做双手持物的攻击动画', '只改激光枪模型的外观，不做特效',
+                       '玩家潜行时只改移速', '狐狸蹲下起跳动画错位', '第三人称看骷髅蹲下射击动画'):
             for hit in read_cases(phrase, '-v', mode, '--limit', '4'):
                 assert not any('#' + anchor in hit.get('evidence', '') for anchor in (
-                    '手持动作与切换', '附着位置与过渡', '传递路径与介质形态', '瞬时画风突变与冲击帧设计', '局部厚薄比例'))
+                    '蹲起与动作叠加', '手持动作与切换', '装填物与驱动', '附着位置与过渡', '传递路径与介质形态', '瞬时画风突变与冲击帧设计', '局部厚薄比例'))
 
 
 def test_impact_style_routes():

@@ -76,7 +76,7 @@ Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-gu
 
 > 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.16.3)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.16.7)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
 
 DSH 的 **Modding Guide → 建模风格 → 分辨率偏向** 默认开启，开关自动保存。关闭后停用首选分布与锁定，重新开启恢复已保存的节点和比例，不影响其他风格设置。
 
@@ -150,7 +150,10 @@ python -X utf8 scripts/mc_ideas.py -m farmers-delight -v 1.21.1 --focus sources
 - 普通接口禁止使用模组命名空间。仅当 Mixin 向原版或其他模组类注入新方法时，允许注入方法及对应接口声明使用 `modid$method` 或 `modid_method` 防止冲突。
 
 ## 关于工具
-- 使用 Blockbench 建模时，优先使用当前会话实际可用的 Blockbench MCP，先核实工具及参数，不猜测接口；工具不可用或能力不足时说明限制，再使用可用且已获授权的替代方式。
-- Blockbench 建模必须先完成 UV 展开，再按实际 UV 布局或模板绘制；禁止把 UV 移动、堆叠或缩到预画色块上取色。调色板只能辅助选色。保留已有有效展开，新增或修改的面同步处理 UV 和贴图。除核对面与位图的对应关系，还要在最终装配上检查[换视角、开合或运动时才露出的表面](references/blockbench-modeling.md#显露面验收)。
+- [逐关系验收](references/visual-evidence.md#逐关系验收)从实际操作列出必验项，交付前核对采集条件、原帧、模型审计和独立检查。`visual_evidence.py review` 列出阻断编号；旧实机记录须补计划摘要、制作方和真实触发证据。失败退回，缺证待验，保留已验证的分项结果。
+- 游戏内玩家动画必查[蹲起与动作叠加](references/visual-evidence.md#蹲起与动作叠加)：既要先蹲再做动作，也要在动作中蹲下和起身。即便手还握着物品，也要看整条手臂有没有离开肩膀。
+- [建模方式](references/blockbench-modeling.md#prioritize-the-available-blockbench-mcp)取决于当前智能体的工具目录。提供 Blockbench MCP 时必须用它建模、修改与导出；未提供时可用脚本或其他获准方式读写工程，无需安装 MCP。已提供但断线、缺少某项操作或写入被拦截时，仍按有工具处理。两种环境执行相同的质量验收。
+- 弓弩等按[装填物与驱动](references/encounter-review.md#装填物与驱动)区分本体与弹药，检查空载、接触、释放和打断。手拉弓要看双手如何配合；[纯映射臂](references/blockbench-modeling.md#映射臂与正式图集)保留灰模与轨道，不为它画皮肤或占用武器图集。
+- Blockbench 模型贴图必须先完成 UV 展开，再按实际 UV 布局或模板绘制；禁止把 UV 移动、堆叠或缩到预画色块上取色。调色板只能辅助选色。保留已有有效展开，新增或修改的面同步处理 UV 和贴图。除核对面与位图的对应关系，还要在最终装配上检查[换视角、开合或运动时才露出的表面](references/blockbench-modeling.md#显露面验收)。
 - Blockbench 显示变换未被明确指定时，方块必须使用默认方块预设，武器必须使用武器预设。涉及 GUI、第一人称等显示修改时，也以对应预设为基础，仅覆盖用户明确要求的设置；不得自行设计其余位置的旋转、平移或缩放，也不得覆盖范围外已有的用户指定设置。必须核实当前环境中的预设及保存、导出结果，不能凭记忆编造预设参数。
 - 查 1.21.1 的类和方法用 [Mojang 映射源码索引](references/minecraft-1.21.1/atlas/index.md)。查工程内的[方法调用方](scripts/find_callers.py)或 [Kotlin 扩展](scripts/find_kotlin_extensions.py)，用对应脚本限定源码根目录和目标类型。

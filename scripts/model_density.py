@@ -112,6 +112,13 @@ def measure(model, texture, report=None):
         box = isinstance(cube.get('uv'),list) if geo else bb and cube.get('box_uv',data.get('meta',{}).get('box_uv'))
         faces = cube.get('uv') if geo else cube.get('faces')
         bb_box = bb and box
+        if report is not None and bb and faces:
+            # False 是未绑定，None 是禁用，索引 0 仍是有效绑定；缺字段不推断。
+            refs = [face.get('texture',0) for face in faces.values() if face.get('texture',0) is not None]
+            if refs and all(ref is False for ref in refs):
+                report['gaps'].append(dict(part=label,name=cube.get('name'),path=part['path'],
+                                           reason='方盒未绑定贴图，核对是否仅作映射；成品可见面须补查绑定'))
+                continue
         if bb_box and faces and any('uv' in face for face in faces.values()):
             box = False
         if box:

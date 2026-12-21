@@ -39,7 +39,9 @@ DOMAINS = {
     'transmission': '机械结构 机械传动 连杆 传动比 齿轮 曲柄 啮合 机械臂 匀速旋转 联动旋转',
     'pose': '动画僵硬 动作发飘 停姿 蓄势 待机僵硬 动态停顿 定拍 预备姿态',
     'easing': '动画没力度 自动缓动 曲线平缓 提前减速 运动弧线 轨迹对照 插值降级 击停 拖影 强调帧 smear spline',
-    'held_motion': '手持物品动画 手臂映射 预览手臂 预览臂 基础握姿 握持控制骨骼 单手持物 双手持物 双手握持 第一人称动画 第三人称手臂 手臂拉伸 手臂过长 切槽 换弹 检视动画 持物动画 握点漂移 手在后撤',
+    'held_motion': '手持物品动画 手臂映射 映射臂 预览手臂 预览臂 基础握姿 握持控制骨骼 单手持物 双手持物 双手握持 第一人称动画 第三人称手臂 手臂拉伸 手臂过长 切槽 换弹 检视动画 持物动画 握点漂移 手在后撤',
+    'loaded_ammo': '装填表现 搭箭 拉弦 拉弓 弓弦 弩箭 弩矢 箭杆 箭尾 弹弓 弹丸 上弦 离弦',
+    'bb_io': '工程原生读写 导出贴图 保存工程 导出工程 工程写入',
     'motion': '运动轨迹 惯性 支撑转换 速度变化 加速 减速 急停 换向 转向 离地 着陆 起飞 落地',
     'response': '恢复力 弹性 振荡 阻尼 弹簧 回弹 回摆 抖动 震颤 振动 次级运动',
     'wing': '扑翼 上扑 收翼 翼腕 振翅 翼展 翼尖 扇翅 翅膀 下扑 flapping',
@@ -115,7 +117,8 @@ CONDITIONS = [('machine storage', 'block save'), ('machine gui', 'sync'), ('chun
 VFX = ('particle', 'shader', 'vfx_light', 'vfx_volume', 'vfx_space', 'vfx_review', 'impact_frame', 'vfx_timing', 'camera')
 # 标记只管适用范围，不限制可检索的线索，也不提供排序加分。
 BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in (
-    'creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context', 'corolla', 'asset_review', 'relation', *VFX)}
+    'creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context', 'corolla', 'asset_review', 'relation',
+    'loaded_ammo', 'bb_io', *VFX)}
 FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
@@ -261,22 +264,79 @@ def surface_edit(part):
             re.search(r'颜色|配色|改色|换色|重着色|贴图|纹理|木纹|recolou?r|textures?', part, re.I))
 
 
-def held_motion_cues(part, previous):
+AMMO_AXIS = re.compile(r'(?:箭[头杆身尾羽矢]|弩矢|弓身|弩身|弓臂|弹丸|弓|弩)的?(?:朝向|方向|指向|偏转|反了|歪了|对不上)')
+GRIP_FAULT = re.compile(r'遮挡|挡住|遮住|盖住|只能?看[到见]|太[大小]|比例不对|朝向|方向反|方向错')
+
+
+def loaded_ammo_cues(part):
+    """装填物的外观、运动或交接；排除只借题材的图标、音效与数值。"""
+    if FLAT_ART.search(part) or surface_edit(part) or re.search(r'进度条|上弦月|鞠躬|提琴|乐器|琴弓|弓弦乐', part):
+        return []
+    # 区分“给动作配音/做粒子动画”和“制作动作和特效”。
+    if (re.search(r'配音|音效|声音|粒子|特效|\bvfx\b', part) and not
+            re.search(r'建模|模型|骨骼|(?:动画|动作)[和与及、]|[和与及、](?:动画|动作)', part)):
+        return []
+    weapon = re.search(r'弹弓|弓弩|弓箭|(?<!琴)(?<!鞠)(?<!眉)弓(?!形|步|腰|背|着身)|弩|\b(?:bow|crossbow|longbow|shortbow|slingshot)\b', part)
+    payload = re.search(r'(?<!火)箭(?:矢|杆|身|尾|羽)|弩矢|弹丸|装填物|外[露挂]弹药|\bnock\b|(?:空载|待机|射出后|放箭后).{0,6}有箭', part)
+    draw = re.search(r'搭箭|放箭|离弦|拉弦|拉弓|开弓|撒放|弓弦', part)
+    loading = re.search(r'装填|装弹|上弦', part)
+    if not (weapon or payload or draw or (loading and re.search(r'弹药|石[子块]|投石|发射', part))):
+        return []
+    # 准星可用作显示轴的独立参照；只改准星或飞行判定不需要装填指导。
+    axis = AMMO_AXIS.search(part)
+    if '准星' in part and not axis:
+        return []
+    visual = re.search(r'建模|模型|造型|动画|动作|骨骼|挂点|渲染|装填表现|显隐|常驻|残留|留在弦|拉伸|伸长|变长|缩放|'
+                       r'浮空|脱手|脱离|一直在|还在|[还仍也]有箭|自己拉|自己动|不像箭|\b(?:models?|animations?|bbmodel)\b', part)
+    if not visual and not re.search(r'伤害|弹道计算|飞行判定|附魔|配方|数值', part):
+        if draw or re.search(r'第[一三]人称|持握|手持|持物|视角|检视', part):
+            visual = axis or re.search(r'(?:没有|缺少|缺了|看不见|看不到|只有).{0,5}手|(?:手|前臂|袖口|手臂).{0,4}挡', part)
+    if not visual and weapon and not re.search(r'伤害|配方|冷却|附魔|数值|计时|逻辑|弹药数', part):
+        visual = re.search(r'(?:做|制作|设计)一把|锁弦.{0,8}装[填弹]|(?:审查|检查).{0,8}(?:拉弓|空载|锁弦)|(?:箭|弹丸).{0,6}显示|显示.{0,6}(?:箭|弹丸)', part)
+    if not visual:
+        return []
+    return list(dict.fromkeys(m[0] for m in (weapon, payload, draw, loading, visual) if m))
+
+
+OTHER_ACTOR = re.compile(r'非玩家|不是玩家|生物|怪物|动物|骷髅|僵尸|村民|傀儡|机械手?臂|机器人|\b(?:mob|npc)\b', re.I)
+CROUCH = re.compile(r'蹲下|下蹲|蹲姿|潜行|站蹲|蹲起|蹲着|一蹲')
+RELATION_FAULT = re.compile(r'乱飘|飘[走飞在]|飞了|漂移|偏离|错位|脱离|脱手|浮空|悬空|折角|对不上|不对齐|不一致|跟不上|缺层|看不见着色器|重复起势|两次检视')
+
+
+def motion_actor(context):
+    # 观战者和被攻击的目标不决定动作发起者。
+    actor = re.split(r'攻击(?!动画|动作)|击中|命中|打中|挥向|瞄准|指向', context, maxsplit=1)[0]
+    actor = re.sub(r'玩家(?:的)?(?:视角|视野|镜头|观战|看到|看见|被)', '', actor)
+    return actor, re.search(r'(?<!非)(?<!不是)玩家|真手', actor)
+
+
+def held_motion_cues(part, previous, ammo):
     """只匹配玩家的持物动作。"""
     if FLAT_ART.search(part) or re.search('静态|雕像', part) or (surface_edit(part) and not re.search('映射|动作轨道', part)):
         return []
     # 省略持物者的动作续句沿用上句主体。被攻击的目标和观察视角都不决定持物者。
     context = part
-    if previous and re.match(r'(?:(?:它|他|她|其)的?)?(?:[单双左右]手|手持|持物|换握|检视|换弹|切槽|手臂)', part):
+    if previous and re.match(r'(?:(?:它|他|她|其)的?)?(?:[单双左右]手|手持|持物|换握|检视|换弹|切槽|手臂|拉弓|开弓|搭箭|拉弦)', part):
         context = previous + '，' + part
-    actor = re.split(r'攻击(?!动画|动作)|击中|命中|打中|挥向|瞄准|指向', context, maxsplit=1)[0]
-    # 先取动作发起者，不让观战者或被攻击者覆盖实际持物者。
-    actor = re.sub(r'玩家(?:的)?(?:视角|视野|镜头|观战|看到|看见|被)', '', actor)
-    player = re.search(r'(?<!非)(?<!不是)玩家|真手', actor)
-    if not player and re.search(r'非玩家|不是玩家|生物|怪物|动物|骷髅|僵尸|村民|傀儡|机械手?臂|机器人|\b(?:mob|npc)\b', actor, re.I):
+    actor, player = motion_actor(context)
+    if not player and OTHER_ACTOR.search(actor):
+        return []
+    # 空手动作也有手臂轨道；只有实际持物、交接或明确要求映射时才查握姿。
+    if re.search(r'空手|徒手|结印|不拿物品', context) and not (ammo or re.search(
+            r'手持|持物|握[持点姿]|换握|切槽|换弹|映射|预览臂', context)):
+        return []
+    if ammo and not player and not re.search(r'真手|预览臂|手臂映射|映射臂|第一人称', actor):
+        # 装填卡已说明手拉动作。持物者不明时，不预设使用玩家骨架。
         return []
     if direct := matches(part, {'held_motion': DOMAINS['held_motion']}):
         return direct['held_motion']
+    if ammo and re.search(r'动画|动作|拉弓|开弓|拉弦|撒放|弓弦自己拉', part):
+        return ammo
+    view = re.search(r'第[一三]人称|手持|持物|检视|持握', part)
+    limb = re.search(r'前臂|手臂|袖口|袖层|手掌|握柄|弓身|弓臂', part)
+    fault = GRIP_FAULT.search(part)
+    if view and limb and fault:
+        return [view[0], limb[0], fault[0]]
     arm = re.search(r'双手手持|双手操作|双手(?=挥)|预览臂|真手', part)
     if not arm and (player or re.search(r'第一人称|第三人称|映射|握姿|换握|检视|持物', part)):
         arm = re.search(r'手臂|双臂|左右臂|手持|持物|[左右双]手', part)
@@ -345,23 +405,82 @@ def visual_effects(text):
     return result
 
 
+def blockbench_io(part):
+    """只匹配工程或其资源的读写，区分“导出的模型”和“导出模型”。"""
+    target = r'(?:bbmodel|blockbench|模型|工程|贴图|纹理|原图|png|动画|geo(?:\.json)?\b|json\b)(?!配置|代码|插件)'
+    return re.search(rf'(?:提取|交付|保存|直写|写入|导出(?!的|后|时的|品|件)).{{0,8}}?{target}|'
+                     rf'(?:直接|脚本|python|javascript)\s*(?:可以|能否|能)?(?:建模|(?:生成|创建|修改|编辑|修复).{{0,6}}?{target})|'
+                     r'(?:直写|写入|导出|直接(?:修改|编辑|生成))(?=\s*(?:$|吗|么|呢|已拦截|被拦截|功能|失败|受阻))', part)
+
+
+def player_pose_cues(context, fault):
+    """蹲起时的最终动作；区分动作主体、观察者和仅借动作触发的其他效果。"""
+    pose = CROUCH.search(context)
+    motion = re.search(r'动画|动作', context)
+    review = re.search(r'审查|检查|验收|回看', context)
+    if not pose and not (motion and review):
+        return []
+    if surface_edit(context) or re.search(
+            r'脚步声|音效|移速|容量|数量|静态|雕像|(?:烟雾|药水|粒子|镜头)动画', context):
+        return []
+    actor, player = motion_actor(context)
+    if not player and OTHER_ACTOR.search(actor):
+        return []
+    identified = player or re.search(r'第[一三]人称|[主副]手', actor)
+    # 主动审查玩家动画也要提醒，不能等到使用者先报告蹲姿故障。
+    if not pose:
+        return [identified[0], motion[0], review[0]] if identified else []
+    # 列表项或追述故障时常省略主语；有其他明确动作主体时不推断为玩家。
+    implicit = re.search(r'(?:^|[，:：.、])\s*(?:(?:mc|minecraft|我的世界|游戏内|实机|检查|回看|审查|验收)\s*)*$',
+                         context[:pose.start()])
+    if not (identified or implicit):
+        return []
+    target = re.search(r'身[体子]|躯干|肩膀?|袖层|披风|挂件|背包|持物|拉弓|举盾|手臂|武器', context)
+    fault = fault or re.search(r'飞出去了|飞走了|偏了|腾空', context)
+    if fault and target:
+        return [pose[0], target[0], fault[0]]
+    if motion and (identified or fault or review):
+        return [pose[0], motion[0]]
+    return []
+
+
 def asset_briefs(positive):
     """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
     result = visual_effects(positive)
     # 混合委托只留确实有动作或形体要求的分句，不能用题材词替代。
     previous = ''
+    project = None
     for part in asset_parts(positive.casefold()):
         if part == '。':
             previous = ''
+            project = None
             continue
-        if cues := held_motion_cues(part, previous):
-            result['held_motion'] = list(dict.fromkeys([*result.get('held_motion', []), *cues]))
-        # 需要同一句中的视觉参照和偏离迹象，不以移动或射线等题材词单独触发。
-        context = previous + '，' + part if previous and re.match(r'(?:在)?(?:移动|走动|转身|急停|转头|转动|换手|切换)', part) else part
+        project = re.search(r'blockbench|bbmodel', part) or project
+        # 动作只作触发条件、模型只作特效载体时，不派发工程修改、装填或手臂任务。
+        effect_only = (re.search(r'(?:播放|触发|加|生成|做|改|调整|制作).{0,6}(?:粒子(?!炮|枪|剑|刀|弓|弩|发射器|武器)|特效|\bvfx\b)|'
+                                 r'(?:粒子|特效)(?:动画|配置)', part) and not
+                       re.search(r'(?:模型|建模|动画|动作)[和与及、]|[和与及、](?:模型|建模|动画|动作)', part))
+        if not effect_only and project and 'bb_io' not in result:
+            operation = blockbench_io(part)
+            if not operation and re.search(r'blockbench[ -]?mcp', part):
+                operation = blockbench_io(previous)
+            if operation:
+                result['bb_io'] = [project[0], operation[0]]
+        if not effect_only:
+            ammo = loaded_ammo_cues(part)
+            if ammo:
+                result['loaded_ammo'] = list(dict.fromkeys([*result.get('loaded_ammo', []), *ammo]))
+            if cues := held_motion_cues(part, previous, ammo):
+                result['held_motion'] = list(dict.fromkeys([*result.get('held_motion', []), *cues]))
+        # 只接续同一操作中的姿态或运动，不靠动作名推断有视觉故障。
+        fault = RELATION_FAULT.search(part)
+        follow = re.match(r'(?:在)?(?:移动|走动|转身|急停|转头|转动|换手|切换|起身)', part) or CROUCH.match(part)
+        context = previous + '，' + part if previous and (follow or (fault and CROUCH.search(previous))) else part
         logic = re.search(r'伤害|配方|冷却|判定|消耗|按键|数值', context)
         if not FLAT_ART.search(context) and (not logic or re.search(r'画面|位置|朝向|方向|束芯|视觉|渲染', context)):
             anchor = re.search(r'枪[口管]|发射口|束[根芯]|射线|光束|投影|底座|黑洞|特效|光环|贴花|光斑|阴影|主手|副手|持物|握点|手臂|检视|机位|摄像头|镜头|视角', context)
-            fault = re.search(r'乱飘|飘[走飞在]|飞了|漂移|偏离|错位|脱离|脱手|浮空|折角|对不上|不对齐|不一致|跟不上|缺层|看不见着色器|重复起势|两次检视', part)
+            if not effect_only and (cues := player_pose_cues(context, fault)):
+                result.setdefault('relation', cues)
             if anchor and fault:
                 result.setdefault('relation', [anchor[0], fault[0]])
         previous = part
@@ -468,13 +587,22 @@ def analyze(prompt):
         direct.pop(domain, None)
     briefs = asset_briefs(positive)
     direct.update(briefs)
+    if 'bb_io' in briefs:
+        if direct.get('mixin') == ['拦截'] and re.search(r'宿主拦截|拦截写入|写入.{0,3}拦截|blockbench\s*mcp\s*被拦截', positive, re.I):
+            direct.pop('mixin')
+        if direct.get('save') == ['保存'] and not re.search(r'保存(?!\s*(?:工程|[^，。；,;\n]*?bbmodel))', positive, re.I):
+            direct.pop('save')
     intents = list(matches(text, INTENTS))
     # 排除骨骼和按键映射，保留 Yarn 等独立迁移线索。
     if direct.get('migration') == ['映射'] and all(
-            re.search(r'手臂|双臂|预览臂|左右臂|真手|[左右双]手|键位|按键', part) and not re.search(r'版本|旧版|新版|混淆|类名|方法名|\bapi\b', part, re.I)
+            re.search(r'手臂|双臂|映射臂|预览臂|左右臂|真手|[左右双]手|键位|按键', part) and not re.search(r'版本|旧版|新版|混淆|类名|方法名|\bapi\b', part, re.I)
             for part in re.split(r'[，。；,;\n]', positive) if '映射' in part):
         direct.pop('migration')
         intents.remove('migrate')
+    if 'held_motion' in briefs and direct.get('proportions') == ['灰模'] and all(
+            re.search('手臂映射|映射(?:用的?)?手臂|映射臂|预览臂|预览手臂', part)
+            for part in asset_parts(positive) if '灰模' in part):
+        direct.pop('proportions')
     if 'vfx_light' in direct and direct.get('energy') == ['能量'] and not re.search(
             r'容量|消耗|能耗|上限|储能|传输|同步|扣除|配方|接口|逻辑|数值', positive):
         direct.pop('energy')
@@ -561,6 +689,13 @@ def analyze(prompt):
     if not visual and not re.search(r'贴图|纹理|动作|姿态|\btextures?\b', positive, re.I) and (
             other or re.search(r'等级|耐力|体力|移速|掉血|伤害|判定|倍率|数值|翻译|本地化|悬停显示|stamina|孵化时间|孵化概率|孵化条件', text)):
         for domain in direct.keys() & (ASSET_MECHANISMS - set(VFX) | {'vfx_timing'}):
+            # “蹲下时背包浮空”中的背包是可见挂件，不能只剩库存规则。
+            if domain == 'relation' and CROUCH.fullmatch(briefs[domain][0]):
+                continue
+            # 已定位到持物画面异常时，“物品”或“方向不一致”不能把它降成纯逻辑问题。
+            if domain in ('held_motion', 'loaded_ammo') and any(
+                    GRIP_FAULT.fullmatch(t) or AMMO_AXIS.fullmatch(t) for t in briefs.get(domain, ())):
+                continue
             direct.pop(domain)
     if direct.get('worldgen') == ['结构'] and direct.keys() & MEDIA_DOMAINS:
         direct.pop('worldgen')
