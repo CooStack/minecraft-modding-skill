@@ -5,7 +5,7 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.16.9`.
+Skill version: `4.16.12`.
 
 缺版本用 `1.0`，改规则递增并同步激活语及 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `4.16.9`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射依赖、插件或导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (4.16.9)`
+`我已知道这是一个MC项目 (4.16.12)`
 
 ## Outcome-driven task routing
 
@@ -43,7 +43,7 @@ Skill version: `4.16.9`.
 | API、Yarn、框架、源码或旧知识库 | [精确查询](references/agent-lookup-guide.md#精确查询)及对应库章节；原版 1.21.1 Mojmap → 26.4 先用[迁移查询](references/agent-lookup-guide.md#迁移查询) |
 | 设计、诊断或实现有实际选择 | [方案取舍](references/agent-lookup-guide.md#方案取舍)；像素、建模、代码按[风格](references/styles.md)选用，偏好只补未指定项，缺省自动 |
 | 创作、归纳、功能设计、扩展、互操作或资产风格研究 | [选证据](references/agent-lookup-guide.md#从问题选择证据)，后四项并查原版和[社区](references/agent-lookup-guide.md#社区与互操作)，音色见下，GeckoLib 查库与消费者。说明取舍 |
-| 音效创作、修改或听评 | [按效果设计与取材](references/sound-design.md)，不限 MC 风格；[分项验收](references/sound-review.md)，分别记录测量与听辨结果 |
+| 音效创作、修改或听评 | [设计取材](references/sound-design.md)不限 MC 风格，扩量前先辨识；[分项验收](references/sound-review.md)分记测量与听辨 |
 | 创建模组或功能，含一句话主题 | [创作流程与默认值](references/agent-development.md#one-sentence-mod-creation)，创意留白自行决定，不把新项目默认值用于迁移 |
 | 新玩法、回归、移植、性能 | [首个检查](references/agent-development.md#choose-the-first-useful-check)；改变行为按[机制选择](references/agent-development.md#choose-a-minecraft-mechanism)判断 |
 | 子智能体审查 | [§12](references/agent-decisions.md#12-sub-agent-reviews-must-cover-behavior-and-skill-compliance) 分报功能与规则，主智能体复核 |

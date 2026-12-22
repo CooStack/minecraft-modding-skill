@@ -53,13 +53,23 @@ def render():
     full = plain + ice
     gain = .68 / peak(full)
     bed = .03*air(430, 280, 4*RATE) + .016*air(2400, 1480, 4*RATE)
+    # 独立参照：同一扣合时点，试用颗粒逐片受压碎裂，避开原来的扫频与降调振铃。
+    stress = np.interp(t, [0, .08, .38, .443, LOCK, .525, .8], [0, 0, .039, 0, 0, .051, 0])
+    fracture = stress * air(1750, 1150, len(t))
+    fracture += .25*air(310, 240, len(t))*attack*np.exp(-x/.047)
+    for delay in np.r_[0., rng.exponential(.038, 52)]:
+        n = round((LOCK+delay)*RATE)
+        width = round(rng.uniform(.001, .011)*RATE)
+        grain = air(rng.uniform(2100, 8600), 1600, width)
+        fracture[n:n+width] += grain * np.hanning(width) * (.12*np.exp(-delay/.052))
     return {'seal': full*gain, 'without-ice': plain*gain, 'pull': pull*gain,
-            'contact': (body+click)*gain, 'ice': ice*gain, 'bed': bed}
+            'contact': (body+click)*gain, 'ice': ice*gain, 'bed': bed,
+            'fracture': fracture*(.68/peak(fracture))}
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('out', type=Path, help='新目录，写入成品、去冰质层对照、三条分轨和背景（48 kHz 单声道 WAV）')
+    parser.add_argument('out', type=Path, help='新目录，写入成品、去层对照、独立参照、三条分轨和背景（48 kHz 单声道 WAV）')
     args = parser.parse_args()
     sounds = render()
     args.out.mkdir(parents=True, exist_ok=False)

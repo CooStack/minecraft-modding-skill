@@ -586,16 +586,41 @@ def inventory_regions(text):
     return matches(' '.join(visible), {'inventory_ui': DOMAINS['inventory_ui']})
 
 
+# 排除“合成感应器”等实际合成动作，保留同句的其他配方线索。
+SYNTHETIC_TONE = re.compile(r'合成感(?!应|知)')
+SOUND_REVIEW = re.compile(
+    r'试听|听评|盲听|听感|爆音|削波|刺耳|糊成|听不清|盖住|遮蔽|接缝|相消|破音|音画不同步|单薄|太薄|塑料感|听起来|'
+    r'听不(?:太)?出|误听|(?:没(?:有)?|缺(?:少|乏)?)(?:力度|重量感?|低音|低频|材质感|距离感|空间感)|'
+    rf'{SYNTHETIC_TONE.pattern}|(?:回声|混响)太(?:大|重|强|长)|(?:和|跟|与)画面不(?:符|搭|合|匹配|协调)|'
+    r'同质化|听着像|听上去|不好听|听着不对|太闷|太尖|(?:声|声音|音效|音色|音频|声效|提示音)的?像素感太强|'
+    r'(?:尾音|结尾|收尾)(?:怎么|太|直接|突然|就)*(?:生硬|没声|断掉|消失)')
+SOUND_SIMILARITY = r'(?:全都?|都)?(?:像(?=[^素\s，。；！？])|太像|一样|一模一样|分不清|太怪)'
+SOUND_EDIT = re.compile(r'调(?!用)|修改?|改|优化|缩短|延长|增强|减弱|重做')
+SOUND_DESCRIPTION = re.compile(rf'(?:但是?|可是|不过)?(?:有点?|很)?(?:{SOUND_REVIEW.pattern}|听着|结尾|收尾|尾音)')
+SOUND_SOURCE = re.compile(r'[一-鿿]?(?![无静噪的])[一-鿿]声|[一-鿿]响(?<!影响)')
+
+
+def sound_parts(text):
+    """保留紧跟声源的省略主语听感；遇到新对象、接入动作或句号即分开。"""
+    text = re.sub(r'[，,]\s*', lambda m: ' ' if SOUND_DESCRIPTION.match(text, m.end()) else m[0], text)
+    return re.split(r'[，。；,;!！?？\n]|并且?(?=在|接入|注册|播放|调用|触发|添加|实现|设置)', text)
+
+
 def analyze(prompt):
     prompt = prompt[:8192]
     excluded = ' '.join(EXCLUDE.findall(prompt))
     positive = EXCLUDE.sub(' ', prompt)
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
-    direct = matches(text, DOMAINS)
+    direct = matches(SYNTHETIC_TONE.sub(' ', text), DOMAINS)
     # “给齿轮配咬合声”有听觉委托；“无声”“声明”“生成噪声贴图”则没有。
-    for part in re.split(r'[，。；,;!！?？\n]', positive):
-        if re.search(r'设计|制作|做|创作|合成|配(?!置|方|色)|验收|试听|听感|审听|听不清|刺耳', part):
-            for match in re.finditer(r'[一-鿿](?![无静噪])[一-鿿]声(?=$|[的和与、并太，。；！？\s])|[一-鿿]响(?=$|[的和与、并太\s])(?<!影响)', part):
+    for part in sound_parts(positive):
+        if SOUND_REVIEW.search(part) or SOUND_EDIT.search(part) or re.search(r'设计|制作|做|创作|合成|配(?!置|方|色)|验收|审听|声'+SOUND_SIMILARITY, part):
+            for match in SOUND_SOURCE.finditer(part):
+                tail = part[match.end():]
+                if tail and not (re.match(r'完全|变体|[的和与、并太听没缺都像\s]', tail) or SOUND_DESCRIPTION.match(tail)):
+                    continue
+                if match[0].endswith('声') and re.match(r'像(?:和|与|宽度|位置|偏|居中|调|设|$)', tail):
+                    continue
                 if match[0] not in direct.setdefault('sound', []):
                     direct['sound'].append(match[0])
     direct.pop('inventory_ui', None)
@@ -765,26 +790,30 @@ def analyze(prompt):
 
 
 def sound_cues(text, terms, review):
-    """区分制作、听评与程序接入。只使用同一分句里的声音对象和任务证据。"""
+    """区分制作、听评与程序接入。用同一任务里的声音对象和动作共同判断。"""
     if not terms:
         return []
-    for part in re.split(r'[，。；,;!！?？\n]|并且?(?=在|接入|注册|播放|调用|触发|添加|实现)', text):
+    for part in sound_parts(text):
+        part = re.sub(rf'(?:声音|音效|音频|提示音|声效|{SOUND_SOURCE.pattern})的?(?:图标|贴图|字幕|翻译|文件名|注册名)', '', part)
         subject = next((t for t in terms if (re.search(rf'(?<![a-z0-9_]){re.escape(t)}(?![a-z0-9_])', part)
                                             if t.isascii() else t in part)), None)
         if not subject:
             continue
-        if re.search(r'(?:只|仅)(?:修改?|调整|修复|更新)?[^，。；,;\n]*?(?:配置文件|文件路径|注册路径|事件映射|字幕|翻译)', part):
+        if re.search(r'(?:只|仅)(?:修改?|调整|修复|更新)?[^，。；,;\n]*?(?:配置文件|文件路径|注册(?:路径|名|标识)|事件映射|字幕|翻译|图标|贴图)', part):
             continue
         if review:
-            action = re.search(r'试听|听评|盲听|听感|爆音|削波|刺耳|糊成|听不清|盖住|遮蔽|接缝|相消|破音|音画不同步|单薄|太薄|塑料感|没(?:有)?力度|听起来', part)
+            action = SOUND_REVIEW.search(part) or next((m for t in terms if (m := re.search(re.escape(t)+SOUND_SIMILARITY, part))), None)
         else:
+            part = SYNTHETIC_TONE.sub(' ', part)
             action = re.search(r'拟音|混音|音效库|音响设计|(?:音效|声音|音频)(?:设计|创作|制作|合成|分层|素材)|\bfoley\b', part)
-            if not action and re.search(r'调整|修改?|优化|缩短|延长|增强|减弱|重做', part):
-                action = re.search(r'起音|尾音|余响|音色|质感|节奏|音高|包络|层次|混响|瞬态|低频|高频|主重音|材质', part)
+            if not action and SOUND_EDIT.search(part):
+                action = re.search(r'起音|尾音|余响|音色|质感|节奏|音高|包络|层次|混响|瞬态|低频|高频|主重音|材质|声像(?!素)|立体声宽度', part)
+            if not action:
+                action = re.search(r'(?:制作|设计|创作|合成|做)(?![^，。；]*?(?:注册|代码|接口|配置|路径|事件))[^，。；]*?(?:触发|播放)(?:时)?的(?:[一二两三四五六七八九十几多\d]+[段套组个种])?(?:音效|声音|提示音|声效)$', part.strip())
         # 排除已有声音事件的注册、播放和字幕维护。
         if not action and not re.search(r'注册|接入|引用|播放|广播|字幕|翻译|路径|接口|调用|代码|事件|触发|\b(?:register|play)\b', part):
             action = re.search(r'验收|审查|审核|审听|测听|\breview\b' if review else
-                               r'设计|制作|创作|做(?!验收|审查|审核|听评|检查|测试)|合成|重制|配(?!置|方|色|比|套|表|额)|\b(?:design|create|make)\b', part)
+                               r'设计|制作|创作|做(?!验收|审查|审核|听评|检查|测试)|合成|重制|(?<!匹)配(?!置|方|色|比|套|表|额)|\b(?:design|create|make)\b', part)
         if action:
             return list(dict.fromkeys([subject, action[0]]))
     return []

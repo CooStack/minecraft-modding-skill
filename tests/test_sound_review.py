@@ -163,3 +163,94 @@ def test_example_and_final_codec(tmp_path):
     if ffmpeg:
         decoded = review(demo, '--ffmpeg', ffmpeg)['clips'][0]
         assert decoded['codec'] == 'Vorbis' and decoded['frames'] > 0 and decoded['peak_dbfs'] is not None
+
+
+def test_stage_replays_markers_and_keeps_independent_attacks(tmp_path):
+    src = wav(tmp_path/'气流.wav', np.arange(800) + 3000)
+    before = src.read_bytes()
+    pulse = tmp_path/'pulse.json'
+    pulse.write_text(json.dumps([{'file': src.name, 'at_ms': ms, 'stop_ms': ms+10, 'fade_ms': 1}
+                                 for ms in [0, 13.125, 37.5]]), encoding='utf8')
+    hold = tmp_path/'hold.json'
+    hold.write_text(json.dumps([{'file': src.name, 'stop_ms': 47.5, 'offset_ms': 10},
+                                {'file': src.name, 'at_ms': 20, 'stop_ms': 25, 'gain': .5}]), encoding='utf8')
+    out = tmp_path/'comparison'
+    result = command('sound_stage.py', pulse, hold, src, '--focus-ms', '10', '40', '--out', out)
+    assert src.read_bytes() == before and 'pulse' not in result.stdout
+    report = json.loads((out/'report.json').read_text(encoding='utf8'))
+    a, b, c = report['versions']
+    assert {v['label'] for v in (a, b, c)} == {'01', '02', '03'}
+    assert [e['start'] for e in a['events']] == [0, 105, 300]
+    assert '未试听' in report['listening'] and report['preview_gain_db'] == 0
+    for v in (a, b, c):
+        path = out/'listen'/v['label']
+        full = read_preview(str(path)+'-solo.wav')[:, 0]
+        assert len(full) == 800
+        assert np.array_equal(read_preview(str(path)+'-solo-focus.wav')[:, 0], full[80:320])
+        if v == a:
+            assert full[0] == full[105] == full[300] == 3000
+            assert 0 < full[78] < full[72] and not full[79:105].any() and not full[379:].any()
+        elif v == b:
+            assert full[0] == 3080 and full[160] == 4740 and full[:380].all() and not full[380:].any()
+    assert '新目录' in command('sound_stage.py', src, '--out', out, code=2).stderr
+
+
+def test_stage_independent_source_and_steady_background(tmp_path):
+    sketch = tmp_path/'sketch'
+    command('sound_example.py', sketch)
+    files = [sketch/(name+'.wav') for name in ('seal', 'without-ice', 'fracture')]
+    layer = tmp_path/'layer-check'
+    command('sound_stage.py', *files[:2], '--out', layer)
+    a, b = [read_preview(f) for f in (layer/'listen').glob('*-solo.wav')]
+    assert np.array_equal(a[:460*48], b[:460*48]) and not np.array_equal(a,b)
+    out = tmp_path/'audition'
+    command('sound_stage.py', *files, '--match-ms', '460', '580', '--bed', sketch/'bed.wav', '--out', out)
+    report = json.loads((out/'report.json').read_text(encoding='utf8'))
+    assert len({v['events'][0]['sha256'] for v in report['versions']}) == 3
+    levels = []
+    bed = read_preview(out/'listen/bed.wav').astype(float)
+    for v in report['versions']:
+        label = v['label']
+        solo = read_preview(out/'listen'/f'{label}-solo.wav').astype(float)
+        mix = read_preview(out/'listen'/f'{label}-mix.wav')
+        assert np.abs(mix-solo-bed).max() <= 1
+        levels.append(np.sqrt(np.mean(solo[460*48:580*48]**2)))
+    assert min(levels) > 0 and np.ptp(levels) < 1
+
+
+@pytest.mark.parametrize('length', [2, 3, 4, 11, 24])
+def test_stage_loop_phase_stop_and_release(tmp_path, length):
+    cycle = np.array([[2000,-1000], [1000,2000], [-3000,1000], [4000,-2000]])
+    src = wav(tmp_path/'valve.wav', cycle)
+    tail = wav(tmp_path/'release.wav', [700, 500, 100])
+    scene = tmp_path/'close.json'
+    scene.write_text(json.dumps([
+        {'file':src.name, 'loop':True, 'at_ms':.125, 'offset_ms':.125,
+         'stop_ms':(length+1)/8, 'fade_in_ms':.25, 'fade_ms':.25},
+        {'file':tail.name, 'at_ms':length/8}]), encoding='utf8')
+    out = tmp_path/'test'
+    command('sound_stage.py', scene, '--out', out)
+    log = json.loads((out/'report.json').read_text(encoding='utf8'))['versions'][0]['events']
+    assert log[0]['wraps'] == length//4 and log[1]['wraps'] == 0
+    expected = np.zeros((length+3,2))
+    expected[1:length+1] = cycle[(np.arange(length)+1)%4]
+    expected[1:3] *= [[0],[.5]]
+    expected[length-1:length+1] *= [[.5],[0]]
+    expected[length:] += [[700],[500],[100]]
+    assert np.array_equal(read_preview(out/'listen/01-solo.wav'), expected)
+
+
+def test_stage_refuses_ambiguous_edits(tmp_path):
+    src = wav(tmp_path/'dry.wav', [1000]*80)
+    scene = tmp_path/'scene.json'
+    out = tmp_path/'invalid'
+    for edit in [{'stop_ms': 11}, {'offset_ms': 10}, {'gain': '1'}, {'fade_ms': 11}, {'fade_in_ms': 11},
+                 {'loop': True}, {'loop': 1, 'stop_ms': 20}, {'loop': True, 'offset_ms': 10, 'stop_ms': 20},
+                 {'loop': True, 'stop_ms': 1000001}, {'loop': False, 'stop_ms': 11},
+                 {'file': '../dry.wav'}, {'start_ms': 1}, {'at_ms': -5}, {'gain': float('nan')}]:
+        scene.write_text(json.dumps([{'file': src.name, **edit}]), encoding='utf8')
+        assert '未完成排演' in command('sound_stage.py', scene, '--out', out, code=2).stderr
+    for flags in [('--focus-ms', '0', '20'), ('--bed', wav(tmp_path/'bed.wav', [0]*30)),
+                  ('--bed', wav(tmp_path/'other.wav', [0]*80, rate=16000))]:
+        assert '未完成排演' in command('sound_stage.py', src, *flags, '--out', out, code=2).stderr
+    assert not out.exists()

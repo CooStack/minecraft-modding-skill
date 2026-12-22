@@ -1,6 +1,14 @@
 # 音效素材来源索引
 
-本索引为[声音创作](sound-design.md)与[验收](sound-review.md)提供游戏、影视和录音社区的候选来源与加工线索，音色按作品目标选择。本次只核对页面列出的内容和许可，未下载或试听素材，声音质量待听评。
+本索引为[声音创作](sound-design.md)与[验收](sound-review.md)提供游戏、影视和录音社区的候选来源与加工线索，音色按作品目标选择。除注明实际文件的条目外，只核对页面内容与许可。制作前再核对所用版本，声音质量按具体片段听评。
+
+## 按缺口选能力
+
+先看手头的原件、原生工程和可用工具。下列是可选入口，不要求安装、联网或改变工作流。核对实际版本的输入输出、算力、许可、费用和外发范围，不凭资料页调用付费服务、上传声音或开放远程控制。
+
+- **找质地**：在自录、项目可用素材或下方授权包中，按激励动作与受力物查找。分别记录仅参考和实际取样的部分，成品嵌入与原始分轨交接分开核权。也可自由合成，用独立声源检验是否摆脱旧音色。
+- **剪辑与换源**：已有工作站可用原生工程、[REAPER 脚本](https://www.reaper.fm/sdk/reascript/reascript.php)或 [Pedalboard](https://github.com/spotify/pedalboard) 等处理分支。只需对照时直接导出同起点 WAV，交给[离线排演](sound-review.md#按真实时点匿名排演)，无需转换整个工程。
+- **寻找误读**：可让能接收音频的评审者先自由描述。已有 [earshot](https://github.com/Leonxlnx/earshot) 等分析工具时，可用候选解释对比或时间定位找疑点，记录模型、选项和分歧。核对项目来源，不按同名包盲装。标签相似度不能替代听者对质感或好坏的判断。
 
 ## 按用途找素材
 
@@ -10,7 +18,7 @@
 | 冲击、碰撞、脚步与材质 | 可查 Kenney [Impact Sounds](https://kenney.nl/assets/impact-sounds)。OpenGameArt [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) 列有脚步、玻璃、金属与木材撞击、物件声，以及机器、工地、街道和水声循环。[Medieval Weapon Impacts](https://opengameart.org/content/medieval-sound-effects-weapon-impacts) 提供多种冷兵器碰撞命名例。 | 先分开瞬态、主体和空间尾音，再用材质、重量、距离和动作速度重组。脚步可按地面与步态做变体，冲击可保留轻重层级。武器包页面引用原作者许可声明且其旧站已不易访问，发布前应再核对该包的具体文件许可。 |
 | 拟音、机械、液体与日常物件 | OpenGameArt [General Household Sound Effects](https://opengameart.org/content/general-household-sound-effects) 列有水沸腾、风扇、家电、鼠标、餐具等录音。Freesound [Logan’s CC0 Sounds: Early Work](https://freesound.org/people/loganzsound/packs/42375/) 是 45 段 Foley、现场录音和一般设计素材，页面列有敲金属、门、玻璃及生活声。 | 机械事件可拆成启动、稳定循环、负载变化和停止，循环需试听首尾接缝。拟音可尝试近远、干湿、软硬表面与不同录音视角的对照，再决定是否分层。 |
 | 自然与环境氛围 | OpenGameArt [CC0 Background Ambience](https://opengameart.org/content/cc0-background-ambience) 是自然及其他环境声的集合页。[Nature Sounds Pack](https://opengameart.org/content/nature-sounds-pack) 是声音设计师发布的自然声包。BBC [Sound Effects Archive](https://sound-effects.bbcrewind.co.uk/) 可按类别搜索大量历史录音，包括自然、机器与环境声。 | 先比较声源距离、空间反射和环境底噪，再决定分层或循环。改变天气与距离时保留声源身份，并验收循环边界、过密频段和长时间聆听疲劳。BBC 可作为非商业研究与听感参考，商用需取得对应许可。 |
-| 魔法、战斗与科幻界面 | OpenGameArt [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects) 含 78 个魔法/法术声、近战、远程与爆炸声，WAV 48 kHz/16-bit/立体声，页面称整包为 CC0 并附许可清单。[Dark Sci-Fi Audio Pack](https://opengameart.org/content/dark-sci-fi-audio-pack) 含氛围音乐及胜利、悬停、标题界面声，CC0。 | 按实际需要处理蓄能、释放、命中与消散，避免长声掩盖阶段差别。科幻提示声可区分系统状态和危险程度，长氛围与短 UI 声分别检查循环、余响和播放优先级。多作者合辑应保留包内许可清单及原作者信息。 |
+| 魔法、战斗与科幻界面 | OpenGameArt [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects) 含魔法、近战、远程与爆炸，CC0，附许可清单。实际合辑混有 44.1 kHz 单/双声道和 48 kHz 双声道 WAV，混剪前逐文件核对，按真实采样率转换。[Dark Sci-Fi Audio Pack](https://opengameart.org/content/dark-sci-fi-audio-pack) 含氛围音乐及胜利、悬停、标题界面声，CC0。 | 按实际需要处理蓄能、释放、命中与消散，避免长声掩盖阶段差别。科幻提示声可区分系统状态和危险程度，长氛围与短 UI 声分别检查循环、余响和播放优先级。多作者合辑应保留包内许可清单及原作者信息。 |
 | 影视预告式冲击与高设计感效果 | Pixabay 的 [DESCENT Trailer Hit](https://pixabay.com/sound-effects/descent-trailer-hit-organic-massive-trailer-sound-effect-405927/) 是可定位的预告片冲击例。Sonniss [#GameAudioGDC 音效档案](https://sonniss.com/gameaudiogdc/) 汇集游戏音效厂商的年度样本，覆盖游戏、影视和互动项目常见素材。 | 可研究低频主体、短促撞击、反向吸气和混响尾部如何形成不同尺度。先按画面动作和情绪选层，控制尾音与低频叠加，避免只靠更响来制造重量。 |
 
 ## 英文检索词
