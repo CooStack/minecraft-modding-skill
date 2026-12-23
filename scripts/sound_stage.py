@@ -9,7 +9,7 @@ import struct
 import subprocess
 import wave
 
-from sound_review import MAX_SAMPLES, check_size, db, decode, finite, levels, np, peak, rms, write_wav
+from sound_review import LISTENING, MAX_SAMPLES, check_size, db, decode, finite, levels, np, peak, rms, write_wav
 
 
 def events(path):
@@ -106,7 +106,7 @@ def run(args):
     frames = channels = 0
     bed = None
     report = dict(versions=reports, match_ms=args.match_ms, focus_ms=args.focus_ms,
-                  listening='未试听；离线排演，非游戏输出。记录首次判断后再揭晓版本。')
+                  listening=LISTENING + '离线排演，非游戏输出。记录首次判断后再揭晓版本。')
     if args.bed:
         rate, bed, *_ = decode(args.bed, args.ffmpeg)
         channels = bed.shape[1]

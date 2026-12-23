@@ -56,6 +56,19 @@ REVIEW = '音效验收从误听与遮蔽定位'
     ('脚步声同质化', {REVIEW}), ('水流声有塑料感', {REVIEW}),
     ('制作脚步声的图标', set()), ('风声，画面没有空间感', set()),
     ('制作雷声的贴图，齿轮声刺耳', {REVIEW}),
+    ('设计有拨弦感的音效', {DESIGN}), ('希望音效像发动机', {DESIGN}),
+    ('脚步声又像敲鼓了', {REVIEW}), ('风声，像发动机', {REVIEW}),
+    ('这个音效有橡皮筋弹的声音', {REVIEW}), ('水泵声里有橡皮筋味', {REVIEW}),
+    ('音效 橡皮筋弹响', {REVIEW}), ('帮我听一下这段音效', {REVIEW}),
+    ('给玩具弓做个弹橡皮筋的音效', {DESIGN}), ('保留橡皮筋弹响的音效', {DESIGN}),
+    ('验收有意模仿橡皮筋的音效', {REVIEW}), ('只改橡皮筋音效的字幕', set()),
+    ('先上网找冰裂的音效', {DESIGN}), ('找合适的脚步声素材', {DESIGN}),
+    ('上网查找声音事件的注册接口', set()), ('只调整橡皮筋弹力上限', set()),
+    ('听一下雷声怎么样', {REVIEW}), ('请帮忙听评一下风声是否自然', {REVIEW}),
+    ('替换原来的脚步声', {DESIGN}), ('给它补个泄压声', {DESIGN}),
+    ('只做音效试听，不找素材', {REVIEW}), ('只调橡皮筋音效的播放距离', set()),
+    ('制作动态合成音效', {DESIGN}), ('听听我做的弹橡皮筋音效', {REVIEW}),
+    ('给新的齿轮做个咬合声并听一下', {DESIGN, REVIEW}),
 ])
 def test_sound_scope_through_actual_entries(prompt, expected):
     text = 'Minecraft ' + prompt
@@ -65,7 +78,7 @@ def test_sound_scope_through_actual_entries(prompt, expected):
         assert 'error' not in trace
         selected = {hit['title'] for hit in trace['selected']}
         assert selected & {DESIGN, REVIEW} == expected, (host, selected)
-        if prompt == '脚步声合成感太明显了':
+        if prompt in ('脚步声合成感太明显了', '制作动态合成音效'):
             assert 'recipe' not in trace['direct']
         if prompt == '合成感应器':
             assert '合成' in trace['direct']['recipe']
@@ -75,6 +88,22 @@ def test_sound_scope_through_actual_entries(prompt, expected):
                                    text, '-v', 'guide', '--limit', '4', '--json'], encoding='utf8')
     sections = {json.loads(line).get('section') for line in raw.splitlines()}
     assert sections & {DESIGN, REVIEW} == expected
+
+
+@pytest.mark.parametrize('prompt,required', [
+    ('制作一段雷电音效', ('先联网', '加工', '找不到合适素材才考虑自行合成')),
+    ('给阀门做一段泄压声', ('先联网', '核许可', '记录原因')),
+    ('审查水泵音效', ('橡皮筋弹响', '退回重做', '目标确需', '未验证')),
+    ('帮我听一下这段音效', ('橡皮筋弹响', '退回重做', '按原条件复听')),
+])
+def test_sound_policy_reaches_unprompted_tasks(prompt, required):
+    text = 'Minecraft ' + prompt
+    for host in ('codex', 'dsh'):
+        result = mc_hook.inject(dict(host=host, prompt=text))
+        assert all(term in result for term in required), (host, result)
+    result = subprocess.check_output([sys.executable, '-B', '-X', 'utf8', ROOT/'scripts/mc_ideas.py',
+                                      text, '-v', 'guide', '--limit', '1'], encoding='utf8')
+    assert all(term in result for term in required), result
 
 
 def test_dsh_sound_scope_depends_on_actual_workspace(monkeypatch):

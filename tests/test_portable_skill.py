@@ -96,6 +96,7 @@ def test_skill_entry_routes():
     assert {p.name for p in (root / 'references').glob('agent-*.md')} <= set(re.findall(r'references/(agent-[\w-]+\.md)', routes))
     for trigger, targets in [
         ('API、Yarn', ['agent-lookup-guide.md#精确查询']),
+        ('玩法、交互', ['gameplay-review.md#按任务选择']),
         ('Java/Kotlin', ['agent-declarations-docs.md', 'agent-kotlin-rules.md']),
         ('每个新增物品', ['#mandatory-creative-inventory-inclusion']),
         ('建模、UV', ['agent-art.md#模型与动作', '提供 Blockbench MCP 时必须', '未提供可用脚本']),
@@ -164,6 +165,10 @@ def test_spatial_review_routes():
 
 def test_skill_route_links():
     for source in [root / 'SKILL.md', *(root / 'references').glob('agent-*.md'),
+                   root / 'references/gameplay-review.md', root / 'references/one-sentence.md',
+                   root / 'references/encounter-review.md', root / 'references/pixel-art.md',
+                   root / 'references/sound-design.md', root / 'references/sound-review.md',
+                   root / 'references/experience/gameplay.md', root / 'references/experience/media.md', root / 'references/experience/index.md',
                    root / 'references/minecraft-mcp-recovery.md', root / 'references/minecraft-mcp-control.md',
                    root / 'references/spatial-composition.md', root / 'references/shader-compatibility.md',
                    root / 'references/vfx-review.md', root / 'assets/templates/shader-spatial-plan.md']:

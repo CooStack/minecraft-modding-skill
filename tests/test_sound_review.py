@@ -49,6 +49,7 @@ def test_decoded_rails_and_windows(tmp_path, width):
     assert clip['peak_dbfs'] == 0 and clip['rail_frames'] == 2 and clip['first_rail_ms'] == 10
     assert clip['windows'][0]['peak_ms'] is None and clip['windows'][1]['peak_ms'] == 10
     assert len(clip['violations']) == 2 and '未试听' in data['listening']
+    assert all(t in data['listening'] for t in ('橡皮筋弹响', '目标确需', '退回重做'))
     assert '--peak-limit' in clip['violations'][0] and 'dBFS' in clip['violations'][0]
     assert '--cue-ms' in clip['violations'][1] and '毫秒' in clip['violations'][1]
 
@@ -182,6 +183,7 @@ def test_stage_replays_markers_and_keeps_independent_attacks(tmp_path):
     assert {v['label'] for v in (a, b, c)} == {'01', '02', '03'}
     assert [e['start'] for e in a['events']] == [0, 105, 300]
     assert '未试听' in report['listening'] and report['preview_gain_db'] == 0
+    assert all(t in report['listening'] for t in ('橡皮筋弹响', '目标确需', '退回重做'))
     for v in (a, b, c):
         path = out/'listen'/v['label']
         full = read_preview(str(path)+'-solo.wav')[:, 0]

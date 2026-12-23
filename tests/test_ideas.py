@@ -4,6 +4,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 root = Path(__file__).resolve().parents[1]
 
 
@@ -35,6 +37,76 @@ def test_work_face_guide_uses_the_same_scope_as_automatic_retrieval():
         assert read_cases(phrase, '-v', 'guide', '--limit', '1')[0]['section'] == title
     for phrase in ('IK 只要求球心到位，方向无关', '方块放置朝向', '贴地粒子动画'):
         assert all(hit.get('section') != title for hit in read_cases(phrase, '-v', 'guide'))
+
+
+def test_gameplay_review_in_manual_guide():
+    for positive, adjacent, section in [
+        ('喷壶物品提示全是固定教学', '首次使用只播放一次音效', '首次使用与物品提示'),
+        ('盐丘的矿脉实产和生成高度', '修改火花生成高度', '世界生成看实产与连续剖面'),
+        ('珊瑚礁自然生成频率', '修复怪物自然生成后不攻击', '世界生成看实产与连续剖面'),
+        ('坐骑攻击判定打不到脚边', '只改坐骑音效', '还原攻击输入与命中边界'),
+        ('原版方块重复加入创造栏', '只改原木的燃烧时间', '按注册表和键定位条目来源'),
+    ]:
+        assert read_cases(positive, '-v', 'guide', '--limit', '1')[0]['section'] == section
+        assert all(h.get('section') != section for h in read_cases(adjacent, '-v', 'guide'))
+
+
+@pytest.mark.parametrize('original,transfer,adjacent,anchor,signal', [
+    ('图标 工具 剪影 原版', '检查铆钉锤图标的握柄和接头', '工具图标只换色',
+     '#工具图标的轴线与接点', '套孔偏一格'),
+    ('原版工具纹理换色', '沿用原版物品图层再换色', '自制徽章图标只换色',
+     '#原件与派生变体', '非目标区域不变'),
+    ('矿洞的冰锥太多了，砍掉一半', '林下藤蔓太密，减少一半', '减少矿洞冰锥攻击特效的密度',
+     '#地形与自然生成', '只缩短不减根'),
+    ('高原坡太陡，改成缓坡', '丘陵缓升到台地', '模型的肩部太陡',
+     '#地形与自然生成', '平地夹断崖'),
+    ('试炼 刷怪笼 探索 宝箱', '沙漠遗迹里的宝箱打不开', '只调宝箱奖励概率',
+     '#从入口走到交战和领奖', '留表缺箱'),
+    ('地形 自然生成 分布 取样', '从出生点走了很远也找不到峡谷', '只改峡谷的最大深度',
+     '#探索时能否遇到', '首个遮挡'),
+    ('雪巨人音效怎么又变成弹橡皮筋的音效了', '齿轮声又变成电子音了', '做个弹橡皮筋的音效',
+     '#跨事件复现误听', '最终编码'),
+])
+def test_player_feedback_reaches_specific_checks(original, transfer, adjacent, anchor, signal):
+    for mode in ('guide', 'experience'):
+        for prompt in (original, transfer):
+            hit, = read_cases(prompt, '-v', mode, '--limit', '1')
+            assert anchor in hit.get('evidence', '') and signal in hit['check'], hit
+            assert all(term in prompt for term in hit['matched'])
+        assert not any(anchor in h.get('evidence', '') for h in read_cases(adjacent, '-v', mode))
+
+
+def test_combined_feedback_keeps_each_decision():
+    text = '工具图标，试炼大厅太小，出生点附近找不到山脉，音效像发动机'
+    hits = read_cases(text, '-v', 'guide', '--limit', '4')
+    assert {n for h in hits for n in h['clauses']} == {1, 2, 3, 4}
+    assert all(any(anchor in h.get('evidence', '') for h in hits) for anchor in (
+        '#工具图标的轴线与接点', '#从入口走到交战和领奖', '#探索时能否遇到', '#跨事件复现误听'))
+    for phrase in ('禁止外部参照，画个镐子图标', '不能参考任何外部素材，画个镐子图标', '不得使用任何外部参考，画个镐子图标',
+                   '禁止查找任何外部参考，画个锤子图标', '禁止外部参照，画个锤子手持图',
+                   '只按题面文字画铁镐图标，禁止查看任何外部参考', '禁止使用外部图片，画个镐子图标'):
+        assert read_cases(phrase, '-v', 'guide') == [{'hits': 0}]
+    for phrase in ('森林中僵尸自然生成频率太高', '村庄位于森林群系，降低僵尸生成频率', '调整森林群系中的昆虫自然生成频率'):
+        assert not any(h.get('section') == '世界生成看实产与连续剖面' for h in read_cases(phrase, '-v', 'guide'))
+    for mode in ('guide', 'experience'):
+        hits = read_cases('设计镐子图标，刃口朝向要对', '-v', mode)
+        assert '#工具图标的轴线与接点' in hits[0]['evidence']
+        assert not {'末端落点与工作面分开验', '模型交付执行七项独立验收'} & {h['section'] for h in hits}
+
+
+@pytest.mark.parametrize('phrase,expected', [
+    ('原版铁镐图标只换颜色', '重划保护区'),
+    ('沿用原版剑图标，木柄不变，只换色', '重划保护区'),
+    ('木棍的纹理改成冰的纹理，不然太像钻石装了', '易混近邻'),
+    ('从零原创带染色宝石的原版风格剑图标', '头型覆盖前后'),
+    ('降低森林中灌木的自然生成频率', '计数单位'),
+    ('沼泽里地衣覆盖率减半', '按合格表面量覆盖率'),
+    ('洞顶藤蔓太长，只缩短单体长度', '单体长度'),
+    ('让山谷两侧改成缓坡', '相邻高差'),
+])
+def test_neighboring_art_and_terrain_decisions(phrase, expected):
+    hit, = read_cases(phrase, '-v', 'guide', '--limit', '1')
+    assert expected in hit.get('decision', ''), hit
 
 
 def test_studies():
@@ -142,6 +214,18 @@ def test_experience_reaches_asset_authoring_check_and_boundaries():
     ):
         hit, = read_cases(prompt, '-v', 'experience', '--limit', '1')
         assert expected in hit['decision'] and boundary in hit['boundary'], (prompt, hit)
+
+
+def test_mob_family_manual_search():
+    for mode in ('guide', 'experience'):
+        for q in ('寒冰幻翼', '做一只烈焰苦力怕', '照着原版的模型做扩展', '基于原版的潜影贝做火山亚种',
+                  '做个冰霜苦力怕和它的全套动作', '给狼做一个极地变体'):
+            hit, = read_cases(q, '-v', mode, '--limit', '1')
+            assert '先查原模型' in hit['decision'] and '#原型与家族辨识' in hit['evidence'], (q, hit)
+            assert all(term in q for term in hit['matched'])
+        for q in ('只改苦力怕的伤害', '做一只原版画风的原创生物模型', '给幻翼画个物品图标',
+                  '只改苦力怕模型上的发光特效', '制作一个水晶剑模型变体', '什么是幻翼'):
+            assert not any('先查原模型' in h.get('decision', '') for h in read_cases(q, '-v', mode))
 
 
 def test_asset_briefs_in_manual_search():
@@ -368,8 +452,10 @@ def test_experience_sources_and_sections():
                 source = (folder/file).resolve()
                 assert source.is_relative_to(root/'references') and source.is_file()
                 if anchor:
-                    assert any(line.lstrip('# ').lower().replace(' ','-')==anchor for line in
-                               source.read_text(encoding='utf8').splitlines() if line.startswith('#'))
+                    # 与技能入口的 Markdown 锚点检查一致，标题中的顿号等不进入链接。
+                    titles = re.findall(r'^#+ (.+)$', source.read_text(encoding='utf8'), re.M)
+                    assert anchor in {re.sub(r'[^\w -]', '', title.lower()).replace(' ', '-')
+                                      for title in titles}, (path, link)
 
 
 def test_system_experience_coverage_and_deep_cases():

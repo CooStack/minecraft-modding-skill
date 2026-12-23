@@ -26,8 +26,10 @@
 |动画注册了，为什么角色不动？|先查 [GeckoLib 的控制器与时钟](references/community/geckolib/animation.md)，再对照 [Occultism 的职业变体](references/community/geckolib/occultism.md)和 [Neo Origins 的变形替身](references/community/geckolib/neo-origins.md)。|
 |如何让机器运转、停止并显示当前状态？|对照 [Theurgy 的设备动画](references/community/geckolib/theurgy.md)和 [Farmer’s Delight 的加工与分装](references/community/mainline/farmers-delight.md)，分别追踪服务端结算与客户端反馈。|
 |结构没有生成，或生成后奖励不对？|从 [Moog’s 结构集与模板池](references/community/mainline/moogs.md)检查候选位置，再按 [Better Archeology 的奖励反查表](references/community/mainline/better-archeology-loot.md)查模板坐标与处理器。|
+|能定位地标，但玩家很难遇到或进去后玩不起来？|从[普通起点](references/gameplay-review.md#探索时能否遇到)量发现距离，进场后分别查[战斗空间、实际出怪和取物](references/encounter-review.md#从入口走到交战和领奖)。|
+|一套工具都认得出来，为什么看着歪？|按[同版同视图](references/pixel-art.md#工具图标的轴线与接点)逐件看柄芯、接头和刃口，别让相同外框掩盖局部错位。|
 |模型、贴图和音效怎样对应游戏里的动作？|查 [Blockbench 建模规则](references/blockbench-modeling.md)、[资源引用](references/community/resource-map.md)和[音效风格参考](references/community/audio.md)。|
-|不同动作都听成同一种声音，怎样改？|从[声音设计与实例](references/sound-design.md)选择声源，查[素材包及授权](references/sound-sources.md)，按[真实时点匿名排演](references/sound-review.md#按真实时点匿名排演)，分开验证材质、触发和遮蔽。不限 MC 风格。可选离线工具用 NumPy，直接读 Vorbis 另需本机 FFmpeg。|
+|不同动作都听成同一种声音，怎样改？|先[反查共用声源](references/sound-review.md#跨事件复现误听)，从[声音设计与实例](references/sound-design.md)选择声源，查[素材包及授权](references/sound-sources.md)，按[真实时点匿名排演](references/sound-review.md#按真实时点匿名排演)，分开验证材质、触发和遮蔽。不限 MC 风格。可选离线工具用 NumPy，直接读 Vorbis 另需本机 FFmpeg。|
 
 社区研究覆盖 44 个主模组，另设 GeckoLib 和 Iris 专题。阅读时先看每篇标出的提交、游戏版本和加载器。`head` 指采集时锁定的官方默认分支，可能与 1.21.1 或 26.4 的发行版本不同。使用第三方代码、美术或声音前，请分别核对上游许可。
 
@@ -76,7 +78,7 @@ Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-gu
 
 > 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.16.12)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (4.16.16)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
 
 DSH 的 **Modding Guide → 建模风格 → 分辨率偏向** 默认开启，开关自动保存。关闭后停用首选分布与锁定，重新开启恢复已保存的节点和比例，不影响其他风格设置。
 

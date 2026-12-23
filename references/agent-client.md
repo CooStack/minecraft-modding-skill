@@ -2,6 +2,8 @@
 
 ## 实操
 
+- 先按[测量前提](agent-development.md#先验证测量)核实现场。按当前实例分别查单步、批次、脚本和录制的契约，用最短样本核对真实回执字段、支持的键、画层和时序。主画面、独立机位分别确认目标区域已绘、主体与所需层可见。批次中断先查已派发步骤、媒体和状态，不能假定末尾恢复已执行。按授权恢复本轮改动并回读刻速、占用和现场，再释放；释放角色不能替代正常退出交互。
+
 - **Minecraft MCP**。GUI 经验可离线查 `gui_presets`。实操先按用途核对目标，模组实测按 `loadedMods` 匹配本工程模组 ID 和精确版本，多目标按用户指定实例。`session_prepare(requirements,describe)` 合并核权与契约查询，目标变化刷新工具并重新核权。按最新 `testPlan` 选择[执行方式](minecraft-mcp-control.md#快速开始)和[交付图](minecraft-mcp-evidence.md#多机位录像)。要求全过程 GIF 时先核实路径、录制和取图能力，缺失先报告，不擅自降级。按需组合后台 `task_batch`、`script_start(waitMs)` 或[内联绘图](minecraft-mcp-build.md#建造与蓝图)。真人输入须授权，主动学习须明确委托。写入按契约预存唯一 `actionId`，回读确认，`UNKNOWN` 禁止重放，结束清理任务。
 
 ## 启动测试端

@@ -27,6 +27,14 @@ Requirements:
 - If system `gradle` is missing, not on `PATH`, or not configured for the project, report that validation is blocked instead of invoking the wrapper.
 - When reporting the command choice to the user, state which path was used only if it materially affects troubleshooting or reproducibility.
 
+先核插件要求的 Gradle、JDK 与本机实际版本，查同模块成功记录、实际缓存根和任务执行时的工作目录、类路径。PowerShell 将带点的 JVM 或 Gradle 属性如 `'-Dfile.encoding=UTF-8'` 整项传入；诊断异常先看进程实收参数。隔离副本另核初始化脚本、测试源集、审计所需原始资产与运行依赖，不把编译类路径当运行环境。
+
+#### 同源构建
+
+1. 并行开发先对齐入口、实现、测试与资源落盘情况。中间态缺类不补空壳。交付前停止相关写入或固定完整输入快照，含同文件并行改动、生成输入、两端资源及各语言。按该快照重建所有约定交付包；后续有改动，重做受影响的构建与验证。隔离子集和当前全树分别报告。
+2. 对照快照逐项核源码包与运行包应含文件。原样复制的内容比字节或摘要，生成、过滤和重映射的内容按实际任务变换核对；ZIP 目录项与文件分开。联查注册、模型、图集、音频解码、事件与字幕，数据包经目标版本实际加载。保留缺件、错版或损坏样本作为隔离反例。
+3. 安装验收另查普通启动任务实际使用的目录、加载版本、重复注入与两包是否误含测试依赖。临时注入只验该次运行；实机遵守[授权流程](agent-client.md#启动测试端)。
+
 #### 可移植构建
 
 初始化或调整依赖时用仓库坐标和项目已有的版本管理机制，不要拼接 Gradle 内部缓存路径或按文件存在与否静默切换来源。交付可构建源码、变更解析路径或发现本机回退时，按[冷热构建对照](build-evidence.md#冷热构建对照)核对来源、实际版本和发布包；缺少网络或环境时标明未验证的路径，不清空用户缓存。

@@ -31,11 +31,12 @@ DOMAINS = {
     'resource': '贴图 资源包 纹理 资源生成 资源 本地化 语言文件 翻译 简体中文 黑紫 紫黑 缺图 texture textures png lang localization assets',
     'model': '模型 建模 造型 骨骼 展开 uv blockbench bbmodel geomodel model models modeling 几何 透视 枢轴',
     'creature_art': '生物制作 生物建模 生物模型 生物动画',
+    'mob_family': '家族辨识 生物变体 原版生物 原版模型 同族',
     'animation': '动画 动画控制器 关键帧 geckolib animation animations animationcontroller keyframe 插值 动作衔接 待机 最后一帧',
     'proportions': '灰模 体型 承力结构 负空间 成年体 成年 幼体 幼年 年龄比例 发育比例 幻想生物 躯干比例 juvenile',
     'locomotion': '重心转移 支撑足 步态 地面接触 脚滑 滑步 关节活动范围 生物力学 奔跑 行走 步行 跑步 爬行 倒退 移动平台 gait footfall',
     'limbs': '四肢 肢体姿态 生物姿态 肩胯 攀爬 屈伸 落脚',
-    'object_motion': '物体运动 自由落体 抛物线 脱手 抛掷 碰撞反弹 滑动摩擦 摆锤',
+    'object_motion': '物体运动 自由落体 抛物线 脱手 抛掷 投掷动作 离手 碰撞反弹 滑动摩擦 摆锤',
     'transmission': '机械结构 机械传动 连杆 传动比 齿轮 曲柄 啮合 机械臂 匀速旋转 联动旋转',
     'pose': '动画僵硬 动作发飘 停姿 蓄势 待机僵硬 动态停顿 定拍 预备姿态',
     'orientation': '末端定向 骨骼约束 逆向运动学 ik 末端朝向 转腕 lock_ik_target_rotation',
@@ -65,6 +66,8 @@ DOMAINS = {
     'grouped': '成组造型 主次体量 造型层次 疏密关系 轮廓粘连 层间支撑 架空结构 多层薄板 支柱 斜撑 翼间 翼尖分层',
     'asset_review': '七项独立验收 模型验收 模型交付 视觉验收 观察距离 视觉目标 视觉焦点 过度简化',
     'one_sentence_art': '首稿构图',
+    'tool_icon': '工具定形',
+    'item_variant': '物品派生',
     'render': '渲染 渲染层 渲染顺序 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试 深度写入 透明排序',
     'shader': '着色器测试 着色器 光影 shader shaders iris glsl fsh vsh 后处理 framebuffer opengl 场景采样 渲染夹具 离屏渲染 画面折射 空间扭曲 屏幕空间折射 引力透镜 场景偏折 背景折射 热浪折射 场景形变 半透明遮挡',
     'particle': '特效设计 特效 粒子 视觉效果 光效 particle particles 尾迹 拖尾 光束 冲击波 vfx particleprovider',
@@ -77,18 +80,24 @@ DOMAINS = {
     'vfx_timing': '动画平缓 线性曲线 冲击感 爆破感 爆发力 打击感 重量感 运动间距 挥击 后坐力 余烟 余波消失 残烟 烟尘消散 录像漏帧 没拍到重音 spacing hitstop',
     'camera': '第一人称镜头 摄像头震动 镜头震动 镜头抖动 相机震动 摄像机抖动 震屏 屏幕震动 受击倾斜 镜头后坐 冲刺变焦 动态视场 减震 晕动 fov',
     'sound': '音效 声音 音频 sound sounds soundevent ogg 循环声 循环音 音源 听到 听见 音色 音效风格 声音风格 环境音 音画同步 立体声 单声道 距离衰减 拟音 混音 声效 提示音 音响设计 音效库 听感 爆音 削波 试听 盲听 音画不同步 尾音 余响 foley sfx',
-    'registry': '注册 注册表 注册事件 注册名 registry register deferredregister deferredholder registries',
-    'build': '构建 打包 依赖 编译 gradle build jar loom forgegradle neogradle runclient runserver classpath toolchain',
+    'registry': '注册 注册表 注册事件 注册名 创造栏 旧键迁移 registry register deferredregister deferredholder registries',
+    'build': '构建 打包 依赖 编译 运行包 源码包 发行包 双包 gradle build jar loom forgegradle neogradle runclient runserver classpath toolchain',
     'client_setup': '测试端 离屏客户端 客户端验收 客户端实测 启动客户端 客户端测试 实机验收 request_mod readytorun autoinstallrunclient minecraftmcpbackground',
     'migration': '迁移 移植 映射 版本升级 升级 降级 迁到 迁至 mappings mojmap yarn parchment port migrate migration upgrade downgrade',
     'mixin': '注入 拦截 mixin mixins inject redirect shadow accessor overwrite invalidinjectionexception 注入点',
-    'worldgen': '世界生成 结构 群系 矿脉 地形 生物群系 biome worldgen feature structure jigsaw 维度 矿石',
+    'worldgen': '世界生成 结构 群系 矿脉 地形 生物群系 生成高度 生成密度 生成频率 自然生成 矿物分布 地形剖面 洞穴连通 biome worldgen feature structure jigsaw 维度 矿石',
+    'discovery': '探索可遇性',
+    'encounter': '遭遇实测',
+    'decoration': '自然装饰密度',
+    'slope': '坡面连续性',
     'chunk': '区块 卸载 加载权 chunk chunks 走远',
     'test': '验证 测试 回归 gametest test testing smoke 验收',
     'architecture': '架构 复用 职责 重构 多加载器 公共逻辑 模块划分 architecture refactor architectury',
     'kotlin': 'kotlin 扩展函数 顶层 kt 协程',
     'api': '回调 联动 扩展 接口 兼容 api 集成 附属 addon integration overload 签名 重载 替换',
-    'interaction': '交互 右键 右击 操作 interaction interact useon useitemon 放置 朝向 点击',
+    'interaction': '交互 右键 右击 操作 interaction interact useon useitemon 放置 朝向 点击 空手回退 交互限制 禁止交互 被交互',
+    'feedback': '物品提示 工具提示 物品描述 交互提示 弹教程 弹字 聊天提示 固定教学 默认教学 机制说明 配方发现 tooltip lore',
+    'hit_check': '打不到 打不中 攻击判定 命中判定 攻击范围 误挥 近战判定 长按攻击 切换攻击',
     'crash': '崩溃 闪退 退出 异常 访问被拒绝 error crash exception errorhandling errored nocrash',
     'loot': '掉落 战利品 掉落表 宝箱奖励 loot loottable lootmodifier',
     'tag': '标签 物品标签 tag tags tagkey',
@@ -118,9 +127,9 @@ CONDITIONS = [('machine storage', 'block save'), ('machine gui', 'sync'), ('chun
 VFX = ('particle', 'shader', 'vfx_light', 'vfx_volume', 'vfx_space', 'vfx_review', 'impact_frame', 'vfx_timing', 'camera')
 # 标记只管适用范围，不限制可检索的线索，也不提供排序加分。
 BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in (
-    'creature_art', 'surface', 'one_sentence_art', 'attachment', 'form_context', 'corolla', 'asset_review', 'relation',
+    'creature_art', 'mob_family', 'surface', 'one_sentence_art', 'tool_icon', 'item_variant', 'attachment', 'form_context', 'corolla', 'asset_review', 'relation',
     'loaded_ammo', 'bb_io', 'orientation', *VFX)}
-FLAT_ART = re.compile(r'图标|像素[画图]|\b(?:icons?|sprites?|pixel art)\b', re.I)
+FLAT_ART = re.compile(r'图标|像素[画图]|物品贴图|手持图|持握图|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
                     'motion', 'response', 'wing', 'propulsion', 'breakage', 'micro_motion', 'repeated_form', 'material',
@@ -129,10 +138,11 @@ ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs
 MEDIA_DOMAINS = ASSET_MECHANISMS | {'model', 'animation', 'resource', 'sound'}
 MEDIA = 'references/experience/media.md'
 MECHANISM_TAGS = {DOMAINS[key].split()[0]: key for key in ASSET_MECHANISMS}
+SCENARIO_TAGS = {DOMAINS[key]: key for key in ('discovery', 'encounter', 'decoration', 'slope')}
 # 单独命中媒介词时只查通则。
 MEDIUM = set('模型 建模 造型 几何 图标 像素画 贴图 纹理 材质 动画 动作 渲染 特效 粒子 着色器 发光 音效 声音 物品 实体 方块 model models modeling animation texture particle particles shader vfx'.split())
 # 推荐项目案例时还要匹配对象、媒介和一般操作之外的线索。
-GENERAL_CUES = MEDIUM | set('机器 设备 菜单 界面 面板 库存 配方 效果 显示 数量 保留 持续 伤害 判定 生物 行为 注册 玩家 客户端 服务端 目标'.split())
+GENERAL_CUES = MEDIUM | set('机器 设备 菜单 界面 面板 库存 配方 效果 显示 数量 保留 持续 伤害 判定 生物 行为 注册 创造栏 玩家 客户端 服务端 目标'.split())
 TECHNICAL = re.compile(r'注册|路径|配置|加载器|接口|渲染器|代码|控制器|数据建模|数学建模|\b(?:register|path|loader|renderer|controller)\b', re.I)
 # 否定退化、删减等操作仍在讨论该对象；只有排除委托范围时才移除整段及其并列项。
 ASSET_NOUN = r'(?:模型|建模|动画|贴图|纹理|特效|粒子|着色器|音效|声音|音频|拟音|混音|声效|图标)'
@@ -152,6 +162,12 @@ LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
 
 def development_request(prompt):
     """跳过向导维护中的举例，保留单独提出的开发任务。"""
+    if FLAT_ART.search(prompt) and re.search(
+            r'无参[考照]|只按(?:题面|给定|提供的?)?文字|(?:禁止?|不许|不准|不得|不要|不用|不能|不允许|别|不)(?:再|去)?(?:看|用|使用|查看|查阅|查找|搜索|借助)?'
+            r'(?:任何|所有|一切)?(?:外部|原版|外界)?(?:参[考照]|素材|样本|示例图|原图|图片|图像|贴图|图标|图例)|'
+            r'(?:no|without)(?:external)?(?:references?|referenceimages?|examples?)', re.sub(r'\s+', '', prompt), re.I):
+        # 封闭作画只读专页，避免通过检索提前泄露参照。
+        return ''
     guide = (r'minecraft-modding-guide|我的世界模组开发向导|(?<![a-z0-9_])skill(?![a-z0-9_])|技能文档|'
              r'(?:建模|模型|动画|特效|贴图|音效(?:设计)?|声音设计|模组开发|mc\s*开发)\s*(?:相关的?)?(?:指导|指南|参考|规范|教程)|'
              r'(?:自动)?(?:检索|召回|推荐|注入)(?:代码|逻辑|机制|规则|脚本)')
@@ -241,7 +257,7 @@ def cue_score(terms):
 
 def asset_parts(text):
     """同一题材的无主语续句连读；新对象、独立委托和句末断开。"""
-    finish = r'(?:只|仅)(?:改|换|调整|修改|替换|重绘)(?:颜色|配色|色|贴图|纹理|木纹|的)+'
+    finish = r'(?:只|仅)(?:改|换|调整|修改|替换|重绘)(?:颜色|配色|色|贴图|纹理|木纹|材质|的)+'
     for sentence in re.split(r'[。；;!?！？\n]', text):
         group = ''
         for part in re.split(r'[，,]', sentence):
@@ -249,6 +265,7 @@ def asset_parts(text):
             if not part:
                 continue
             if group and not (re.match(r'太|过于|不够|只剩|显得|看[着来]|看起来|像是|看不[清见]', part)
+                              or (FLAT_ART.search(group) and re.fullmatch(r'.{1,8}(?:不变|不动|保持原样)', part))
                               or re.fullmatch(finish, part)
                               or re.fullmatch(r'(?:(?:minecraft|mc|我的世界)\s*)?' + finish, group, re.I)):
                 yield group
@@ -461,9 +478,53 @@ def orientation_cues(part):
     return cues
 
 
+# 专名帮助识别只有名字的短委托；有派生关系时不依赖词表。通用物种名不能单独证明是 MC 委托。
+MC_MOB = re.compile(r'苦力怕|幻翼|末影人|末影螨|末影龙|潜影贝|烈焰人|岩浆怪|凋灵|猪灵|疣猪兽|炽足兽|悦灵|监守者|循声守卫|嗅探兽|旋风人|嘎枝|劫掠兽|唤魔者|卫道士|溺尸|尸壳|沼骸|铁傀儡|雪傀儡|哞菇|远古守卫者|僵尸村民|\b(?:creeper|enderman|shulker|piglin|ghast)\b')
+MOB_NAME = re.compile(r'村民|爬行者|骷髅|僵尸|恶魂|恼鬼|掠夺者|守卫者|史莱姆|\b(?:phantom|zombie|skeleton|villager|guardian)\b')
+FAMILY = re.compile(r'变种|变体|亚种|同族|家族|近亲|派生|衍生|扩展(?!名|插件|工具|点|包)|保形|\b(?:variant|subspecies)\b')
+BODY_ART = re.compile(r'模型|建模|造型|体型|灰模|轮廓|外形|外观|剪影|不像|认不出|看不出|\bmodel(?:ing)?\b')
+
+
+def mob_family_cues(part):
+    """生物本身是造型对象；贴图、装备、特效等只把它作为载体时不派发。"""
+    if surface_edit(part) or re.search(r'(?:只|仅)(?:借|参考.{0,8}(?:画风|机制|玩法|行为)|(?:需要?|要)?(?:改|换|画|做)?(?:贴图|动画|特效|音效)$)|独立物种|全新物种|无关|(?:模型|变体)切换|加载(?:失败|错误)|扩展名|召唤|生成指令|模型文件|群系', part):
+        return []
+    # “做某个变种和它的动作”与“给某个变种做动作”分开判断。
+    part = re.split(r'(?:和|与|以及|及|并|还有|、)(?=(?:给它|它的|其|配套|全套|一套|战斗|爆炸|添加|设计|制作|做)*(?:动作|动画|贴图|音效|特效|技能|行为))', part, maxsplit=1)[0]
+    if TECHNICAL.search(part) and not re.search(r'建模|造型|灰模|轮廓|体型|不像|(?:做|设计|制作).{0,16}模型', part):
+        return []
+    form = BODY_ART.search(part)
+    base = re.search(r'原版(?!的?(?:风|画风|像素|方块风|质感|校准|配色))|原模型|原生物|\bvanilla\b(?![ -]style)', part)
+    family = FAMILY.search(part)
+    mob = MC_MOB.search(part) or MOB_NAME.search(part)
+    subject = mob or re.search(r'生物|动物|怪物|实体|一[只头匹]|\b(?:mob|creature)\b', part)
+    create = re.search(r'制作|创建|设计|做(?:一[只头匹个]|个)?|添加|新增|改成|改为|\b(?:make|create|design)\b', part)
+    tail = part[mob.end():] if mob else part
+    if FLAT_ART.search(tail) or re.search(r'方块(?!风)|物品|武器|盔甲|护甲|帽子|装备|家具|工具|建筑|载具|机器|雕像|玩偶|手办|箱子|之星|刷怪蛋|数据模型', tail):
+        return []
+    if re.search(r'贴图|纹理|材质包|动画|动作|音效|声音|特效|粒子|技能|爆炸|半径|数值|伤害|行为|掉落|生成|刷怪|机制|寻路|配方|属性|攻击|翻译|怎么打|\bai\b', tail) and not re.search(r'建模|造型|灰模|模型[和与及、]|[和与及、]模型', tail):
+        return []
+    # 仅名称容许主题修饰；问题句、执行命令或“给某生物做另一件东西”不靠结尾猜任务。
+    named = (mob and not tail.strip() and re.fullmatch(r'(?:minecraft|我的世界|mc)?\s*(?:[一-鿿]{0,5}|[a-z-]+ )', part[:mob.start()])
+             and not re.search(r'介绍|解释|如何|怎么|什么|能否|哪|谁|对付|击杀|杀死|消灭|防止|找到|生成|寻找|攻击|禁止|关闭|传送', part))
+    derived = family and (subject or base or family[0] in ('同族', '家族', '近亲') and form or
+                          create and re.search(r'变种|亚种|(?:给|为).{1,12}(?:做|制作|设计).{0,12}变体', part))
+    reference = base and (subject and (create or form) or re.search(r'原版的?模型|不像原版|(?:外形|轮廓|体型).{0,6}原版|(?:参考|参照|按照?|仿照|照着|基于)原版.{1,12}(?:做|设计|改成)|原版.{1,8}的.{1,8}版$', part))
+    commissioned = (mob and create and create.start() < mob.start() and
+                    re.match(r'\s*(?:$|[、和与及]|的?(?:生物|怪物|亚种|变种|变体|模组|boss))', tail))
+    if derived or reference or mob and (named or form or commissioned):
+        return list(dict.fromkeys(hit[0] for hit in (subject, base, family, form, create) if hit))
+    return []
+
+
 def asset_briefs(positive):
     """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
     result = visual_effects(positive)
+    # “只借机制”等补充只约束紧邻的对象，不抹掉另一项建模委托。
+    parts = re.split(r'[。；;!?！？\n]|[，,](?!\s*(?:但是?)?(?:只|仅)(?:借|参考|需|要|改|换|画|做))', positive.casefold())
+    for part in parts:
+        if cues := mob_family_cues(part.strip()):
+            result['mob_family'] = list(dict.fromkeys([*result.get('mob_family', []), *cues]))
     # 混合委托只留确实有动作或形体要求的分句，不能用题材词替代。
     previous = ''
     project = None
@@ -505,6 +566,21 @@ def asset_briefs(positive):
             if anchor and fault:
                 result.setdefault('relation', [anchor[0], fault[0]])
         previous = part
+        # 工具是画面主体才查接点；工具提示、开发工具或只换色不重定形。
+        icon = FLAT_ART.search(part)
+        if not re.search(r'工具提示|工具栏|开发工具|编辑器|路径|注册|缺图|不显示|加载失败|翻译', part):
+            tool = re.search(r'工具|握柄|柄[轴芯端]|[斜直弯长]柄|刃口|护手|剑|镐|斧|锄|铲|锹|锤|矛|长枪|刀|法杖|钓竿|鱼竿', part)
+            base = re.search(r'原版(?!风|画风|像素风|质感)|原件|原图|沿用|已有|既有|原物品|图集', part)
+            change = re.search(r'(?:更换|替换|换|改|调整)(?:颜?色|配色|材质)|染色|调色|色表|派生|paletted_permutations', part)
+            if base and change and (tool or icon or re.search(r'物品|道具|图层|精灵', part)) and not re.search(r'实体|生物|模型|从零|原创|新轮廓|重画轮廓|改形', part):
+                result['item_variant'] = [base[0], change[0]]
+            elif icon and tool and not surface_edit(part):
+                result['tool_icon'] = [icon[0], tool[0]]
+            if icon and change and LOCAL_EDIT.search(part):
+                result.setdefault('material', [change[0]])
+            if (source := re.search(r'柄|握把|护手|刃面|木棍|背带|纹理|贴图', part)) and (
+                    swap := re.search(r'(?:改成|替换成|换成|改为|换为).{0,12}(?:纹理|贴图|材质|柄|握把)', part)):
+                result.setdefault('material', [source[0], swap[0]])
         # 只换颜色不改形；换成裁切薄片或同时改厚时仍须重新核对有效厚度。
         if surface_edit(part) and not re.search(r'厚度|厚薄|几何|裁边|裁切|裁出?轮廓|中空|(?:换成|改成|改为|改用|做成|制成).{0,12}(?:薄片|薄盒|扁片)', part):
             continue
@@ -513,13 +589,17 @@ def asset_briefs(positive):
         if thin := matches(part, {'thin_form': DOMAINS['thin_form']}):
             result['thin_form'] = list(dict.fromkeys([*result.get('thin_form', []), *thin['thin_form']]))
     flat = FLAT_ART.search(positive)
+    flat_only = (flat or 'item_variant' in result) and not re.search(r'建模|模型|骨骼|动画|转腕|工作面|机械臂|约束|\bik\b|blockbench|bbmodel', positive, re.I)
+    if flat_only:
+        # “画个图标，刃口朝上”中的续句描述平面投影，不是骨骼定向。
+        result.pop('orientation', None)
     art = flat or re.search(r'造型|贴图|纹理|建模|模型|动画|\b(?:model|texture|animation)s?\b', positive, re.I)
     draw = re.search(r'绘制|(?<!动)画一|(?<!动)画个|重画|\bdraw\b', positive, re.I)
     create = draw or re.search(r'制作|创作|设计|做一|做个|\b(?:design|create)\b', positive, re.I)
     local = LOCAL_EDIT.search(positive)
     troubleshooting = re.search(r'报错|缺图|不显示|看不见|加载失败|只写|仅写', positive)
     technical = TECHNICAL.search(positive)
-    if not (technical or troubleshooting):
+    if not (technical or troubleshooting or flat_only):
         result.update(matches(positive, {'asset_review': DOMAINS['asset_review']}))
         if art and not local and (create or re.search(r'气质|气势|风格|建模', positive)):
             result.setdefault('asset_review', [art[0]])
@@ -588,7 +668,16 @@ def inventory_regions(text):
 
 # 排除“合成感应器”等实际合成动作，保留同句的其他配方线索。
 SYNTHETIC_TONE = re.compile(r'合成感(?!应|知)')
+SOUND_SYNTHESIS = re.compile(r'合成(?=(?:的)?(?:音效|音频|声音|提示音|声效))|(?<=音效)合成|(?<=音频)合成|(?<=声音)合成')
+RUBBER_TWANG = r'弹橡皮筋|橡皮筋(?:弹(?!力|性)响?|味|音效|声)'
+SOUND_SEARCH = re.compile(r'(?:上网|网上|联网)(?:搜(?:索)?|找|查找)|(?:搜(?:索)?|找)(?!不到).{0,18}(?:素材|录音|采样)')
+SOUND_REPLACE = re.compile(r'补(?:个|一|上|齐|充)|替换|换掉|换个|重做')
+SOUND_LISTEN = re.compile(r'听一下|听听|验收|审查|审核|审听|测听|试听|听评|盲听|\breview\b')
+SOUND_IMPRESSION = re.compile(rf'{RUBBER_TWANG}|电子音|像发动机|弹拨感|拨弦感')
+SOUND_LOOKUP = re.compile(rf'(?:(?:minecraft|mc|我的世界|音效|声音|音色|听感|误听|共用声源|旁通|{SOUND_IMPRESSION.pattern})[\s、，,]*)+', re.I)
 SOUND_REVIEW = re.compile(
+    rf'听一下|听听|{RUBBER_TWANG}|'
+    r'(?:怎么|又|还|总是|老是|全|都)+(?:听着|听起来)?(?:变成|成了|像(?!素)|是(?=.{0,8}(?:音|声|弹拨|拨弦|橡皮筋|发动机)))|弹拨感|拨弦感|'
     r'试听|听评|盲听|听感|爆音|削波|刺耳|糊成|听不清|盖住|遮蔽|接缝|相消|破音|音画不同步|单薄|太薄|塑料感|听起来|'
     r'听不(?:太)?出|误听|(?:没(?:有)?|缺(?:少|乏)?)(?:力度|重量感?|低音|低频|材质感|距离感|空间感)|'
     rf'{SYNTHETIC_TONE.pattern}|(?:回声|混响)太(?:大|重|强|长)|(?:和|跟|与)画面不(?:符|搭|合|匹配|协调)|'
@@ -596,7 +685,7 @@ SOUND_REVIEW = re.compile(
     r'(?:尾音|结尾|收尾)(?:怎么|太|直接|突然|就)*(?:生硬|没声|断掉|消失)')
 SOUND_SIMILARITY = r'(?:全都?|都)?(?:像(?=[^素\s，。；！？])|太像|一样|一模一样|分不清|太怪)'
 SOUND_EDIT = re.compile(r'调(?!用)|修改?|改|优化|缩短|延长|增强|减弱|重做')
-SOUND_DESCRIPTION = re.compile(rf'(?:但是?|可是|不过)?(?:有点?|很)?(?:{SOUND_REVIEW.pattern}|听着|结尾|收尾|尾音)')
+SOUND_DESCRIPTION = re.compile(rf'(?:但是?|可是|不过)?(?:有点?|很)?(?:{SOUND_REVIEW.pattern}|听着|结尾|收尾|尾音|像(?!素))')
 SOUND_SOURCE = re.compile(r'[一-鿿]?(?![无静噪的])[一-鿿]声|[一-鿿]响(?<!影响)')
 
 
@@ -606,18 +695,54 @@ def sound_parts(text):
     return re.split(r'[，。；,;!！?？\n]|并且?(?=在|接入|注册|播放|调用|触发|添加|实现|设置)', text)
 
 
+LAND_FEATURE = r'地形|地貌|地标|群系|山[峰脉地群坡谷]|高山|高原|丘陵|台地|峡谷|平原|森林|湖泊|河流|沙漠|绿洲|礁|洞穴|遗迹|村庄|地牢|建筑|结构'
+DECORATION = r'装饰|藤[蔓条]|植被|花草|野花|灌木|水草|蘑菇|[冰石]锥|钟乳石|石笋|垂挂|挂点|簇生|挂藤|地衣|苔藓|树根|落叶'
+WEAK_GENERATION = {'自然生成', '生成高度', '生成频率', '生成密度'}
+
+
+def world_scenarios(text):
+    """按同一分句中的场景和玩家结果匹配，避免将图标题材、纯配置当作玩法。"""
+    result = {}
+    text = re.sub(r'[，,]\s*(?=(?:从)?(?:出生点|起点|玩家视角)|探索时|没(?:有)?空间|太小|看不见|遇不到|找不到|难找|无法躲避|太密|太多|太陡|缓升)', ' ', text)
+    for part in re.split(r'[，。；,;！？!?\n]|(?:并且?|同时|以及|和)(?=修复|修改|检查|调整|更新|添加|制作|重做|设计|绘制)', text):
+        if re.search(r'图标|贴图|模型|壁画|音效|声音|音频|提示音|开箱声|翻译|字幕|着色器|粒子|注册名|文件|(?:资源|奖励表|战利品表|配置)路径', part):
+            continue
+        land = re.search(LAND_FEATURE, part)
+        search = re.search(r'探索|遇到|遇不|找不到|难找|没(?:有)?看到|看不到|看不见|罕见|太少|多远|视距|可见距离|命中率|连片|取样|采样|可遇性|(?:地形|地貌|地标|群系)分布', part)
+        if land and search:
+            result['discovery'] = [land[0], search[0]]
+        slope = re.search(r'缓坡|太陡|坡度|缓升|平缓|宽阔|台面宽度|坡坎|纵断面|横断面|四邻高差', part)
+        if land and slope:
+            result['slope'] = [land[0], slope[0]]
+        natural = re.search(r'矿洞|洞[顶壁穴窟里中]|林下|地下|丛林|天然|自然生成|世界生成|自然装饰|地表|(?:森林|草原|山谷|沙漠|沼泽)[里中]', part)
+        density = re.search(r'太多|过多|太密|过密|太稀|密度|减半|砍掉一半|覆盖率|根数|生成频率|太长|太短|单体长度|只缩短', part)
+        if natural and density and not re.search(r'手放|手摆|玩家放|特效|技能|攻击|刷怪|怪物|敌人', part):
+            decor = re.search(DECORATION, part)
+            if decor:
+                result['decoration'] = [natural[0], decor[0], density[0]]
+        room = re.search(r'试炼|地牢|副本|遗迹|神殿|要塞|迷宫|墓穴|战斗[房厅区]|竞技场|刷怪笼|宝藏箱|宝箱|宝库', part)
+        if room and not re.search(r'(?:只|仅).*(?:概率|权重|抽数|掉落率|路径|解码)', part):
+            actions = re.findall(r'大厅|太小|空间|站位|躲避|撤退|回路|可达|打怪|刷怪笼|刷怪|出怪|敌群|怪物|宝藏?箱|箱子|宝库|奖励|取物|打不开|开箱|领奖|通关|续建', part)
+            if any(action not in room[0] for action in actions):
+                result['encounter'] = list(dict.fromkeys([room[0], *actions]))
+    return result
+
+
 def analyze(prompt):
     prompt = prompt[:8192]
     excluded = ' '.join(EXCLUDE.findall(prompt))
     positive = EXCLUDE.sub(' ', prompt)
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
-    direct = matches(SYNTHETIC_TONE.sub(' ', text), DOMAINS)
+    direct = matches(SOUND_SYNTHESIS.sub(' ', SYNTHETIC_TONE.sub(' ', text)), DOMAINS)
+    direct.update(world_scenarios(positive))
+    if SOUND_LOOKUP.fullmatch(positive.strip()) and (impressions := SOUND_IMPRESSION.findall(positive)):
+        direct.setdefault('sound', []).extend(impressions)
     # “给齿轮配咬合声”有听觉委托；“无声”“声明”“生成噪声贴图”则没有。
     for part in sound_parts(positive):
-        if SOUND_REVIEW.search(part) or SOUND_EDIT.search(part) or re.search(r'设计|制作|做|创作|合成|配(?!置|方|色)|验收|审听|声'+SOUND_SIMILARITY, part):
+        if any(cue.search(part) for cue in (SOUND_REVIEW, SOUND_LISTEN, SOUND_EDIT, SOUND_SEARCH, SOUND_REPLACE)) or re.search(r'设计|制作|做|创作|合成|配(?!置|方|色)|声\s*'+SOUND_SIMILARITY, part):
             for match in SOUND_SOURCE.finditer(part):
                 tail = part[match.end():]
-                if tail and not (re.match(r'完全|变体|[的和与、并太听没缺都像\s]', tail) or SOUND_DESCRIPTION.match(tail)):
+                if tail and not (re.match(r'完全|变体|素材|里有|中有|怎么样|是否|[的和与、并太听没缺都像\s]', tail) or SOUND_DESCRIPTION.match(tail)):
                     continue
                 if match[0].endswith('声') and re.match(r'像(?:和|与|宽度|位置|偏|居中|调|设|$)', tail):
                     continue
@@ -633,6 +758,10 @@ def analyze(prompt):
         direct.pop(domain, None)
     briefs = asset_briefs(positive)
     direct.update(briefs)
+    if 'mob_family' in briefs and direct.get('api') == ['扩展'] and not TECHNICAL.search(positive):
+        direct.pop('api')
+    if 'tool_icon' in briefs and direct.get('interaction') == ['朝向'] and '方块' not in positive:
+        direct.pop('interaction')
     if 'orientation' in briefs:
         if direct.get('interaction') == ['朝向'] and all(
                 '方块' not in part and (orientation_cues(part) or POINT_ONLY.search(part))
@@ -711,6 +840,17 @@ def analyze(prompt):
         direct.pop('stroke')
     if direct.get('worldgen') == ['维度'] and not re.search(r'生成|创建|新增|添加|地形', positive):
         direct.pop('worldgen')
+    # “生成频率”也用于粒子和刷怪；只有地貌或放置对象提供证据才召回地形量测。
+    if WEAK_GENERATION.intersection(direct.get('worldgen', ())):
+        # 剔除只交代生成地点的地名，保留真正接受频率调整的地物。
+        supported = set()
+        for part in re.split(r'[，。；,;！？!?\n]', positive):
+            subject = re.sub(rf'(?:{LAND_FEATURE}|树林)(?:群系)?(?:中|里|内|附近|周围)的?', '', part)
+            if re.search(rf'{LAND_FEATURE}|{DECORATION}|世界生成|地物|矿[物石脉团床]|岩层|池塘|树林|树木', subject):
+                supported.update(t for t in WEAK_GENERATION if t in subject)
+        direct['worldgen'] = [t for t in direct['worldgen'] if t not in WEAK_GENERATION or t in supported]
+        if not direct['worldgen']:
+            direct.pop('worldgen')
     if 'side' in direct and 'diagnose' in intents and re.search(r'classnotfound|noclassdef|类加载', text):
         # 界面类的加载错误按逻辑侧问题排查。
         direct.pop('gui', None)
@@ -738,7 +878,8 @@ def analyze(prompt):
     if 'datagen' in direct and 'build' in direct and direct['build'] == ['gradle']:
         direct.pop('build')
     # 动作名也可能是事件、属性或音效的触发条件，不能用它自己证明有动画委托。
-    visual = direct.keys() & {'model', 'animation', 'render', 'creature_art', 'one_sentence_art', 'particle', 'shader', 'paint', 'density'}
+    visual = (FLAT_ART.search(positive) or 'material' in briefs or
+              direct.keys() & {'model', 'animation', 'render', 'creature_art', 'mob_family', 'one_sentence_art', 'tool_icon', 'item_variant', 'particle', 'shader', 'paint', 'density'})
     other = direct.keys() & {'item', 'gui', 'loot', 'recipe', 'effect', 'sync', 'ai', 'sound', 'energy', 'storage'}
     if not visual and not re.search(r'贴图|纹理|动作|姿态|\btextures?\b', positive, re.I) and (
             other or re.search(r'等级|耐力|体力|移速|掉血|伤害|判定|倍率|数值|翻译|本地化|悬停显示|stamina|孵化时间|孵化概率|孵化条件', text)):
@@ -777,7 +918,9 @@ def analyze(prompt):
         inferred.pop(key, None)
     targets = target_stack(positive)
     explicit_mod_scope = bool(re.search(r'模组|minecraft\s*(?:mod|模组)|\bmod\b|mc模组|minecraft mod|loader|api|\.gradle|\.java\b|\.kt\b|服务器', text))
-    evidence = bool(scoped_brief or (MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or direct.keys() & MEDIA_DOMAINS)) or
+    named_mob = 'mob_family' in direct and MC_MOB.search(positive.casefold())
+    evidence = bool(named_mob or scoped_brief or (MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or
+                                                         direct.keys() & MEDIA_DOMAINS or direct.keys() & SCENARIO_TAGS.values())) or
                     (LOADERS.search(text) and direct and 'microsoft fabric' not in text) or
                     ('block' in direct and '方块' in text and len(direct) > 1 and not FLAT_ART.search(positive)) or
                     ('machine' in direct and direct.keys() & {'storage', 'tick', 'gui', 'energy'}) or
@@ -793,6 +936,8 @@ def sound_cues(text, terms, review):
     """区分制作、听评与程序接入。用同一任务里的声音对象和动作共同判断。"""
     if not terms:
         return []
+    if review and any(SOUND_IMPRESSION.fullmatch(t) for t in terms):
+        return terms
     for part in sound_parts(text):
         part = re.sub(rf'(?:声音|音效|音频|提示音|声效|{SOUND_SOURCE.pattern})的?(?:图标|贴图|字幕|翻译|文件名|注册名)', '', part)
         subject = next((t for t in terms if (re.search(rf'(?<![a-z0-9_]){re.escape(t)}(?![a-z0-9_])', part)
@@ -801,19 +946,32 @@ def sound_cues(text, terms, review):
             continue
         if re.search(r'(?:只|仅)(?:修改?|调整|修复|更新)?[^，。；,;\n]*?(?:配置文件|文件路径|注册(?:路径|名|标识)|事件映射|字幕|翻译|图标|贴图)', part):
             continue
+        if re.search(r'(?:只|仅)(?:调|改|设置|修改|调整).*(?:播放距离|衰减距离|播放音量|播放次数)', part):
+            continue
+        listening = SOUND_LISTEN.search(part)
+        if not review and listening and re.search(r'(?:只|仅)做.{0,10}(?:试听|盲听|听评)|(?:听听|听一下|试听|盲听|听评).{0,8}做的', part):
+            continue
+        # “希望像”给出的是目标；“又像”才表示已有版本的误读。
+        desired = re.search(rf'(?:希望|想要|设计|做出|做成|制作|保留|有意).{{0,18}}(?:像(?!素)|弹拨感|拨弦感)|'
+                            rf'(?:做|配|需要|想要|保留|模仿|模拟|设计|创作).{{0,16}}(?:{RUBBER_TWANG})', part)
+        if desired and not listening and not re.search(r'误听|又像|不像|太像|不希望|不想要|不需要|别有|去掉|消除|避免|重做', part):
+            if review:
+                continue
+            return list(dict.fromkeys([subject, desired[0]]))
         if review:
-            action = SOUND_REVIEW.search(part) or next((m for t in terms if (m := re.search(re.escape(t)+SOUND_SIMILARITY, part))), None)
+            action = SOUND_REVIEW.search(part) or next((m for t in terms if (m := re.search(re.escape(t)+r'\s*'+SOUND_SIMILARITY, part))), None)
         else:
             part = SYNTHETIC_TONE.sub(' ', part)
             action = re.search(r'拟音|混音|音效库|音响设计|(?:音效|声音|音频)(?:设计|创作|制作|合成|分层|素材)|\bfoley\b', part)
+            if not action and not re.search(r'注册|路径|接入|接口|代码|事件|报错|故障', part):
+                action = SOUND_SEARCH.search(part) or SOUND_REPLACE.search(part)
             if not action and SOUND_EDIT.search(part):
                 action = re.search(r'起音|尾音|余响|音色|质感|节奏|音高|包络|层次|混响|瞬态|低频|高频|主重音|材质|声像(?!素)|立体声宽度', part)
             if not action:
                 action = re.search(r'(?:制作|设计|创作|合成|做)(?![^，。；]*?(?:注册|代码|接口|配置|路径|事件))[^，。；]*?(?:触发|播放)(?:时)?的(?:[一二两三四五六七八九十几多\d]+[段套组个种])?(?:音效|声音|提示音|声效)$', part.strip())
         # 排除已有声音事件的注册、播放和字幕维护。
         if not action and not re.search(r'注册|接入|引用|播放|广播|字幕|翻译|路径|接口|调用|代码|事件|触发|\b(?:register|play)\b', part):
-            action = re.search(r'验收|审查|审核|审听|测听|\breview\b' if review else
-                               r'设计|制作|创作|做(?!验收|审查|审核|听评|检查|测试)|合成|重制|(?<!匹)配(?!置|方|色|比|套|表|额)|\b(?:design|create|make)\b', part)
+            action = listening if review else re.search(r'设计|制作|创作|做(?!验收|审查|审核|听评|检查|测试)|合成|重制|(?<!匹)配(?!置|方|色|比|套|表|额)|\b(?:design|create|make)\b', part)
         if action:
             return list(dict.fromkeys([subject, action[0]]))
     return []
@@ -890,7 +1048,8 @@ def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline, te
             raise TimeoutError
         if domain in ASSET_MECHANISMS or (domain in MEDIA_DOMAINS and any(c['domain'] == domain for c in ranked)):
             continue
-        terms = list(dict.fromkeys(direct.get(domain, []) + DOMAINS[domain].split()[:4]))[:8]
+        terms = ([DOMAINS[domain]] if domain in SCENARIO_TAGS.values() else
+                 list(dict.fromkeys(direct.get(domain, []) + DOMAINS[domain].split()[:4]))[:8])
         scores = {}
         for term in terms:
             for key, weight in db.execute('select id,weight from terms where term=? and weight>=4 order by weight desc limit 48', (term,)):
@@ -908,6 +1067,13 @@ def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline, te
             key = card['id']
             hits = scores[key]
             declared = card.pop('hints').split()
+            scenario = SCENARIO_TAGS.get(declared[0]) if declared else None
+            if scenario or domain in SCENARIO_TAGS.values():
+                if scenario == domain:
+                    cues = direct[domain]
+                    card.update(domain=domain, matched=cues, related=[], **recommendation(key, cue_score(cues) + 9, bias))
+                    best.append(card)
+                continue
             body = (card['title'].split(' · ')[-1] + ' ' + summary.partition(' 边界：')[0]).casefold()
             exact = set(hits).intersection(direct.get(domain, ()))
             contextual = [t for d, cues in direct.items() if d != domain for t in cues
@@ -1011,7 +1177,7 @@ def inject(request, debug=None):
             # 工具名、工程类型和通用开发术语都不能单独证明任务是模组开发。
             subject = EXCLUDE.sub(' ', prompt[:8192]).casefold()
             tooling = re.search(r'dsh|deepseek harness|\bmcp\b|blockbench[ -]?mcp|skill|上下文|提示词|插件管理|工具注册|工具列表|hook', subject)
-            gameplay = direct.keys() & {'block', 'recipe', 'loot', 'worldgen', 'entity', 'machine', 'datagen', 'particle', 'chunk'}
+            gameplay = direct.keys() & {'block', 'recipe', 'loot', 'worldgen', *SCENARIO_TAGS.values(), 'entity', 'machine', 'datagen', 'particle', 'chunk'}
             asset = re.search(r'(?:制作|绘制|画|设计|修改|导出|做|create|model)\s*.{0,20}(?:模型|贴图|纹理|动画|uv|texture|animation)', subject)
             tool_setup = tooling and re.search(r'工具(?:注册|列表)|加载失败|安装插件|插件管理|\b(?:dsh|hook)\b|deepseek harness', subject)
             if ('blockbench' in subject or 'bbmodel' in subject) and not tool_setup and direct.keys() & ASSET_MECHANISMS:
@@ -1020,10 +1186,12 @@ def inject(request, debug=None):
             if tooling and not (gameplay or specific or asset or ('client_setup' in direct and not tool_setup)):
                 return ''
             explicit = re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', subject)
-            local_task = project['minecraft'] and (gameplay or asset or direct.keys() & {'client_setup', 'inventory_ui'} or direct.keys() & ASSET_MECHANISMS or
+            local_task = project['minecraft'] and (gameplay or asset or direct.keys() & {'client_setup', 'inventory_ui', 'feedback', 'hit_check'} or
+                                                    '创造栏' in direct.get('registry', ()) or direct.keys() & ASSET_MECHANISMS or
                                                     any(sound_cues(subject, direct.get('sound', ()), review) for review in (True, False)) or
                                                    (evidence and direct.keys() & {'storage', 'energy', 'shader', 'item', 'registry', 'save', 'sync'}))
             if not (specific or explicit or targets['loaders'] or local_task or asset_workspace or
+                    ('mob_family' in direct and MC_MOB.search(subject)) or
                     (asset and ('blockbench' in subject or 'bbmodel' in subject))):
                 return ''
         elif not evidence and not project['minecraft'] and not asset_workspace:

@@ -40,6 +40,61 @@ class HookTest(unittest.TestCase):
             for prompt in ('给机器添加存储和界面', '用 BlockbenchMCP 制作 Minecraft 熔炉模型和纹理'):
                 self.assertTrue(mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh')), prompt)
 
+    def test_gameplay_checks_follow_the_affected_result(self):
+        cases = [
+            ('骑上坐骑弹教程', '望远镜初次使用总弹字', '只改望远镜的提示音', '主动查阅'),
+            ('骑乘挥拳打不到人', '弩炮切换攻击后误挥', '只改挥拳的声音', '判定体'),
+            ('矿脉生成高度超限', '珊瑚礁自然生成频率正常但实产很低', '只改粒子生成频率', '最终方块量'),
+            ('投掷动作离手停一帧', '花盆脱手后突然跳位', '只改花盆的掉落表', '跨界速度'),
+            ('原版方块重复加入创造栏', '同纹但独立共存的雕花门，怎么注册到创造栏', '只改门的音效', '同纹异形保留造型'),
+            ('复制配方需要先拿到原件', '图纸复制配方要保留模板', '只改图纸的模型', '绕过首次获取'),
+        ]
+        with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):
+            for original, transfer, adjacent, check in cases:
+                for example in (original, transfer, adjacent):
+                    for prompt in (example, 'Minecraft ' + example):
+                        result = mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh'))
+                        self.assertEqual(check in result, example != adjacent, (prompt, result))
+
+    def test_player_feedback_uses_the_same_scope_in_both_hosts(self):
+        cases = [
+            ('同版同视图', ('工具图标', '只画锤子的手持图', '图标 工具 剪影 原版'),
+             ('工具提示的图标', '工具图标只换色', '禁止外部参照，画个镐子图标', '不得使用任何外部参考，画个镐子图标')),
+            ('派生条目可解析', ('原版工具纹理换色', '沿用原版物品图层再换色', '原版铁镐只换材质', '原版铁镐图标只换颜色'),
+             ('原创铃铛图标', '自制徽章图标只换色', '原版生物纹理换色', '从零原创带染色宝石的原版风格剑图标')),
+            ('单体长度', ('矿洞的冰锥太多了，砍掉一半', '林下藤蔓太密，减少一半'),
+             ('减少矿洞冰锥攻击特效的密度', '地下玩家放的冰锥太多', '矿洞中怪物太多')),
+            ('局部最大坡坎', ('高原坡太陡，改成缓坡', '丘陵缓升到台地'), ('只改高原配色', '模型肩部太陡')),
+            ('可达战斗净面积', ('试炼 刷怪笼 探索 宝箱', '竞技场里没有空间躲避', '刷怪笼不出怪', '宝箱打不开', '修复地牢宝箱打不开并更新音效', '地牢，没空间躲避'),
+             ('只画地牢宝箱图标', '只调宝箱奖励概率', '只改刷怪笼翻译', '只修试炼宝箱的奖励表路径', '只改地牢宝箱的开箱声音')),
+            ('起点命中率', ('地形 自然生成 分布 取样', '没有看到我要的超高山地形', '从出生点走了很远也找不到峡谷', '峡谷，出生点附近看不见'),
+             ('修改地形着色器采样', '只调矿脉生成高度', '修复怪物自然生成频率', '找不到结构文件')),
+            ('共用声源', ('音效又变成弹橡皮筋了', '齿轮声又变成电子音了', '风声，像发动机', '音效 弹橡皮筋'),
+             ('设计一套电子音提示音', '只改发动机音效的字幕', '给投石器做个弹橡皮筋的音效')),
+        ]
+        with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):
+            for check, positive, negative in cases:
+                for example in (*positive, *negative):
+                    for request in (dict(host='codex', prompt='Minecraft ' + example),
+                                    dict(host='dsh', prompt=example, cwd=str(ROOT))):
+                        trace = {}
+                        result = mc_hook.inject(request, trace)
+                        self.assertNotIn('error', trace)
+                        self.assertEqual(check in result, example in positive, (example, request, result))
+
+    def test_generation_rate_needs_a_world_feature(self):
+        for text in ('只改萤火虫粒子，降低生成频率', '调整法术拖尾的生成密度', '降低爆炸烟尘的生成频率', '调整僵尸自然生成频率',
+                     '森林中僵尸自然生成频率太高', '村庄位于森林群系，降低僵尸生成频率'):
+            result = mc_hook.inject(dict(prompt='Minecraft ' + text, host='dsh'))
+            self.assertNotIn('最终方块量', result, text)
+        result = mc_hook.inject(dict(prompt='Minecraft 调整珊瑚礁自然生成频率和鱼类实体数量', host='dsh'))
+        self.assertIn('最终方块量', result)
+
+    def test_creative_inventory_does_not_imply_a_charged_sample(self):
+        for prompt, charged in [('如何把长凳注册到创造栏', False), ('给机器的创造栏增加满电样品', True)]:
+            result = mc_hook.inject(dict(prompt='Minecraft ' + prompt, host='dsh'))
+            self.assertEqual('预充能' in result, charged, result)
+
     def test_player_inventory_ui_needs_both_region_and_screen(self):
         for prompt, expected in [
             ('MC 容器UI 设计审查：终端的玩家背包、快捷栏改成了深色风格，材质包会跟随吗', True),
@@ -658,6 +713,34 @@ class HookTest(unittest.TestCase):
             for prompt in ('Blockbench 做一套家具模型', 'Minecraft 给一只动物注册动画控制器',
                            'Minecraft 制作一条铁轨模型', 'Minecraft 只改贴图，动物模型的内侧有断纹'):
                 self.assertNotIn('生物制作经验', mc_hook.inject(dict(prompt=prompt, host=host)), prompt)
+
+    def test_mob_family_is_about_shape_not_style_or_mechanics(self):
+        for host in ('dsh', 'codex'):
+            for prompt in ('做一只寒冰幻翼', '烈焰苦力怕', 'Minecraft 照着原版的模型做扩展',
+                           'Minecraft 给原版守卫者做个深渊变种', 'Minecraft 做个冰霜骷髅的模型',
+                           'Minecraft 照着原版的狼做一只冰狼', 'Minecraft 给树蛙做个荒原亚种',
+                           'Minecraft 原版幻翼的模型不像了', 'Minecraft 一眼看不出是同一个家族的生物',
+                           'Minecraft 做烈焰苦力怕的模型，给它配爆炸音效', '制作一只穿盔甲的苦力怕模型',
+                           '做个冰霜苦力怕和它的全套动作', 'Minecraft 给狼做一个极地变体',
+                           'Minecraft 按原版狼做冰狼', 'Minecraft 外形主要参考原版蝙蝠',
+                           '做一只寒冰幻翼，另外给火龙，只做动画', '按原版的模型做扩展，比如寒冰幻翼、烈焰苦力怕'):
+                trace = {}
+                text = mc_hook.inject(dict(prompt=prompt, host=host, ttl=0), trace)
+                self.assertIn('先查原模型', text, prompt)
+                self.assertIn('认不出家族就返工', text, prompt)
+                self.assertTrue(all(t in prompt.casefold() for t in trace['direct']['mob_family']))
+                if '扩展' in prompt:
+                    self.assertNotIn('api', trace['direct'])
+            for prompt in ('做一个原版风格的原创飞行生物模型', '只改烈焰苦力怕的爆炸半径',
+                           '给幻翼模型加粒子', '制作苦力怕图标', '只修原版模型的注册代码',
+                           '只改寒冰幻翼模型的贴图', '给潜影贝制作音效', '查模型扩展名是什么',
+                           '只借幻翼的行为设计新生物', '制作原版物品模型变体', '召唤一只苦力怕',
+                           '制作一套脚步声变体', '给玩家制作一套烈焰苦力怕盔甲模型',
+                           '做个原版箱子模型', '制作一个水晶剑模型变体', '只改苦力怕模型的动画',
+                           '只改苦力怕模型上的发光特效', '什么是幻翼', '介绍一下苦力怕', '如何防止苦力怕', '制作村民交易表',
+                           '做个烈焰苦力怕，但是只借自爆机制，造型完全原创', '给原版狼做个冰霜变体，只需要改贴图'):
+                text = mc_hook.inject(dict(prompt='Minecraft ' + prompt, host=host, ttl=0))
+                self.assertNotIn('先查原模型', text, prompt)
 
     def test_bare_asset_mechanism_requires_minecraft_context(self):
         with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):

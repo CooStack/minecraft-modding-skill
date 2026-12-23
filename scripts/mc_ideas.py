@@ -9,7 +9,7 @@ import sqlite3
 import zlib
 
 from mc_community import catalog, rank, permalink
-from mc_hook import (DOMAINS, EXCLUDE, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, analyze, card_id, cue_score,
+from mc_hook import (DOMAINS, EXCLUDE, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, SCENARIO_TAGS, WEAK_GENERATION, analyze, card_id, cue_score,
                      development_request, independent_terms, media_match, preferences, recommendation, system_evidence)
 
 
@@ -92,13 +92,19 @@ def experience_hits(folder, phrase):
             title,body = section.groups()
             fields = dict(re.findall(r'(?m)^(线索|判断|依据|边界|验证)：(.+)$',body))
             terms = fields['线索'].casefold().split()
-            if path.stem == 'media':
+            if scenario := SCENARIO_TAGS.get(terms[0]):
+                matched = direct.get(scenario)
+                if not matched:
+                    continue
+                score = cue_score(matched) + 9
+            elif path.stem == 'media':
                 hit = media_match(terms, positive, words, direct)
                 if not hit:
                     continue
                 _, matched, score = hit
             else:
-                matched = [t for t in terms if (t in words if t.isascii() else t in positive)]
+                matched = [t for t in terms if (t in words if t.isascii() else t in positive)
+                           and (t not in WEAK_GENERATION or t in direct.get('worldgen', ()))]
                 # 若上下文分析已排除某个同名领域（如机器菜单、背包图标），不能只凭名词再派一次。
                 if matched and not set(matched) & scoped and all(t in DOMAIN_WORDS for t in matched):
                     continue

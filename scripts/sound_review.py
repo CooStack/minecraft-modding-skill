@@ -20,6 +20,8 @@ except ImportError:
 
 # 只在内存中处理短片段；长录音用工作站按场景分段，另验原始接缝。
 MAX_SAMPLES = 8_000_000
+LISTENING = ('未试听。先匿名原速听完并记录第一印象，再逐条实听橡皮筋弹响；'
+             '仅目标确需的片段例外，否则听到必须退回重做，记录时点并同条件复听。')
 
 
 def check_size(frames, channels):
@@ -259,7 +261,7 @@ def run(args):
             tracks['bed'] = bed[:max(len(seq), len(tracks.get('bed', ())))]
     report = dict(rate=rate, mode='loop' if args.loop else 'repeat' if args.repeat_ms else 'single',
                   match_ms=args.match_ms, peak_limit=args.peak_limit, clips=reports,
-                  listening='未试听。参考 review 的提示复听音色、同步和遮蔽，另核对实机表现')
+                  listening=LISTENING + '参考 review 的提示复听音色、同步和遮蔽，另核对实机表现。')
     if args.compare:
         report['input_minus_compare_ms'] = round(1000*(len(sources[0])-len(sources[1]))/rate, 3)
     if bed is not None:
