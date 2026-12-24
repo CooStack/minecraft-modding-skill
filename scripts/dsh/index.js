@@ -4,6 +4,7 @@ import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerResolution, styleContext } from './styles.js'
+import { registerGate } from './review.js'
 
 export { Config } from './styles.js'
 
@@ -24,6 +25,7 @@ function lookup(input, signal) {
 export const inject = ['workingDirectory', 'systemPrompt']
 
 export function apply(ctx, config = {}) {
+  registerGate(ctx, config)
   registerResolution(ctx, config)
   const lifetime = new AbortController()
   ctx.on('dispose', () => lifetime.abort())

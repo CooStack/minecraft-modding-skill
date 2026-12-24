@@ -138,12 +138,15 @@ def review(rule, observed=None):
     if not isinstance(rule, dict) or type(rule.get('once')) is not bool:
         raise ValueError('规则须为对象，once 须为布尔值')
     fields = {'distances', 'release', 'end', 'speed', 'radius', 'fixed', 'hold', 'advance', 'lead',
-              'grace', 'cooldown', 'once', 'delay', 'cue', 'sweep_cm', 'precision'}
+              'grace', 'cooldown', 'once', 'delay', 'cue', 'cue_mode', 'sweep_cm', 'precision'}
     if rule.keys() - fields:
         raise ValueError('未知规则字段 ' + ', '.join(sorted(rule.keys() - fields)))
     cooldown = tick(rule.get('cooldown'), 'cooldown')
     delay = tick(rule.get('delay'), 'delay')
     cue = tick(rule['cue'], 'cue') if 'cue' in rule else None
+    cue_mode = rule.get('cue_mode', 'action')
+    if cue_mode not in ('action', 'warning'):
+        raise ValueError('cue_mode 仅支持 action（立即反制）或 warning（预告）')
     distances = rule.get('distances')
     if not isinstance(distances, list) or not 3 <= len(distances) <= 64:
         raise ValueError('distances 须为含 3–64 个站位距离的数组（格），覆盖近、中、远')
@@ -167,7 +170,9 @@ def review(rule, observed=None):
             continue
         if hit is not None and hit <= last:
             issues.append(f'{key} 格在第 {hit} 刻结算伤害，反制窗口到第 {last} 刻仍开放')
-        if hint + delay > last:
+        if cue_mode == 'action' and hint + delay < start:
+            issues.append(f'{key} 格提示后延迟 {delay} 刻仍早于窗口')
+        elif hint + delay > last:
             issues.append(f'{key} 格提示后延迟 {delay} 刻已错过窗口')
         if not start:
             issues.append(f'{key} 格从零刻开放，无法在本招内测试抢拍')
@@ -210,7 +215,7 @@ def review(rule, observed=None):
                 issues.append(f'未知场景 {name}')
             elif json.dumps(cases[name]) != json.dumps(observed[name]):
                 issues.append(f'记录不符 {name}')
-    return dict(mode='offline', precision=rule.get('precision', 'decimal'), compared=observed is not None,
+    return dict(mode='offline', precision=rule.get('precision', 'decimal'), cue_mode=cue_mode, compared=observed is not None,
                 cases=cases, sweep=sweep, issues=issues)
 
 
@@ -231,7 +236,7 @@ def main():
     if args.json:
         print(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
     else:
-        print('离线模拟', data['precision'], '已对照输入记录' if data['compared'] else '仅生成参考结果')
+        print('离线模拟', data['precision'], data['cue_mode'], '已对照输入记录' if data['compared'] else '仅生成参考结果')
         print('距离（格） / 提示（刻） / 开窗（刻） / 末次可用（刻） / 未反制伤害（刻）')
         for name, row in data['cases'].items():
             if name.endswith('/timing'):

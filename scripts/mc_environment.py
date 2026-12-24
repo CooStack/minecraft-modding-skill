@@ -95,17 +95,40 @@ def _parse(settings, modules, files):
     text = re.sub(r'(?m)^\s*#.*|(?<!:)//.*|/\*[\s\S]*?\*/|<!--[\s\S]*?-->', '', text)
     loaders = {loader for name, loader in METADATA.items() if any(p.endswith('/' + name) for p in files)}
     for loader, pattern in {
-        'fabric': r'fabric[-_.](?:loom|loader|api)|net\.fabricmc|fabricloader',
-        'neoforge': r'net\.neoforged|\bneoforge\b|\bneo_?forge_version\b|\bneo_version\b',
-        'forge': r'net\.minecraftforge|\bforgegradle|\bforge_version\b',
-        'quilt': r'org\.quiltmc|quilt[-_]loader',
+        'fabric': r'[\'\"](?:net\.fabricmc\.)?fabric-loom(?:-remap)?[\'\"]|net\.fabricmc:fabric-loader:',
+        'neoforge': r'net\.neoforged\.(?:moddev|gradle)\b|net\.neoforged:neoforge:|\bneo(?:_?forge)?_version\s*=',
+        'forge': r'net\.minecraftforge\.gradle\b|net\.minecraftforge:forge:|\bforge_version\s*=',
+        'quilt': r'org\.quiltmc\.loom\b|org\.quiltmc:quilt-loader:',
     }.items():
         if re.search(pattern, text):
             loaders.add(loader)
-    versions = set(re.findall(r'''(?:\b(?:minecraft|mc)(?:[._-]?version)?\b["']?\s*[:=>]\s*["']?\s*(?:>=|[=~^])?\s*|com\.mojang:minecraft:|net\.minecraftforge:forge:)''' + '(' + VERSION + ')', text))
+    versions = set(re.findall(r'''(?:com\.mojang:minecraft:|net\.minecraftforge:forge:)(%s)(?=[-"'\s]|$)''' % VERSION, text))
+    versions.update(re.findall(r'''(?m)^[ \t]*(?:minecraft|mc)(?:[._-]?version)?[ \t]*=[ \t]*["']?(%s)["']?[ \t]*(?:[#;].*)?$''' % VERSION, text))
+    versions.update(re.findall(r'<m(?:inecraft|c)[._-]?version>\s*(%s)\s*</m(?:inecraft|c)[._-]?version>' % VERSION, text))
+    versions.update(re.findall(r'<artifactid>\s*minecraft\s*</artifactid>\s*<version>\s*(%s)\s*</version>' % VERSION, text))
+    metadata_versions = set()
+    for path, content in files.items():
+        if path.endswith('/fabric.mod.json') or path.endswith('/quilt.mod.json'):
+            try:
+                mod = json.loads(content)
+                if path.endswith('/fabric.mod.json'):
+                    depends = mod.get('depends', {})
+                    candidates = [depends.get('minecraft')] if isinstance(depends, dict) else []
+                else:
+                    depends = mod.get('quilt_loader', {}).get('depends', [])
+                    candidates = [item.get('versions') for item in depends if isinstance(item, dict) and item.get('id') == 'minecraft']
+                metadata_versions.update(value for value in candidates if isinstance(value, str) and re.fullmatch(VERSION, value))
+            except (AttributeError, TypeError, ValueError):
+                pass
+        elif path.endswith(('/META-INF/mods.toml', '/META-INF/neoforge.mods.toml')):
+            for block in re.split(r'(?m)^\s*\[\[dependencies\.', content.lower())[1:]:
+                block = re.split(r'(?m)^\s*\[\[', block, maxsplit=1)[0]
+                if re.search(r'''(?m)^\s*modid\s*=\s*["']minecraft["']''', block):
+                    metadata_versions.update(re.findall(r'''(?m)^\s*versionrange\s*=\s*["']\[(%s)\]["']''' % VERSION, block))
     if not versions:
-        versions.update(re.findall(r'''\b(?:minecraft_version_range|yarn_mappings|minecraftversionrange)\s*=\s*["'\[]*(''' + VERSION + ')', text))
-        versions.update(re.findall(r'''\bmodid\s*=\s*['"]minecraft['"][^\[]*?\bversionrange\s*=\s*['"]\[(''' + VERSION + ')', text))
+        versions.update(re.findall(r'(?m)^\s*yarn_mappings\s*=\s*(%s)\+build\.\d+\s*$' % VERSION, text))
+    if not versions:
+        versions.update(metadata_versions)
     java = re.findall(r'''(?:javalanguageversion\.of|jvmtoolchain|java[._-]?version|javaversion\.version_|maven.compiler.release>)[\s=("']*(\d{1,2})\b''', text)
     mappings = {name for name in ('yarn', 'parchment', 'intermediary', 'mojmap') if name in text}
     if 'officialmojangmappings' in text or re.search(r'''(?:channel|mapping_channel)\s*[:=]\s*['"]?official''', text):
@@ -121,7 +144,7 @@ def _parse(settings, modules, files):
 def detect(cwd: str) -> dict:
     root = _root(Path(cwd).resolve())
     snapshot = _snapshot(root)
-    fingerprint = _key([1, snapshot])
+    fingerprint = _key([2, snapshot])
     result = None
     try:
         with _cache() as db:

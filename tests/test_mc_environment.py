@@ -20,6 +20,12 @@ class EnvironmentTest(unittest.TestCase):
         self.request = dict(host='test', session_id='one', cwd=str(self.root))
         self.entries = [('a', 'abc'), ('b', '中文'), ('a', 'abc')]
 
+    def test_loom_remap_before_metadata_exists(self):
+        (self.root / 'build.gradle').write_text("plugins { id 'net.fabricmc.fabric-loom-remap' version '1.14' }", encoding='utf8')
+        found = env.detect(str(self.root))
+        self.assertTrue(found['minecraft'])
+        self.assertEqual(found['loaders'], ['fabric'])
+
     def test_gradle_modules_and_content_invalidation(self):
         (self.root / 'settings.gradle.kts').write_text('include(":common", ":fabric")', encoding='utf8')
         module = self.root / 'fabric'
@@ -62,6 +68,33 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(found['versions'], ['1.20.1'])
         build.write_text('minecraft("com.mojang:minecraft:26.4")', encoding='utf8')
         self.assertEqual(env.detect(str(self.root))['versions'], ['26.4'])
+
+    def test_compatibility_dependency_does_not_enroll_another_loader(self):
+        build = self.root / 'build.gradle'
+        build.write_text('plugins { id "net.neoforged.moddev" }\n'
+                         'dependencies { implementation "net.fabricmc.fabric-api:fabric-api-base:1" }', encoding='utf8')
+        self.assertEqual(env.detect(str(self.root))['loaders'], ['neoforge'])
+        (self.root / 'settings.gradle').write_text('include(":fabric")', encoding='utf8')
+        module = self.root / 'fabric'
+        module.mkdir()
+        (module / 'build.gradle').write_text('plugins { id "fabric-loom" }', encoding='utf8')
+        self.assertEqual(env.detect(str(self.root))['loaders'], ['fabric', 'neoforge'])
+
+    def test_metadata_ranges_are_not_exact_build_versions(self):
+        meta = self.root / 'src/main/resources/fabric.mod.json'
+        meta.parent.mkdir(parents=True)
+        props = self.root / 'gradle.properties'
+        props.write_text('minecraft_version_range=[1.21,1.22)', encoding='utf8')
+        for predicate in ('>=1.21 <1.22', '~1.21', '1.21.x'):
+            with self.subTest(predicate=predicate):
+                meta.write_text('{"depends":{"minecraft":"' + predicate + '"}}', encoding='utf8')
+                found = env.detect(str(self.root))
+                self.assertEqual(found['versions'], [])
+                self.assertEqual(found['loaders'], ['fabric'])
+        meta.write_text('{"depends":{"minecraft":"1.21.1"}}', encoding='utf8')
+        self.assertEqual(env.detect(str(self.root))['versions'], ['1.21.1'])
+        props.write_text('minecraft_version=1.21.2', encoding='utf8')
+        self.assertEqual(env.detect(str(self.root))['versions'], ['1.21.2'])
 
     def test_budget_only_claims_delivered_entries(self):
         self.assertEqual(env.claim(self.request, {}, self.entries, env.cost('abc'), 60), [0])

@@ -54,6 +54,26 @@ class EncounterReviewTests(unittest.TestCase):
         self.assertEqual(result['cases']['1/delayed'], [[24, 'p1', 'late']])
         self.assertEqual(result['cases']['6/delayed'], [[32, 'p1', 'success']])
 
+    def test_warning_keeps_early_attempt_but_action_cue_flags_it(self):
+        rule = self.rule | dict(cue=20)
+        action = encounter_review.review(rule)
+        self.assertEqual(action['issues'], ['6 格提示后延迟 4 刻仍早于窗口', '12 格提示后延迟 4 刻仍早于窗口'])
+        warning = encounter_review.review(rule | dict(cue_mode='warning'))
+        self.assertEqual(warning['issues'], [])
+        self.assertEqual(warning['cases'], action['cases'])
+        self.assertEqual(warning['cases']['6/delayed'], [[24, 'p1', 'early']])
+        self.assertEqual(warning['cases']['2/delayed'], [[24, 'p1', 'success']])
+        late = encounter_review.review(rule | dict(cue_mode='warning', cue=22))
+        self.assertEqual(late['issues'], ['2 格提示后延迟 4 刻已错过窗口'])
+        with self.assertRaisesRegex(ValueError, 'cue_mode'):
+            encounter_review.review(rule | dict(cue_mode='warn'))
+
+    def test_fixed_action_accepts_both_window_edges(self):
+        rule = {k: v for k, v in self.rule.items() if k not in ('lead', 'grace')}
+        for cue in (12, 18):
+            result = encounter_review.review(rule | dict(fixed=[16, 22], hold=3, cue=cue, cue_mode='action'))
+            self.assertEqual(result['issues'], [])
+
     def test_fixed_window_rejects_distance_fields(self):
         with self.assertRaisesRegex(ValueError, 'fixed.*距离窗口参数 lead 和 grace'):
             encounter_review.review(self.rule | dict(fixed=[16, 22]))

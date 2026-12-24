@@ -161,6 +161,7 @@ def test_spatial_review_routes():
     plan = (root/'assets/templates/shader-spatial-plan.md').read_text(encoding='utf8')
     rows = [line.split('|')[1].strip() for line in plan.splitlines() if line.startswith('|')]
     assert {'离屏画面', '实机夹具', '真实玩家触发', 'Iris 最终合成'} <= set(rows)
+    assert {medium + side for medium in ('玻璃', '水', '云') for side in ('前景', '背景')} <= set(rows)
 
 
 def test_skill_route_links():
@@ -208,7 +209,7 @@ def test_dsh_skill_registration_without_hook(tmp_path):
         import { readFileSync } from 'node:fs'
         import { resolve } from 'node:path'
         import { apply, inject } from './index.js'
-        assert.deepEqual(inject, ['skills', 'systemPrompt'])
+        assert.deepEqual(inject, ['skills', 'systemPrompt', 'workingDirectory'])
         const rows = []
         let section, update, pixel = '偏写实', resolution = '48:100', enabled = true
         apply({systemPrompt: {section(value) { section = value }}, on: (name, fn) => { update = fn }, skills: {register: value => {

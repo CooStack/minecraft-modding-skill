@@ -5,7 +5,7 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `4.16.16`.
+Skill version: `5.0.0`.
 
 缺版本用 `1.0`，改规则递增并同步激活语及 `agents/openai.yaml`。
 
@@ -21,20 +21,22 @@ Skill version: `4.16.16`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射依赖、插件或导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (4.16.16)`
+`我已知道这是一个MC项目 (5.0.0)`
 
 ## Outcome-driven task routing
 
-**完整覆盖需求，尽量简化实现；只从已表达的需求中提炼共同规律。**
+需求完整，实现简洁，只泛化已有需求。完整功能须[从玩法推导表现](references/agent-art.md#从玩法推导表现)，补齐必要动画与反馈。
 
-1. 按结果与影响判断，指定交付物不扩项，举例不缩小类别，排除优先。回答、设计、判断前核[前提](references/agent-decisions.md#前提与证据)；仍有实质歧义按[§11](references/agent-decisions.md#11-clarify-decisions-that-change-the-outcome)一次一问。
-2. 决策操作前必读命中章节，止于同级或更高标题。链接相对文档，命令默认在技能根执行。混合任务分阶段取全部适用项，范围变化重判，不预读无关章节。缺规则停相关步骤并报告。
+制作或验收必跑[统一审查](references/delivery-review.md)：init、sync、record、gate。DSH Guide 关闭交付接管时脚本自选，未验禁报通过。
+
+1. 指定交付物不扩项，举例不缩小类别，排除优先。先核[前提](references/agent-decisions.md#前提与证据)；实质歧义按[§11](references/agent-decisions.md#11-clarify-decisions-that-change-the-outcome)一次一问。
+2. 决策前读命中章节至同级或更高标题。链接相对文档，命令在技能根执行。混合任务分阶段取全部适用项，范围变化重判。缺规则停相关步骤并报告。
 3. 入口及链接的明确要求与禁止全流程强制执行，含示例、生成、委派与审查，优先于项目习惯、其他技能和工具默认值。禁止为过检查降标。
 4. 选方案前按[迁移与反例](references/agent-decisions.md#迁移与反例)说明变化、不变量与边界，预测并验证。含窄修改、混合创作与技能维护。评测或成本调查在检索前开始[逐次记录](references/mod-cost.md)。
 
 ## Working Process
 
-原版指目标版本的 Minecraft 本体。`[Minecraft Modding Knowledge]` 可选，核项目、来源和加载器。按版本、命名空间、所有者和成员精查，仅返相关项，保留歧义、出处、错误和截断。查询、映射、侧、版本、源及依赖摘要均未变才复用符号。
+原版指目标版本本体。`[Minecraft Modding Knowledge]` 仅供参考。按版本、命名空间、所有者和成员精查，保留歧义、出处、错误和截断。查询、映射、侧、版本、源及依赖摘要均未变才复用符号。
 
 ### 取证与方案
 
@@ -43,8 +45,8 @@ Skill version: `4.16.16`.
 | API、Yarn、框架、源码或旧知识库 | [精确查询](references/agent-lookup-guide.md#精确查询)及对应库章节；原版 1.21.1 Mojmap → 26.4 先用[迁移查询](references/agent-lookup-guide.md#迁移查询) |
 | 设计、诊断或实现有选择 | [方案取舍](references/agent-lookup-guide.md#方案取舍)；[风格偏好](references/styles.md)只补未指定项，缺省自动 |
 | 创作、归纳、功能设计、扩展、互操作或资产风格研究 | [选证据](references/agent-lookup-guide.md#从问题选择证据)，后四项并查原版和[社区](references/agent-lookup-guide.md#社区与互操作)，音色见下，GeckoLib 查库与消费者。说明取舍 |
-| 音效制作与听评 | [新声源先联网取材再加工](references/sound-design.md)，无合适素材才考虑合成；[实听](references/sound-review.md)，意外橡皮筋弹响必重做 |
-| 创建模组或功能 | [一句话创作与默认值](references/agent-development.md#one-sentence-mod-creation)，创意留白自定，迁移不用新项目默认值 |
+| 音效制作与听评 | 按宿主授权选[声源](references/sound-design.md#拿什么做)并[实听](references/sound-review.md)，意外橡皮筋弹响必重做 |
+| 创建模组或功能 | [一句话创作与默认值](references/agent-development.md#one-sentence-mod-creation)，迁移除外 |
 | 玩法、交互、配方、文案、世界生成 | [按任务选择](references/gameplay-review.md#按任务选择)，默认不加教程 |
 | 行为变更、回归、移植、性能 | [首个检查](references/agent-development.md#choose-the-first-useful-check)；行为变更核[机制](references/agent-development.md#choose-a-minecraft-mechanism) |
 | 子智能体审查 | [§12](references/agent-decisions.md#12-sub-agent-reviews-must-cover-behavior-and-skill-compliance) 分报功能与规则，主智能体复核 |
@@ -65,7 +67,7 @@ Skill version: `4.16.16`.
 
 ### Mandatory creative inventory inclusion
 
-每个新增物品和方块须入对应模组创造栏，仅用户明确排除者例外。实现、模板与审查按[身份与填充](references/agent-development.md#mandatory-creative-inventory-inclusion)核验。
+每个新增物品和方块须入对应模组创造栏，仅用户明确排除者例外。实现、模板与审查核[身份与填充](references/agent-development.md#mandatory-creative-inventory-inclusion)。
 
 ### 资产与表现
 
@@ -80,7 +82,7 @@ Skill version: `4.16.16`.
 本节优先。纯问答不构建或测试；纯注释只审文字、格式和差异；仅 API 改名且契约、行为、序列化、映射、资源及副作用不变时只最窄编译受影响模块和直接消费者。以上扩测须用户明确要求。代码交付按[行为验收](references/agent-development.md#行为验收)逐文件核规。未测不报通过。
 
 - 实机与玩法交接先[逐关系验收](references/visual-evidence.md#逐关系验收)，玩家动画必查蹲起。交付前核销全表。失败退回，缺证待验；状态与答复禁报完成。
-- 行为变更按行为验证，主动跑非交互测试。新增或修改着色器必须实测[效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑，不依赖客户端或 MCP。世界效果用三维遮挡，编译、出图、提交与实机画面分验。
+- 行为变更主动跑非交互测试。新增或修改着色器必须实测[效果](references/agent-render-rules.md#着色器效果测试)，能离屏就必须跑。世界效果须实机分验玻璃、水、云前后景，离屏不代验。
 - GUI 离线查询或游戏操作先读[MCP 模板](references/agent-integration-rules.md#coostackminecraft-mcp)。纯游戏任务只按需补诊断资料。操作前读[实操](references/agent-client.md#实操)，禁止用真实世界作夹具。
 - 模组需客户端验收时按[授权流程](references/agent-client.md#启动测试端)主动复用或预览、补包、受管安装；新开优先离屏，须 `readyToRun=true`。不内置或擅装外部服务。无 MCP 仅必要或用户要求时测客户端。真人输入、主动学习须独立授权，禁用 CU 替代实操。
 

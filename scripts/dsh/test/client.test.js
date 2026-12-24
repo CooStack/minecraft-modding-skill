@@ -194,6 +194,48 @@ test('UV switch defaults on, saves separately and preserves locked nodes and dra
   assert.ok(toggle(resolution).disabled)
 })
 
+test('delivery gate defaults on and confirms volatile profile changes through both settings entries', async () => {
+  const value = { modelResolutionEnabled: false, codeStyle: '模块分层' }
+  let writable = true
+  const writes = []
+  const form = {
+    getSnapshot: () => ({ status: 'ready', writable, value }),
+    async set(key, next) { writes.push([key, next]); value[key] = next; return true },
+  }
+  const { render, calls } = await mount(null, form)
+  const header = view => {
+    const node = view().children.find(c => c.type.name === 'ReviewGateSettings')
+    const group = node.type(node.props)
+    assert.match(group.children[1].children[0], /关闭后不拦截.*按需/)
+    return group.children[0]
+  }
+  const toggle = (view = render) => header(view).children[0].children[1].children[0].props
+  assert.equal(toggle().checked, true)
+  assert.equal(toggle()['aria-label'], '交付审查门禁')
+  const pending = toggle().onChange()
+  assert.equal(toggle().disabled, true)
+  await pending
+  assert.equal(toggle()['aria-checked'], false)
+  const reopened = (await mount(null, form)).render
+  assert.equal(toggle(reopened).checked, false)
+  const save = form.set
+  for (const failure of [async () => true, async () => false, async () => { throw new Error('rejected') }]) {
+    form.set = failure
+    await toggle().onChange()
+    assert.equal(toggle().checked, false)
+    assert.equal(header(render).children.at(-1).props.role, 'alert')
+  }
+  form.set = save
+  await toggle().onChange()
+  assert.equal(toggle(reopened).checked, true)
+  writable = false
+  assert.equal(toggle().disabled, true)
+  await toggle().onChange()
+  assert.deepEqual(writes, [['reviewGateEnabled', false], ['reviewGateEnabled', true]])
+  assert.deepEqual(value, { modelResolutionEnabled: false, codeStyle: '模块分层', reviewGateEnabled: true })
+  assert.deepEqual(calls, [])
+})
+
 test('missing, denied or outdated MCP does not expose a memory field', async () => {
   for (const reply of [() => { throw new Error('absent') }, () => ({ ok: false }), () => ({ ok: true, value: {} })]) {
     assert.equal((await mount(reply)).render(), null)

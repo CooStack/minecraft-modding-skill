@@ -21,6 +21,7 @@ export const Config = schema ? schema.object({
   ...Object.fromEntries(Object.entries(styles).map(([key, [label, ...options]]) =>
     [key, schema.union(['自动', ...options]).default('自动').description(label).volatile()])),
   modelResolutionEnabled: schema.boolean().default(true).description('启用建模 UV 分辨率偏向').volatile(),
+  reviewGateEnabled: schema.boolean().default(true).description('启用交付审查门禁；关闭后不拦截回复，审查脚本按需使用').volatile(),
   modelResolution: schema.string().default(defaultResolution).description('每 16 模型单位的纹素数:百分比，多档用英文逗号分隔，如 16:80,32:20').volatile(),
 }) : undefined
 

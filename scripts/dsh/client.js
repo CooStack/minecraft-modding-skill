@@ -10,17 +10,14 @@ window.__ModuleLoader__.load({
     const rowStyle = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }
     const hint = { fontSize: 13, color: 'var(--dsw-alias-label-secondary)' }
 
-    function ResolutionSettings({ enabled, saved = defaults, disabled, save, t }) {
-      const [draft, setDraft] = useState(null)
-      const [status, setStatus] = useState('')
+    function useSwitchHeader(key, title, enabled, disabled, save, t) {
       const [toggleStatus, setToggleStatus] = useState('')
-      const title = t('分辨率偏向 · 模型 UV', 'Resolution preferences · Model UVs')
       const toggle = async () => {
         if (disabled) return
         setToggleStatus('saving')
-        setToggleStatus(await save('modelResolutionEnabled', !enabled) ? '' : 'error')
+        setToggleStatus(await save(key, !enabled) ? '' : 'error')
       }
-      const header = h('div', null,
+      return h('div', null,
         h('div', { style: { ...rowStyle, justifyContent: 'space-between' } }, title,
           h('label', { style: { ...rowStyle, cursor: disabled ? 'default' : 'pointer' } },
             h('input', { type: 'checkbox', role: 'switch', 'aria-label': title, 'aria-checked': enabled,
@@ -28,6 +25,21 @@ window.__ModuleLoader__.load({
             h('span', { role: 'status' }, toggleStatus === 'saving' ? t('保存中…', 'Saving…')
               : enabled ? t('已开启', 'On') : t('已关闭', 'Off')))),
         toggleStatus === 'error' && h('div', { role: 'alert' }, t('未能确认开关状态，请重试', 'Could not confirm the change. Try again.')))
+    }
+
+    function ReviewGateSettings({ enabled, disabled, save, t }) {
+      const title = t('交付审查门禁', 'Delivery review gate')
+      const header = useSwitchHeader('reviewGateEnabled', title, enabled, disabled, save, t)
+      return h('div', { role: 'group', 'aria-label': title, style: { display: 'grid', gap: 8, minWidth: 0 } }, header,
+        h('div', { style: hint }, t('开启时，未通过交付审查会拦截最终回复。关闭后不拦截，智能体可按需使用审查脚本。',
+          'When on, final replies are blocked until the delivery review passes. When off, replies are not blocked and the agent can use review scripts as needed.')))
+    }
+
+    function ResolutionSettings({ enabled, saved = defaults, disabled, save, t }) {
+      const [draft, setDraft] = useState(null)
+      const [status, setStatus] = useState('')
+      const title = t('分辨率偏向 · 模型 UV', 'Resolution preferences · Model UVs')
+      const header = useSwitchHeader('modelResolutionEnabled', title, enabled, disabled, save, t)
       const group = { role: 'group', 'aria-label': title, style: { display: 'grid', gap: 8, minWidth: 0 } }
       if (!enabled) return h('div', group, header, h('div', { style: hint },
         t('关闭时不应用分辨率偏向或锁定。重新开启后沿用已保存的节点和比例。', 'Preferences and locks are inactive. Turning this back on restores saved nodes and weights.'),
@@ -90,16 +102,16 @@ window.__ModuleLoader__.load({
       if (state.status === 'loading') return null
       if (state.status !== 'ready') return h('div', { role: 'alert' }, t('风格设置不可用，请检查插件是否启用', 'Style settings unavailable. Check that the plugin is enabled.'))
       const save = async (key, value) => {
-        const resolution = key === 'modelResolution' || key === 'modelResolutionEnabled'
-        setStatus(resolution ? 'resolution' : 'saving')
+        const localStatus = key === 'modelResolution' || key === 'modelResolutionEnabled' || key === 'reviewGateEnabled'
+        setStatus(localStatus ? 'pending' : 'saving')
         try {
           const ok = await form.set(key, value)
           const confirmed = ok && form.getSnapshot().value?.[key] === value
-          setStatus(resolution ? '' : confirmed ? 'saved' : 'error')
+          setStatus(localStatus ? '' : confirmed ? 'saved' : 'error')
           return confirmed
-        } catch { setStatus(resolution ? '' : 'error'); return false }
+        } catch { setStatus(localStatus ? '' : 'error'); return false }
       }
-      const disabled = !state.writable || status === 'saving' || status === 'resolution'
+      const disabled = !state.writable || status === 'saving' || status === 'pending'
       const field = (key, label, options) => h('label', { style: { display: 'grid', gap: 6, minWidth: 0 } }, label,
         h('select', { value: state.value[key], disabled,
           style: { ...control, minWidth: 0, width: '100%', backgroundColor: 'Canvas', color: 'CanvasText' },
@@ -112,6 +124,7 @@ window.__ModuleLoader__.load({
         field('modelStyle', t('建模风格', 'Modeling'), [['原版方块', 'Vanilla cuboids'], ['精细方块', 'Detailed cuboids'], ['结构写实', 'Realistic structure'], ['夸张造型', 'Exaggerated shapes']]),
         h(ResolutionSettings, { enabled: state.value.modelResolutionEnabled !== false, saved: state.value.modelResolution ?? defaults, disabled, save, t }),
         field('codeStyle', t('代码风格', 'Code'), [['跟随项目', 'Match project'], ['简洁直写', 'Direct'], ['数据驱动', 'Data-driven'], ['模块分层', 'Modular']]),
+        h(ReviewGateSettings, { enabled: state.value.reviewGateEnabled !== false, disabled, save, t }),
         h('span', { role: status === 'error' ? 'alert' : 'status', style: { minHeight: '1.5em', fontSize: 13 } },
           !state.writable ? t('当前配置档只读', 'Read-only profile') : status === 'error' ? t('未能确认保存，请重新选择', 'Save not confirmed. Select again.')
             : status === 'saving' ? t('正在保存下拉选项…', 'Saving selection…') : status === 'saved' ? t('下拉选项已保存', 'Selection saved') : ''))

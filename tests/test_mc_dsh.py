@@ -75,7 +75,8 @@ const directory = {json.dumps(str(project))}
 const ctx = {{
   systemPrompt: {{ section(value) {{ section = value }} }},
   on(name, fn, options) {{
-    if (name === 'agent/pre-step') {{ assert.equal(options.prepend, true); listener = fn }}
+    if (name === 'agent/pre-step') {{ if (options?.prepend) listener = fn }}
+    else if (['agent/disposed','agent/turn-stopping','llm/stream','loader/volatile-update'].includes(name)) return
     else if (name === 'dispose') dispose = fn
     else assert.fail(`unexpected event: ${{name}}`)
   }},

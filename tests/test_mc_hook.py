@@ -15,6 +15,38 @@ import mc_index
 
 
 class HookTest(unittest.TestCase):
+    def test_implicit_action_routes(self):
+        for host in ('dsh', 'codex'):
+            def selected(prompt):
+                trace = {}
+                mc_hook.inject(dict(host=host, prompt='MC ' + prompt), trace)
+                self.assertFalse(trace.get('error'))
+                return {c['domain'] for c in trace['selected']}
+
+            for prompt in ('做一把能持续放冰束的法杖', '新增一把能够横扫的长刀',
+                           '做个甩手臂施法动作，要有力量感',
+                           '只改法杖挥击动画和贴图。', '只做战锤砸地动作和音效。',
+                           '做一把蓄力后砸地造成伤害的战锤', '做一把蓄力后砸地的战锤，附上贴图',
+                           '做一把蓄力后砸地的战锤，加点粒子'):
+                self.assertTrue({'held_motion', 'vfx_timing'} <= selected(prompt), prompt)
+            self.assertIn('固定握姿随臂', mc_hook.inject(dict(host=host, prompt='MC 新增一把能够横扫的长刀'), {}))
+            for prompt in ('放下水晶召唤巨人，冰壳炸开巨人出现', '护盾碎开，碎屑向外冲出'):
+                self.assertTrue({'particle', 'vfx_timing'} <= selected(prompt), prompt)
+            for prompt in ('只改法杖施法动画的贴图', '法杖甩动动画只改声音', '长枪挥击动作只改配方', '给法杖施法做特效'):
+                self.assertFalse({'held_motion', 'vfx_timing'} & selected(prompt), prompt)
+            self.assertNotIn('particle', selected('只用模型动画表现冰壳破裂，禁止粒子'))
+            self.assertNotIn('held_motion', selected('让骷髅挥动长枪攻击玩家'))
+            self.assertNotIn('held_motion', selected('裸手甩臂施法动作'))
+            for prompt in ('挥舞剑', '挥舞镰刀', '挥舞锄头', '做个挥剑动作', '玩家扔石头', '做一个投掷动作',
+                           '给玩家做拔刀动作', '做一把能自动射击的步枪', '做一把投掷长矛，离手后沿弹道飞行',
+                           '做一条能抽打敌人的鞭子', '做一把右键开火的步枪', '用斧头劈柴', '给锄头做翻地动作'):
+                self.assertIn('held_motion', selected(prompt), prompt)
+            for prompt in ('只做步枪射击时的枪机动画', '只改锄头翻地的冷却', '做个自动炮台开火动画',
+                           '只做飞行中的回旋镖投掷动画', '投掷物离手后按抛物线飞行', '只做鞭子图标', '骷髅举枪射击动作'):
+                self.assertNotIn('held_motion', selected(prompt), prompt)
+            self.assertNotIn('vfx_timing', selected('做一把长按引导的魔杖，全程稳持'))
+            self.assertFalse({'model', 'asset_review'} & selected('Gradle 构建模组时依赖解析失败'))
+
     @classmethod
     def setUpClass(cls):
         mc_index.check()
@@ -405,6 +437,16 @@ class HookTest(unittest.TestCase):
         self.assertIn('held_motion', mc_hook.analyze('MC 给玩家做换弹动画和粒子特效')[0])
 
     def test_world_effects_need_visual_evidence_not_gameplay_nouns(self):
+        for host in ('dsh', 'codex'):
+            for phrase in ('做个火球术', '做一道激光', '做个魔法阵', '发射一道射线', '做个魔法球', '做一道光束', '做一圈发光符文', '让符文发光', '制作法阵模型并让符文发光', '优化火球碰撞时的亮芯特效'):
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + phrase), {})
+                self.assertIn('默认加适量泛光', text, (host, phrase))
+            for phrase in ('做射线检测', '画魔法阵图标', '只改火球伤害', '做个不发光的魔法阵', '做个魔法球模型', '做魔法阵的音效', '做一道激光，禁止泛光', '只改火球碰撞'):
+                trace = {}
+                mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertNotIn('vfx_light', trace['direct'], (host, phrase))
+            for phrase in ('验收游戏内的着色器', '穿过云时特效不对', '激光透过玻璃后把水面盖掉了'):
+                self.assertIn('玻璃、水、云各作前景和背景', mc_hook.inject(dict(host=host, prompt='MC ' + phrase), {}), phrase)
         for prompt, domain, expected in (
                 ('从环境中充能的效果太差了', 'vfx_light', '实际来源'),
                 ('跨越山谷的激光要有泛光', 'vfx_light', '横向衰减'),

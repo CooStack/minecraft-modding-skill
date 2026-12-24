@@ -88,6 +88,8 @@ DOMAINS = {
     'worldgen': '世界生成 结构 群系 矿脉 地形 生物群系 生成高度 生成密度 生成频率 自然生成 矿物分布 地形剖面 洞穴连通 biome worldgen feature structure jigsaw 维度 矿石',
     'discovery': '探索可遇性',
     'encounter': '遭遇实测',
+    'placement': '自然结构落位',
+    'provider_api': '对外接口契约',
     'decoration': '自然装饰密度',
     'slope': '坡面连续性',
     'chunk': '区块 卸载 加载权 chunk chunks 走远',
@@ -138,7 +140,7 @@ ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs
 MEDIA_DOMAINS = ASSET_MECHANISMS | {'model', 'animation', 'resource', 'sound'}
 MEDIA = 'references/experience/media.md'
 MECHANISM_TAGS = {DOMAINS[key].split()[0]: key for key in ASSET_MECHANISMS}
-SCENARIO_TAGS = {DOMAINS[key]: key for key in ('discovery', 'encounter', 'decoration', 'slope')}
+SCENARIO_TAGS = {DOMAINS[key]: key for key in ('discovery', 'encounter', 'decoration', 'slope', 'placement', 'provider_api')}
 # 单独命中媒介词时只查通则。
 MEDIUM = set('模型 建模 造型 几何 图标 像素画 贴图 纹理 材质 动画 动作 渲染 特效 粒子 着色器 发光 音效 声音 物品 实体 方块 model models modeling animation texture particle particles shader vfx'.split())
 # 推荐项目案例时还要匹配对象、媒介和一般操作之外的线索。
@@ -147,6 +149,7 @@ TECHNICAL = re.compile(r'注册|路径|配置|加载器|接口|渲染器|代码|
 # 否定退化、删减等操作仍在讨论该对象；只有排除委托范围时才移除整段及其并列项。
 ASSET_NOUN = r'(?:模型|建模|动画|贴图|纹理|特效|粒子|着色器|音效|声音|音频|拟音|混音|声效|图标)'
 EXCLUDE = re.compile(
+    rf'(?:禁止|不得|不许|不准)\s*(?:使用|制作|添加|修改|做|改|用)?{ASSET_NOUN}(?:[、和与及]{ASSET_NOUN})*(?=\s*(?:[，。；！？,;!?\n]|$))|'
     rf'{ASSET_NOUN}(?:[、和与及]{ASSET_NOUN})*\s*(?:都|暂时|先|暂时都)?(?:不做|不改动?|不动|不需要|不涉及|不碰|不要|无需|(?:请?不要|别|无需|不能|禁止|不用)(?:再)?(?:做|动|改动?|修改|调整|碰))(?=\s*(?:[，。；！？,;!?\n]|$))|'
     r'(?:(?:不要|不用|不需要|无需)(?!\s*(?:再|随意|擅自|过度|直接|继续|随便|刻意)*'
     r'(?:把|将|让|删|减|简化|省|降|丢|损|破坏|压|牺牲|忽略|遗漏|跳过|去掉|砍|弱化|扁平|缩|改成|替换))'
@@ -386,11 +389,17 @@ def visual_effects(text):
         if event and style and '常驻' not in part:
             result.setdefault('impact_frame', [event[0], style[0]])
         visual = re.search(r'特效|粒子|画面|着色|泛光|亮芯|光晕|光效|遮挡|照亮|翻卷|散开|闪烁|\b(?:shader|vfx)\b', part, re.I)
-        if not visual and re.search(r'建模|模型|造型|贴图|纹理|伤害|判定|消耗|数值|配方|合成表|注册|掉落|冷却|能耗|吞噬|倍率|逻辑|接口|传输效率', part):
+        emission = re.search(r'(?:符文|纹路|光环|图案|阵纹|刀刃|晶体).{0,6}(?:发光|亮起)|发光(?:的)?(?:符文|纹路|轨迹|光环|图案|刀刃|晶体)', part)
+        if not (visual or emission) and re.search(r'建模|模型|造型|贴图|纹理|伤害|判定|消耗|数值|配方|合成表|注册|掉落|冷却|能耗|吞噬|倍率|逻辑|接口|传输效率|音效|配音|声音|翻译', part):
             scenes.append('。')
             continue
         scenes.append(part)
         # 直接描述看到的形状、明暗或误读，不要求先说「特效」。
+        luminous = emission or re.search(r'激光(?!器|炮|枪|剑|发射器)|火球|魔法阵|法阵|魔法球|法球|能量球|光球|电浆球|光刃|辉光|泛光(?!硬切)|(?:发射|射出|放出|施放|打出|做|生成|发光).{0,8}射线|射线(?:特效|光效)', part)
+        if luminous and not re.search(r'不发光|无光|未激活|硬边警戒|只改声音|只改音效|只改名字|只改名称', part) and (visual or not re.search(r'检测|碰撞|求交|拾取|追踪算法|射线追踪|raycast', part, re.I)):
+            result.setdefault('vfx_light', [luminous[0]])
+        if re.search(r'玻璃|水面|水下|云层|穿过云|云前|云后', part) and re.search(r'遮挡|穿帮|穿透|盖住|盖掉|错序|翻转|特效不对|透射', part):
+            result.setdefault('shader', ['半透明遮挡'])
         visual = visual or re.search(r'形态|轮廓|外观|表现|视觉|爆发|展开|同心[圆环]|亮度|硬边|泛白|像.{0,8}(?:带|环|塑料)|太像|看不[清见]|(?:太|过于|不够|偏|显得)(?:亮|暗|淡|刺眼|均匀|工整|规则|生硬|小|密|粗|细)', part)
         for domain, terms in forms.items():
             cues = [t for t in terms if t in part and (visual or t in {'体积雾', '雾团', '光束', '能量束', '光柱', '冲击波'})]
@@ -728,10 +737,78 @@ def world_scenarios(text):
     return result
 
 
+def action_briefs(positive, excluded):
+    """从用途补查传力和传播；提示候选，不替作者选择动作或媒介。"""
+    result = {}
+    no_motion = re.search(r'动画|动作|手臂|持物|animation', excluded, re.I)
+    no_effect = re.search(r'特效|粒子|vfx|particle', excluded, re.I)
+    for sentence in re.split(r'[。；;!?！？\n]', positive.casefold()):
+        # 不让独立的配音、数值等分句屏蔽同题中的动作。
+        part = '，'.join(p for p in re.split(r'[，,]', sentence) if not re.search(
+            r'配方|掉落|翻译|贴图|图标|音效|声音|字幕|指令|日志|配置|冷却|倍率|数值|判定|半径|伤害|概率|注册|报错|崩溃|服务端|同步包', p) or re.search(
+            r'动作|动画|画面|特效|粒子|(?:做|新增|添加|实现|设计).{0,5}(?:一把|一柄|一件|一个|一只|一头)', p))
+        if not part or FLAT_ART.search(part) or re.search(r'静态|(?:只|仅)(?:改|要|做|调整)?(?:模型(?!动画)|造型|外观|逻辑|属性|机制|伤害|判定|数值|音效|声音|配方|翻译|冷却)', part):
+            continue
+        actor, player = motion_actor(part)
+        other_actor = not player and (OTHER_ACTOR.search(actor) or re.search(r'巨人|首领|boss|炮台|发射器', actor))
+        effect_only = re.search(r'(?:只|仅)(?:要|改|做|加)(?:粒子|特效)', part) or (not re.search(
+            r'动作和|动画和|[与和及、](?:动画|动作)|(?:新增|添加|制作|做|实现|设计|加)(?:一把|一柄|一件|一个|一只|一头)', part) and re.search(
+            r'(?:制作|做|加|配|调整)(?:点|个|上|一下)?(?:粒子|特效)|(?:施法|挥击|发射)(?:时|的)?(?:特效|粒子)', part))
+        animate = not no_motion and not effect_only
+        tool = re.search(r'法杖|魔杖|权杖|长杖|战锤|大锤|巨锤|长柄锤|长枪|长矛|回旋镖|大剑|巨剑|镰刀|手持|手里|握住|(?:一把|一柄|挥动|挥舞|挥出|甩出).{0,10}[剑杖锤刀斧弓弩枪矛]', part)
+        implement = re.search(r'锄头|[铁石木金钻]锄|铁锹|镐子|铁镐|锤子|斧头|镰刀|鞭子|长鞭|软鞭|皮鞭|链锤|步枪|手枪|霰弹枪|冲锋枪|枪械|弩弓|挥[剑刀斧锄鞭镐]|甩鞭|举枪|端枪|开枪', part)
+        tool = tool or implement or re.search(r'拔刀|拔剑|收刀|收剑', part)
+        swing = re.search(r'挥[击动舞出扫砍剑刀斧锄鞭镐]|甩[动出开]?|抡起|横扫|劈砍|斩击|砸地|重砸|跃砸|猛击|投掷|掷出|拔刀|抽打|鞭打|翻地|耕地|锄地|劈柴|挖掘|砍树|扔出|扔石头', part)
+        flight_only = re.search(r'(?:只|仅)(?:做|改|调整|要)?(?:飞行|离手后|脱手后|弹道|抛物线)|(?:离手后|脱手后).{0,12}(?:飞行|弹道|自旋|抛物线)|投掷物', part) and not re.search(r'离手前|出手前|从蓄力|抛出到|投掷到|玩家投掷动作|投掷(?:长矛|标枪|飞斧|手雷|三叉戟)[，,]|(?:投掷|掷出|扔出).{0,8}[，,].{0,4}离手后', part)
+        player_motion = animate and not other_actor and not flight_only
+        if player_motion:
+            handling = re.search(r'举枪|端枪|开枪|拉栓|上膛|换弹|开火|射击|复瞄|后坐|瞄准|拔剑|收剑|收刀', part)
+            throwing = re.search(r'投掷动作|投掷动画|投掷(?:长矛|标枪|飞斧|石头|手雷|三叉戟)|扔石头|掷出|扔出', part)
+            if throwing or (handling and tool and not re.search(r'(?:只|仅).*(?:枪机|滑套|扳机)', part)):
+                result['held_motion'] = [(throwing or handling)[0]]
+        use = swing or re.search(r'施法|蓄力|发射|喷射|射出|放出|释放|持续放|引导|召唤', part)
+        burst = re.search(r'炸开|炸出|炸裂|爆裂|爆开|迸裂|崩裂|爆炸|引爆|爆破|喷发|碎开|破壳而出|破(?:碎|裂|掉|的时候)', part)
+        visible = re.search(r'动画|动作|画面|表现|像平移|挥不动', part)
+        effect = re.search(r'粒子|特效|碎片|碎屑|碎石|电弧|烟雾|光环|光束|射线|冰束|火柱|冲击波', part)
+        create = re.search(r'做|制作|实现|新增|添加|设计|加个|加入|加一|右键|长按', part)
+        if player_motion and not re.search(r'徒手|空手|裸手|赤手', positive) and (arm_cast := re.search(r'甩(?:动|起|出)?手?臂.{0,8}施法|施法.{0,8}甩手?臂|手腕.{0,6}代替手臂', part)):
+            result['held_motion'] = [arm_cast[0]]
+        if tool and use and animate and (visible or create or swing):
+            if player_motion:
+                result['held_motion'] = [tool[0], use[0]]
+            if not re.search(r'稳持|保持不动|静止|匀速', part):
+                result['vfx_timing'] = [use[0]]
+        if swing and animate and (visible or other_actor or re.search(r'太轻|慢半拍', part)):
+            result['vfx_timing'] = [swing[0]]
+        if animate:
+            for domain, subject, action in (
+                ('stroke', r'冲床|压头|车床|锻压机|活塞', r'压平|抬起|抬到|压下|回程|切削'),
+                ('propulsion', r'游动|游泳|游起来|游过|潜游', r'转弯|摆动|传到|扭动|摆尾|尾鳍'),
+                ('locomotion', r'脚|足|蹄|爪', r'打滑|滑动|踩空|走跑|着地'),
+                ('held_motion', r'副手|主手|左手|右手|掌心', r'拉满|离弦|脱柄|拉弦'),
+                ('response', r'挂在|挂件|悬挂|吊坠', r'晃动|跟着晃|摆动|晃荡'),
+                ('easing', r'上下浮动|上下起伏|来回摆动', r'换向|折返|停顿|生硬'),
+            ):
+                if domain == 'held_motion' and other_actor:
+                    continue
+                if (a := re.search(subject, part)) and (b := re.search(action, part)):
+                    result[domain] = [a[0], b[0]]
+        if not no_effect and (fog := re.search(r'雾气|烟雾|云雾|的雾', part)) and (flow := re.search(r'翻卷|往[里外]卷|涌出|翻涌', part)):
+            result['vfx_volume'] = [fog[0], flow[0]]
+        if burst and animate and visible:
+            result['vfx_timing'] = [burst[0]]
+        if not no_effect and burst and (effect or re.search(r'召唤|现身|出现|从中|向外|冲出|飞出|四散', part)):
+            result['vfx_timing'] = [burst[0]]
+            result['particle'] = [burst[0]]
+        elif not no_effect and effect and use and tool and create:
+            result['particle'] = [effect[0]]
+    return result
+
+
 def analyze(prompt):
     prompt = prompt[:8192]
     excluded = ' '.join(EXCLUDE.findall(prompt))
-    positive = EXCLUDE.sub(' ', prompt)
+    positive = re.sub(r'([构创搭新])建(?=模组|模块)', r'\1建 ', EXCLUDE.sub(' ', prompt))
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(SOUND_SYNTHESIS.sub(' ', SYNTHETIC_TONE.sub(' ', text)), DOMAINS)
     direct.update(world_scenarios(positive))
@@ -819,7 +896,7 @@ def analyze(prompt):
             reward := re.search(r'概率|随机奖励|抽取|战利品|奖励池|\bloot\b', positive, re.I)):
         direct.setdefault('loot', [*direct['storage'], reward[0]])
         direct.pop('storage')
-    if 'recipe' in direct and (members := re.search(r'(?:其他|别的|多个|不同)模组.{0,16}(?:提供|材料|原料|通用|兼容)|不(?:想|要|用)逐个列', positive)):
+    if 'recipe' in direct and (members := re.search(r'(?:其他|别的|多个|不同)模组.{0,16}(?:提供|材料|原料|通用|兼容)|(?:不想|不要|不用|别)(?:逐个|一个个|挨个)列', prompt)):
         direct.setdefault('tag', [members[0]])
     if direct.get('gui') == ['面板'] and 'paint' in direct and not re.search(r'菜单|显示|数据|按钮', positive):
         direct.pop('gui')
@@ -902,6 +979,40 @@ def analyze(prompt):
             if relevant and all(re.search(r'建模|模型|贴图|纹理|动画|动作|特效|像素|图标|造型|骨骼|音效', part)
                                 and not re.search(r'有电|停工|保留|菜单显示|增加|减少', part) for part in relevant):
                 direct.pop(d)
+    if direct.get('storage') == ['背包'] and re.search(r'看[看下]|查看|检查|打开', positive) and not re.search(r'开发|实现|修复|同步|存储|转移|丢失|复制|界面|菜单', positive):
+        direct.pop('storage')  # 读玩家物品栏，不推荐自动化库存交接。
+    if direct.get('tick') == ['卡顿'] and re.search(r'动作|动画|出手|录像|录下来', positive):
+        direct.pop('tick')
+    if direct.get('command') == ['指令'] and '创造栏' in positive and re.search(r'指令.*(?:拿到|获取|获得)', positive):
+        direct.pop('command')
+    if re.search(r'(?:矿井|遗迹|地牢|村庄|要塞).{0,8}(?:箱子|宝箱).{0,12}(?:开到|开出|刷出)', positive):
+        direct['loot'] = ['箱子'] if '箱子' in positive else ['宝箱']
+        if direct.get('storage') == ['箱子']:
+            direct.pop('storage')
+    if re.search(r'背包.*(?:捡起|捡回|拾取).*(?:没了|消失|清空)', positive):
+        if direct.get('storage') == ['背包']:
+            direct.pop('storage')
+        direct['save'] = [re.search(r'没了|消失|清空', positive)[0]]
+    if (behavior := re.search(r'优先追|优先攻击|切换目标|优先锁定|脱战回血|脱战回满', positive)) and re.search(r'boss|首领|怪物|生物|敌人|仇恨', positive, re.I):
+        direct.setdefault('ai', [behavior[0]])
+    if (structure := re.search(r'(?:生成|刷出).{0,12}(?:哨塔|瞭望塔|遗迹|建筑|村落|营地|城堡|地牢|神庙|村庄)', positive)) and re.search(r'群系|世界|雪山|沙漠|平原|森林|山地|地表|海底|地形|自然生成', positive) and not re.search(r'指令|命令|图标|贴图|示意图', positive):
+        direct['placement'] = [structure[0]]
+    if 'api' in direct and re.search(r'(?:给|供|向|让)(?:其他|其它|别的|第三方|外部)模组', positive) and re.search(r'查询|调用|访问|对接|提供|开放', positive):
+        direct['provider_api'] = direct['api']
+        if direct.get('machine') == ['机器'] and not re.search(r'配方|加工|工序|生产', positive):
+            direct.pop('machine')
+    for domain, cues in action_briefs(positive, excluded).items():
+        if domain not in negative:
+            direct.setdefault(domain, cues)
+    # 动作是待改对象的定语时，以明确限定的交付物为准。
+    if re.search(r'(?:仅|只)(?:需|要)?(?:改|调整|修改|换|做)[^，。；,;\n]{0,30}(?:配方|贴图|图标|翻译|声音|音效|数值|倍率|伤害判定)[。！!\s]*$', positive) and not re.search(r'[，。；,;\n]|(?:动画|动作)(?:和|与|及|、|以及)', positive.strip('。')):
+        for domain in ('vfx_timing', 'animation'):
+            direct.pop(domain, None)
+        if not re.search(r'预览臂|映射臂|手臂映射|预览手臂', positive):
+            direct.pop('held_motion', None)
+    if re.search(r'(?:不要|不加|不用|禁用|禁止|去掉|关闭|不需要|取消|不做)(?:加|做|使用|开启)?(?:泛光|辉光|bloom)', prompt, re.I):
+        direct.pop('vfx_light', None)
+        negative.add('vfx_light')
     inferred = {}
     for key in direct:
         for target in RELATED.get(key, '').split():
@@ -1187,6 +1298,8 @@ def inject(request, debug=None):
                 return ''
             explicit = re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', subject)
             local_task = project['minecraft'] and (gameplay or asset or direct.keys() & {'client_setup', 'inventory_ui', 'feedback', 'hit_check'} or
+                                                    direct.keys() & {'provider_api', 'placement'} or
+                                                    re.search(r'boss|首领|怪物|寻路|仇恨|药水|背包|漏斗|战利品|物品栏|(?:新增|添加|加个)指令|实体|装备|盔甲', subject) and direct.keys() & {'ai', 'save', 'effect', 'command', 'tick', 'model'} or
                                                     '创造栏' in direct.get('registry', ()) or direct.keys() & ASSET_MECHANISMS or
                                                     any(sound_cues(subject, direct.get('sound', ()), review) for review in (True, False)) or
                                                    (evidence and direct.keys() & {'storage', 'energy', 'shader', 'item', 'registry', 'save', 'sync'}))

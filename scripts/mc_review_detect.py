@@ -1,0 +1,183 @@
+"""Review scope from requested work and changed artifacts (never execute project code)."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+
+# Scope candidates, not completion or exclusion decisions. File evidence is independent
+# of prompt exclusions: even an unrequested change needs review.
+_REQUESTS = {
+    'build': r'构建|打包|编译|依赖|初始化工程|模组|gradle|build the mod|compile|package the mod',
+    'item': r'物品|武器|装备|道具|法杖|魔杖|战锤|镰刀|锄头|弓箭|步枪|护甲|鞭子|(?:一把|一柄).{0,10}[剑刀枪斧弓镐杖]|\b(?:item|weapon|staff|sword|armor|armour|wand)s?\b',
+    'block': r'方块|熔炉|矿石|\bblocks?\b',
+    'entity': r'生物(?!群系)|怪物|怪兽|坐骑|巨人|首领|召唤兽|(?<!方块)实体|\b(?:boss|mob|entity|entities|creature)s?\b',
+    'combat': r'攻击|受击|击退|伤害|战斗|命中|近战|格挡|连击|弹道|\b(?:damage|combat|attack|hitbox)\b',
+    'worldgen': r'群系|地形|世界生成|自然生成|生成.{0,12}(?:矿脉|遗迹|村庄|地牢|结构)|\b(?:worldgen|world generation|biome|terrain)\b',
+    'network': r'联机|多人|同步|发包|网络|数据包传输|\b(?:packet|network|multiplayer|sync)\b',
+    'data': r'存档|读档|保存进度|持久化|配方|合成表|战利品|标签|掉落表|数据包(?!传输)|\b(?:nbt|recipe|loot|datapack|persistence|serialization)\b',
+    'machine': r'机器(?!人)|管道|传送带|发电机|加工|输电|自动化|能量存储|\b(?:machine|generator|conveyor|automation)s?\b',
+    'compat': r'兼容|联动|移植|迁移|可选依赖|\b(?:iris|optifine|compatibility|migrate|port to)\b',
+    'client': r'游戏内|进游戏|客户端|实机|实测|渲染|\b(?:runclient|in.game|client|rendering)\b',
+    'performance': r'性能|卡顿|掉帧|内存泄漏|耗时|帧率|\b(?:fps|tps|lag|performance|profiling)\b',
+    'gameplay': r'玩法|交互|右键|左键|长按|冷却|效果持续|召唤|施法|技能|蓄力|寻路|指令|\b(?:gameplay|cooldown|summon|interaction|ability|right.click)\b',
+    'construction': r'建造|搭建(?!工程|项目|环境)|建一座|盖一座|平整地面|蓝图施工|\bbuild (?:a |the )?(?:house|castle|tower|bridge)\b',
+    'model': r'建模|模型|骨骼|blockbench|bbmodel|\bmodel(?:s|ing)?\b',
+    'texture': r'贴图|纹理|图标|像素画|材质包|\b(?:uv|texture|icon|sprite)s?\b',
+    'held_animation': r'持物动作|持物动画|甩臂|手臂映射|第一人称动作|挥[剑刀锄动舞击砍]|横扫|拉弓|换弹|举枪|甩鞭|拔刀|鞭子.{0,8}抽打|抽打.{0,8}鞭子|投掷(?!物|器|后)|扔石头|掷出|\b(?:reload animation|held animation|swing|throwing|melee animation)\b',
+    'animation': r'动画|动作|待机|摆动|转身|起跳|扑翼|挥舞|\b(?:animation|animate|idle pose|walk cycle)s?\b',
+    'vfx': r'特效|粒子|泛光|闪光|光束|射线(?!检测|追踪|判定)|激光|火球|冰束|法阵|法球|魔法球|能量球|爆炸|炸开|碎裂|拖尾|冲击波|\b(?:vfx|beam|laser|fireball|particles?|bloom|magic circle|energy orb|explosion)\b',
+    'shader': r'着色器|光影包|后处理|空间扭曲|折射|\b(?:shader|glsl|opengl|framebuffer|post.processing)s?\b',
+    'sound': r'音效|声音|配音|声效|拟音|\b(?:sound|audio|sfx)s?\b',
+    'ui': r'界面|菜单|按钮|血条|进度条|\b(?:gui|ui|hud|menu|screen)\b',
+}
+
+_SOURCES = {
+    'item': r'\b(?:ItemStack|ItemProperties|DeferredItem|ItemGroup|CreativeModeTab|Item)\b|extends \w+Item\b',
+    'block': r'\b(?:Block|BlockState|BlockEntity|DeferredBlock)\b|extends \w+Block\b',
+    'entity': r'\b(?:EntityType|LivingEntity|PathfinderMob|Monster|Mob|GoalSelector|EntityRenderer)\b|extends (?!Block)\w+Entity\b',
+    'combat': r'DamageSource|DamageType|hurtServer|doHurtTarget|attackDamage|MeleeAttackGoal',
+    'worldgen': r'worldgen|ConfiguredFeature|BiomeModifier|StructurePlacement|ChunkGenerator|PlacedFeature',
+    'network': r'CustomPacketPayload|PayloadTypeRegistry|PacketDistributor|SimpleChannel|PlayNetworking|RegisterPayloadHandlers|StreamCodec|FriendlyByteBuf|sendToServer',
+    'data': r'CompoundTag|SavedData|DataComponentType|RecipeSerializer|RecipeProvider|LootTable|NbtCompound|saveAdditional|readAdditionalSaveData|PersistentState',
+    'machine': r'IEnergyStorage|EnergyStorage|EnergyContainer|IItemHandler|FluidTank|TransferTransaction|MachineBlockEntity',
+    'compat': r'@Mixin\b|ModList\.get\(|isModLoaded\(|IrisApi',
+    'client': r'net\.minecraft\.client\b|ClientModInitializer|Dist\.CLIENT|RenderSystem|PoseStack|MatrixStack',
+    'model': r'GeoModel|ModelPart|LayerDefinition|MeshDefinition|TexturedModelData',
+    'texture': r'DynamicTexture|NativeImage|TextureAtlasSprite',
+    'held_animation': r'MappedItemRenderer|ItemInHandRenderer|RenderHandEvent|RenderArmEvent|HeldItemRenderer|renderArmWithItem|applyItemArmTransform|translateToHand|poseAvatar',
+    'animation': r'AnimationController|AnimationState|RawAnimation|AnimationClip|KeyframeAnimation|setupAnim\(',
+    'vfx': r'ParticleType|ParticleOptions|ParticleProvider|ParticleFactory|addParticle|spawnParticle|sendParticles|BeamRenderer|ParticleEffect|CooParticles',
+    'shader': r'#\s*version\s+\d{3}|gl_(?:Position|FragColor|FragCoord|GlobalInvocationID)|glShaderSource|glCreateShader|ShaderInstance|ShaderProgram|registerShader|PostChain|\buniform\s+(?:sampler\w+|mat[234]|vec[234])\b',
+    'sound': r'SoundEvent|SoundInstance|playSound|playLocalSound|SoundManager',
+    'ui': r'GuiGraphics|DrawContext|AbstractContainerMenu|ScreenHandler|HudRenderCallback|extends \w*Screen\b',
+    'gameplay': r'InteractionResult|ActionResult|useOn\(|onUse\(|registerCommands|MobEffectInstance|useTick\(',
+    'performance': r'ProfilerFiller|startProfiling|FrameTimer',
+}
+
+
+def detect(prompt: str, files: list[Path]) -> dict[str, list[str]]:
+    """Return ordered domains with short provenance; input paths are caller-scoped."""
+    found = {'core': ['通用交付复核']}
+
+    def add(domain, reason):
+        reasons = found.setdefault(domain, [])
+        if reason not in reasons:
+            reasons.append(reason)
+
+    def scan(text, rules, source):
+        for domain, pattern in rules.items():
+            if hit := re.search(pattern, text, re.I):
+                add(domain, f'{source}：{hit[0]}')
+
+    for clause in re.split(r'[，。；,;\n!?！？]', prompt):
+        clause = re.split(r'不要|不做|不改|不用|无需|禁止|不需要|别加|\b(?:without|do not|no)\b', clause, flags=re.I)[0]
+        if not clause.strip():
+            continue
+        # A subject used as an asset's name does not request the whole feature.
+        narrow = re.search(r'(?:只|仅)(?:需|要)?(?:修改|调整|改|做|换|画)|\bonly\b', clause, re.I)
+        asset = re.search(r'图标|纹理|贴图|模型|建模|音效|动画|\b(?:icon|texture|model|sound|animation)\b', clause, re.I)
+        if narrow and asset and re.search(r'和|以及|并|与|、|附带|带有|带.*(?:特效|动画)', clause):
+            scan(clause, {k: _REQUESTS[k] for k in ('texture', 'model', 'animation', 'sound', 'ui', 'shader', 'vfx')}, '需求')
+            if re.search(r'动画|动作', clause):
+                scan(clause, {'held_animation': _REQUESTS['held_animation']}, '需求')
+        if narrow and re.search(r'翻译|本地化|名称|名字|文本|translation', clause, re.I):
+            add('data', '需求：本地化文本')
+            continue
+        if narrow and not re.search(r'和|以及|并|与|、', clause):
+            target = re.search(r'(贴图|纹理|图标|音效|声音|模型)\s*$', clause)
+            if target:
+                scan(target[0], {k: _REQUESTS[k] for k in ('texture', 'sound', 'model')}, '需求')
+                continue
+        if narrow and re.search(r'伤害|冷却|数值|配方|掉落表|倍率|判定', clause) and not re.search(r'动画和|音效和|特效和', clause):
+            scan(clause, {k: _REQUESTS[k] for k in ('combat', 'data', 'gameplay')}, '需求')
+            add('gameplay', '需求：规则或数值')
+            continue
+        if asset and (narrow or asset.end() == len(clause.rstrip())) and not re.search(r'和|以及|并|附带|右键|长按|着色器|shader|发光|粒子特效', clause, re.I):
+            scan(clause, {k: _REQUESTS[k] for k in ('model', 'texture', 'sound', 'animation', 'ui')}, '需求')
+            if re.search(r'动画|animation', clause, re.I):
+                scan(clause, {'vfx': _REQUESTS['vfx']}, '需求')
+            if re.search(r'动画|animation', clause, re.I) and not re.search(r'只做飞行|离手后|枪机|滑套', clause):
+                scan(clause, {'held_animation': _REQUESTS['held_animation']}, '需求')
+                if re.search(r'法杖|手持|施法|投掷|持枪|第一人称|第三人称', clause):
+                    add('held_animation', '需求：角色持用动画')
+            continue
+        if re.search(r'(?:只|仅)(?:改|做|调整|制作).*(?:粒子|特效|光效|泛光)', clause):
+            add('vfx', '需求：视觉表现')
+            scan(clause, {'shader': _REQUESTS['shader']}, '需求')
+            continue
+        scan(clause, _REQUESTS, '需求')
+        if 'held_animation' not in found and re.search(_REQUESTS['item'], clause, re.I) and re.search(r'发射|施法|蓄力|射击|攻击|砸地|放出|持续放|投掷|开火|抽打|翻地', clause):
+            add('held_animation', '需求：角色持用发力')
+
+    for path in files:
+        suffix = path.suffix.lower()
+        name = path.name.lower()
+        # Never embed absolute project roots in reports or match parent directory names.
+        components = [s.lower() for s in path.parts]
+        start = next((i for i in reversed(range(len(components))) if components[i] in {'src', 'resources', 'assets', 'data', 'shaderpacks'}), max(1, len(components) - 3))
+        rel = '/'.join(path.parts[start:]) or path.name
+        key = '/' + rel.lower()
+        origin = '产物：' + rel
+        if suffix in {'.java', '.kt', '.kts', '.scala', '.groovy', '.gradle', '.jar'} or name in {'pom.xml', 'gradle.properties', 'fabric.mod.json', 'mods.toml', 'neoforge.mods.toml', 'gradle-wrapper.properties'}:
+            add('build', origin)
+        if suffix in {'.png', '.tga', '.webp', '.jpg', '.jpeg', '.aseprite'} or name.endswith('.png.mcmeta'):
+            add('texture', origin)
+        if suffix in {'.ogg', '.wav', '.mp3', '.flac'} or name == 'sounds.json':
+            add('sound', origin)
+        if suffix in {'.glsl', '.fsh', '.vsh', '.gsh', '.csh', '.frag', '.vert', '.comp', '.geom', '.tesc', '.tese', '.hlsl', '.wgsl'} or re.search(r'/(?:shaders|post_effect|shaderpacks)/', key):
+            add('shader', origin)
+        if name.endswith(('.geo.json', '.bbmodel', '.gltf', '.glb', '.obj')) or (suffix == '.json' and re.search(r'/(?:models|geo|geckolib/models)/', key)):
+            add('model', origin)
+        if name.endswith(('.animation.json', '.animations.json')) or '/animations/' in key:
+            add('animation', origin)
+        if '/particles/' in key or '/textures/particle/' in key:
+            add('vfx', origin)
+        if re.search(r'/(?:textures|assets/[^/]+)/(?:gui|hud|ui)/', key):
+            add('ui', origin)
+        if re.search(r'/data/[^/]+/(?:worldgen|structure|structures|dimension|dimension_type|biome_modifier|neoforge/biome_modifier)/', key):
+            add('worldgen', origin)
+        if re.search(r'/data/[^/]+/|/lang/[^/]+\.json$', key) or suffix in {'.nbt', '.mcfunction'}:
+            add('data', origin)
+        if suffix in {'.schem', '.schematic', '.litematic'}:
+            add('construction', origin)
+        if '.mixins.' in name or '/compat/' in key:
+            add('compat', origin)
+        if suffix not in {'.java', '.kt', '.kts', '.scala', '.groovy', '.py', '.js', '.ts', '.json', '.bbmodel', '.mcfunction'} or not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding='utf-8-sig')
+        except (OSError, UnicodeError) as exc:
+            add('core', f'{origin} 未读：{type(exc).__name__}，人工核对范围')
+            continue
+        if suffix not in {'.bbmodel', '.json'}:
+            scan(text, _SOURCES, origin)
+            continue
+        if re.search(r'#\s*version\s+\d{3}|gl_FragColor|gl_Position', text):
+            add('shader', origin + ' 内嵌着色器')
+        if suffix == '.bbmodel' or 'animation' in name or '/animations/' in key or '"animations"' in text:
+            try:
+                obj = json.loads(text)
+            except (ValueError, RecursionError):
+                add('core', origin + ' 动画结构需人工复核')
+                obj = {}
+            if isinstance(obj, dict):
+                if obj.get('animations'):
+                    add('animation', origin)
+                if obj.get('textures') and suffix == '.bbmodel':
+                    add('texture', origin + ' 贴图引用')
+            if re.search(r'mapped_arm|mappedArm|first_person|third_person|firstPerson|thirdPerson|\.fp"|\.tp"|"(?:arm_[lr]|[lr]_arm|right_arm|left_arm)"', text, re.I) and re.search(r'mapped|grip|staff|weapon|handheld|/item/|first_person|third_person|firstPerson|thirdPerson|\.fp"|\.tp"', key + ' ' + text, re.I):
+                add('held_animation', origin + ' 持物臂或视角映射')
+
+    include_related(found)
+    return found
+
+
+def include_related(scope):
+    """Apply the same dependencies to explicit and detected categories."""
+    for parent, child in [('held_animation', 'animation'), ('machine', 'gameplay'), ('combat', 'gameplay')]:
+        if parent in scope:
+            reason = f'关联领域：{parent}'
+            if reason not in scope.setdefault(child, []):
+                scope[child].append(reason)
