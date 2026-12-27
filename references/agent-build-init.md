@@ -24,10 +24,10 @@ Requirements:
 
 - Use `gradle` from the current system environment.
 - Do not use `gradlew`, `gradlew.bat`, `./gradlew`, or another Gradle Wrapper entry point.
-- If system `gradle` is missing, not on `PATH`, or not configured for the project, report that validation is blocked instead of invoking the wrapper.
+- If no compatible system Gradle is available to the required entry point, report that check as blocked instead of invoking the wrapper.
 - When reporting the command choice to the user, state which path was used only if it materially affects troubleshooting or reproducibility.
 
-先核插件要求的 Gradle、JDK 与本机实际版本，查同模块成功记录、实际缓存根和任务执行时的工作目录、类路径。PowerShell 将带点的 JVM 或 Gradle 属性如 `'-Dfile.encoding=UTF-8'` 整项传入；诊断异常先看进程实收参数。隔离副本另核初始化脚本、测试源集、审计所需原始资产与运行依赖，不把编译类路径当运行环境。
+先核实际解析插件要求的 Gradle 与 JDK。构建、独立测试和受管启动分别确认各入口选中的系统 Gradle、JVM 与工作目录，不能沿用上个终端的 PATH 结论。多版本时在入口支持且授权的范围内显式选已安装的兼容版本，不改全局环境、不降工程版本、不绕过启动授权。PowerShell 将带点的 JVM 或 Gradle 属性如 `'-Dfile.encoding=UTF-8'` 整项传入；诊断异常先看进程实收参数。隔离副本另核同模块成功记录、缓存根、初始化脚本、测试源集、审计所需原始资产和实际运行类路径，包含传递依赖。
 
 #### 同源构建
 

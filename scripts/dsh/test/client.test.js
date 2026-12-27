@@ -47,7 +47,7 @@ async function mount(reply, form) {
   assert.equal(settings.props.host, detail.options.inject().host)
   const child = settings.type(settings.props).children[form ? 0 : 1]
   const render = () => { index = 0; return child.type(child.props) }
-  if (form) return { render, calls, resolution() {
+  if (form) return { render, calls, rejection: slots.get('conversation.chat.markdown.fence'), resolution() {
     const node = render().children.find(c => c.type.name === 'ResolutionSettings')
     return node.type(node.props)
   } }
@@ -56,6 +56,25 @@ async function mount(reply, form) {
   await new Promise(resolve => setImmediate(resolve))
   return { render, calls }
 }
+
+test('Guide rejections start collapsed and show the original report as wrapping plain text', async () => {
+  const { rejection: { options, fn } } = await mount(null, {})
+  assert.equal(options.key, 'minecraft-guide-rejection')
+  const code = '【Minecraft Guide】交付未通过：未结 1 项。\n审查记录：\n<img> ' + 'a'.repeat(500) + '\n台账：ledger'
+  const props = { ...options.inject(), code, children: 'ordinary code block' }
+  for (const streaming of [true, false]) {
+    const notice = fn({ ...props, streaming })
+    assert.equal(notice.type, 'details')
+    assert.ok(!notice.props.open)
+    const [summary, body] = notice.children
+    assert.equal(summary.type, 'summary')
+    assert.equal(summary.children[0], '交付驳回')
+    assert.equal(body.children[0], code)
+    assert.equal(body.props.style.whiteSpace, 'pre-wrap')
+    assert.equal(body.props.style.overflowWrap, 'anywhere')
+  }
+  assert.equal(fn({ ...props, code: '普通示例：交付未通过' }), props.children)
+})
 
 test('style selections reach the host independently of Minecraft MCP', async () => {
   const value = { pixelStyle: '自动', modelStyle: '自动', codeStyle: '自动' }

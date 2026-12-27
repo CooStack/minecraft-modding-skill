@@ -10,6 +10,14 @@ window.__ModuleLoader__.load({
     const rowStyle = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }
     const hint = { fontSize: 13, color: 'var(--dsw-alias-label-secondary)' }
 
+    function RejectionNotice({ code, children, host }) {
+      if (!code?.startsWith('【Minecraft Guide】交付未通过：')) return children
+      return h('details', { style: { minWidth: 0 } },
+        h('summary', { style: { ...hint, display: 'list-item', listStylePosition: 'inside',
+          cursor: 'pointer', fontWeight: 500, lineHeight: '24px' } }, host.zh() ? '交付驳回' : 'Delivery rejected'),
+        h('div', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginBlockStart: 4 } }, code))
+    }
+
     function useSwitchHeader(key, title, enabled, disabled, save, t) {
       const [toggleStatus, setToggleStatus] = useState('')
       const toggle = async () => {
@@ -192,6 +200,9 @@ window.__ModuleLoader__.load({
         }
         const inject = () => ({ host })
         const panel = 'modding-guide'
+        ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
+          name: 'conversation.chat.markdown.fence', key: 'minecraft-guide-rejection', id: `${bundle}/rejection`, inject,
+        }, RejectionNotice))
         ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
           name: 'plugins.bundle.config', key: bundle, inject,
         }, Settings))

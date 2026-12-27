@@ -174,6 +174,34 @@ def test_crouch_needs_the_actual_pose_and_action_phase(tmp_path, segment):
         assert any('capture.' + next(iter(change)) in gap for gap in report['results'][0]['gaps'])
 
 
+def test_motion_windows_need_original_full_and_matching_critical_samples(tmp_path, segment):
+    case, row = segment
+    capture = dict(scene='world', trigger='release', view='side')
+    case.update(requires=capture)
+    row.update(trace='side:0-4', capture=capture, blind='rope pulls, then stops', original=True, coverage='complete')
+    cases = [dict(case, window='full'), dict(case, id='release', criticalOf='axis')]
+    rows = [row, dict(row, id='release', frames=row['frames'][1:4])]
+    assert client_review(tmp_path, cases, rows, 0)['motion_ids'] == ['axis', 'release']
+    stage = dict(capture, phase='满拉', pose='蹲下')
+    client_review(tmp_path, [cases[0], dict(cases[1], requires=stage)], [row, dict(rows[1], capture=stage)], 0)
+    wrong = dict(stage, view='front')
+    assert client_review(tmp_path, [cases[0], dict(cases[1], requires=wrong)],
+                         [row, dict(rows[1], capture=wrong)])['blocking_ids'] == ['release']
+    assert client_review(tmp_path, cases[:1], rows[:1])['blocking_ids'] == ['axis']
+    for change in (dict(coverage='incomplete'), dict(original=False), dict(media='other'), dict(continuous=False)):
+        assert client_review(tmp_path, cases, [row, dict(rows[1], **change)])['blocking_ids'] == ['release']
+    assert client_review(tmp_path, cases, [dict(row, blind=''), rows[1]])['blocking_ids'] == ['axis']
+    for field, value in [('ms', None), ('render', 3), ('ms', 75)]:
+        alt = [dict(f) for f in rows[1]['frames']]
+        alt[1][field] = value
+        assert 'release' in client_review(tmp_path, cases, [row, dict(rows[1], frames=alt)])['blocking_ids']
+    # 全段 25 FPS；中间的释放段只有 16.7 FPS。已证失败仍优先于缺证。
+    for f, t in zip(row['frames'], [0, 20, 80, 140, 160]):
+        f['ms'] = t
+    assert client_review(tmp_path, cases, rows)['blocking_ids'] == ['release']
+    assert client_review(tmp_path, cases, [row, dict(rows[1], verdict='reject', first=2)])['status'] == '退回'
+
+
 def test_crouch_arm_and_item_can_drift_together_despite_a_good_grip(tmp_path, segment):
     case, row = segment
     case.update(id='shoulder', relation='臂根对躯干肩位', metric='offset', tolerance=0)

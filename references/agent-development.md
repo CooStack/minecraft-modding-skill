@@ -27,7 +27,28 @@ Every newly added item and block MUST appear in the mod's corresponding creative
 - Include each new item and the registered item form of each new block, normally its `BlockItem`. If a new block lacks an item form, provide the appropriate registered item representation and include it; do not silently treat missing item registration as an exemption. If a genuine technical conflict prevents this, report the conflict and obtain the user's decision instead of dropping the requirement.
 - Only an explicit user request to exclude the affected content permits omission. Never infer an exemption from labels such as internal, technical, debug, test-only, hidden, or unobtainable, from existing omissions, or from availability through commands, recipes, loot, or creative search. An exclusion applies only to the content the user identifies.
 - Wire membership into tab/group population in handwritten code, registration helpers and generated examples/templates. Review that path for each entry.
-- During verification, enumerate the newly added items and blocks and trace each non-excluded entry to the correct mod tab/group, including the block-to-item registration and initialization/event wiring. Inspect the resulting entries in automated checks and, when available, authorized client testing under Verification Scope. Report unobserved in-game visibility as unverified.
+- During verification, enumerate the newly added items and blocks and trace each non-excluded entry to the correct mod tab/group, including the block-to-item registration and initialization/event wiring. Verify the resulting entries via the actual population path. Use an authorized client when the required result depends on it, such as checking in-game visibility.
+
+### 按影响选择验证
+
+**必须充分验证本次改动。** 先确定哪些结果应变、哪些必须保持，再从实际差异追调用方、资源引用、数据读写、依赖与运行环境。把共享实现、生成物、兼容边界和用户明确要求的回归纳入范围。项目里已有某项功能、文件名命中关键词或工具可用，都不足以把它列为必验项。范围不清先查依赖，不能直接假定无影响。
+
+对每个风险问：**如果这里改错，现有证据能看出差别吗？** 在能覆盖目标与失败条件的办法中自选成本最低的。下表是参考，可直接选、组合或用等效方法替代，不逐级执行。依据变化时重判，只补缺口。用户明确指定的验证、授权边界和宿主策略照办。
+
+| 参考 | 本次需要确认什么 | 可用证据与边界 |
+|---|---|---|
+| L0 静态 | 纯注释、显示名、翻译或无布局风险的文本 | 审差异、语义、格式、引用、键与占位符。无行为影响就到此为止。若可能截断、遮挡或破坏交互，另验受影响布局。 |
+| L1 编译与静态分析 | 等价重构、源码符号改名 | 核对契约、调用点、映射、反射和副作用，按需编译受影响模块与直接调用方。存在动态绑定或外部消费者时，另查实际装配和兼容性。 |
+| L2 独立逻辑 | 算法、数值、边界或数据转换 | 直接调用生产实现，用单测、属性测试或自编检查对照预期、边界和失败输入。若还改变结算时机或接线，补相应集成验证。 |
+| L3 机制集成 | 注册、配方、掉落、世界行为、读档或服务端结算 | 用项目集成测试、[GameTest](https://docs.neoforged.net/docs/1.21.1/misc/gametest/)、隔离服务端等触发实际机制并断言结果。已覆盖目标就不启动图形客户端。 |
+| L4 客户端行为 | 必须经过真实输入、菜单交互、客户端生命周期或跨端同步才能判断 | 在[获准客户端](agent-client.md#启动测试端)从实际入口触发，对照回执、权威状态和接收端结果。可据状态判断时不默认截图或录像。 |
+| L5 最终画面 | 必须看到界面、模型、动画、特效或游戏合成结果 | 按交付环境看最终输出。独立资产看相应预览；游戏画面遵守[取景策略](minecraft-mcp-evidence.md#多机位录像)，按[逐关系验收](visual-evidence.md#逐关系验收)核实受影响的画面与玩法交接。 |
+
+游戏内动作依赖传力或连续运动时，先拆[动作专项](delivery-review.md#游戏内动作专项)。审代码时用同一客户端时序重放[重复与跳过的快照](visual-evidence.md#连续运动)，核对实际展示相位和端点；接入后再看最终画面的重音与刻间衔接。服务端命中测试只核结算。
+
+“改名”要查真正改变的身份。注册 ID、存档键、网络字段、资源路径或序列化格式变化，须追查消费者；影响持久化或协议兼容时，按契约用隔离样本核对旧版读取、迁移、往返和不兼容处理。只改显示文字且身份不变，不扩验这些链路。只改服务端判定，也不因同一对象带有动画就重审动作；若判定改变动作时机或反馈，再追到相关表现。
+
+低风险直接说明改了什么、查了哪里、实际结果和剩余风险，不为流程新建报告、完整台账或批填 `N/A`。按[统一审查](delivery-review.md)使用脚本时，`init` 默认从 `core.verify` 一项开始，候选仅供查漏，实际差异触发的风险须补证或凭证据纠偏；单项用 `--check`，完整领域用 `--category`。复杂交付覆盖所有实际要求和受影响关系，不能用一条笼统结论代替分项证据。
 
 ### Choose the first useful check
 
@@ -35,12 +56,24 @@ Apply the required gates below at their decision points, not as a fixed sequence
 
 先把本次要求与旧断言、资源清单和说明对照：哪些保留、哪些由新需求替换、哪些是旧缺陷？只更新确已失效的预期，保留其余保护和可区分新旧的反例；明确撤销的项目反查不再出现。首次新增需求不记成遗漏。复发时保留首次失败输入、漏检原因、修正与同条件复验；已有台账按原格式续记，检查编号、表行连续性和列数。
 
+撤功能或重排测试时，按改前报告核对用例身份、发现入口、执行次数与跳过原因。共享用例只替换失效断言，保留邻项；更名、合并或撤下专属用例要交代原保护范围的去向。另从注册、获取、生成和发行包反查残留，按约定分清兼容保留与仍可取得。
+
 | Request | Start with | Evidence to seek |
 |---|---|---|
 | New gameplay | One obtainable example and a player action, including a refusal or interruption | Trace the action to its authoritative result and visible feedback before multiplying variants. Finish the full requested scope. |
 | Regression | Smallest failing input, expected result and a working comparison | Locate the first divergence across callers, state and presentation. Recheck the failure and an unaffected path; if reproduction is unavailable label the hypothesis. |
 | Addon or port | Consumer contract, actual host and target versions | Compare behavior across supported combinations: success, cancellation, optional dependency absent and saved data. |
 | Performance | Reproducible workload and bottleneck evidence | Compare the same scene, population, warm-up and settings before/after. Separate server tick cost from client frame time; report an unmeasured prediction as such. |
+
+#### 快速回归入口
+
+开发、移植或修复时，按[实际影响](#按影响选择验证)随功能同步准备验证入口。已有检查能覆盖就复用，只为缺口补断言、样本或脚本；入口可以是项目测试、独立程序、服务端用例或获准客户端场景。静态检查足够时无需另写测试。
+
+1. **执行前校验**：核对依赖、参数、准备条件、真实触发、可判错的断言或取证、异常退出与清理。提供 Minecraft MCP 时，模组编程先 `session_prepare(purpose="mod_test")` 核对工程和 `testPlan`，只读预检不自动触发启动。确需客户端时按[实际能力](minecraft-mcp-control.md#快速开始)编排，启动或复用前完成离线校验，连接后再核实在线标识、权限和方法。
+2. **随项目保存**：需反复调试、复现缺陷、跨版本对照或准备成本高等有复用价值的测试，必须保留可重跑的源码或场景，写明相对入口、前提和运行方法。沿用项目布局，勿固化凭据、实例或任务编号。简单且确属一次性的检查可内联，不强制新建文件。
+3. **真实复跑**：确认测试实际加载本次改动、用例被发现并执行，按授权回读真实结果，检查中断后的恢复及清理。不能用编排成功、空跑或强置状态代替实际触发。修复后按同等条件复跑原失败路径和相关正常对照。核实依赖、输入、环境及证据仍有效后复用无关结论；共享依赖变化时重验受影响的使用者。结果未知先查原回执，不重放写入。
+
+确需测试端的游戏内开发回归且启用统一审查时，`init` 或 `sync` 加 `--category ingame`。按[游戏内回归](delivery-review.md#游戏内回归)在启动或复用前记录 `ingame.prepare`，通过后实测，另次记录 `ingame.run`、`runId` 与独立运行证据。仅在相关改动后重核并复跑，无需为记账重启。缺权记 `BLOCKED`。关闭门禁不强制台账脚本，仍须充分验证。
 
 ### Choose a Minecraft mechanism
 
@@ -90,12 +123,12 @@ The constant, Kotlin, and documentation rules in sections 1, 8, and 9 therefore 
 
 ## 行为验收
 
-测试前[先验证测量](#先验证测量)。玩法按[实际结果](gameplay-review.md#按任务选择)选检查。实机表现与玩法交接从规划起用[逐关系验收](visual-evidence.md#逐关系验收)核对原始委托、实际触发和最终证据。特效另看[实机与逐项验收](vfx-review.md#实机与逐项验收)。缺证继续补测，已有可见失败先返修。交付包另核[同源构建](agent-build-init.md#同源构建)。
+按[影响与风险](#按影响选择验证)确定范围。行为变化必须实测，沿[快速回归入口](#快速回归入口)执行能推翻预期的检查，测试前[先验证测量](#先验证测量)。玩法按[实际结果](gameplay-review.md#按任务选择)选检查，特效核[实机与逐项验收](vfx-review.md#实机与逐项验收)，着色器核[效果](agent-render-rules.md#着色器效果测试)，交付包另核[同源构建](agent-build-init.md#同源构建)。
 
-For behavioral work within the [verification scope](../SKILL.md#verification-scope), run a check capable of disproving the intended result without waiting for a test request. Pure calculations suit focused unit tests; world interactions suit an existing isolated server-side [GameTest](https://docs.neoforged.net/docs/1.21.1/misc/gametest/) setup. Verify the actual task, test discovery and executed cases. Without a suite, run the smallest viable isolated check. If blocked, report why, the reproducible scenario and expected result, not a pass. A server test cannot prove rendering. Apply [mandatory shader tests](agent-render-rules.md#着色器效果测试) independently of client availability.
+报告实际入口、判据和观察结果。失败先返修，缺证继续补测；无法补齐时说明缺口、影响及恢复条件。无需执行的项目不列为阻塞，缺失的必要证据不能按不适用处理。
 
 - 代码交付从玩家操作或调用者输入追到真实结果。按改动风险选最可能暴露差距的失败路径、边界或恢复场景，在相同环境下复验正常路径与该场景。用实际行为、兼容性、调用方影响和维护成本判断改进；优化主张需同负载实测。编译成功、代码更短或抽象更多均不足以证明更优。混合任务另查代码实际选中的资源、动作时机及中断后状态。
 
-- Select the verification level from the [entry rules](../SKILL.md#verification-scope). For explicitly requested Laya integration, apply [minecraft-agent-loop.md](minecraft-agent-loop.md) and its acceptance checklist. For Minecraft MCP use [task routing and authorization](minecraft-mcp-control.md#快速开始).
-- Perform only the checks allowed by that level. Cover compile-time references, imports, interface naming, side usage, resource identifiers, the mandatory constant admission audit for every touched file, registered singleton reuse, cached-object determinism and read-only use, caller-query ambiguity, Kotlin property access, Kotlin math and random usage, comment language, enum declaration and member documentation, and documentation accuracy only where applicable.
+- For explicitly requested Laya integration, apply [minecraft-agent-loop.md](minecraft-agent-loop.md) and its acceptance checklist. For Minecraft MCP use [task routing and authorization](minecraft-mcp-control.md#快速开始).
+- Cover compile-time references, imports, interface naming, side usage, resource identifiers, the mandatory constant admission audit for every touched file, registered singleton reuse, cached-object determinism and read-only use, caller-query ambiguity, Kotlin property access, Kotlin math and random usage, comment language, enum declaration and member documentation, and documentation accuracy only where applicable.
 - For version or Mixin changes, report the tested version combination, target-match/configuration evidence, relevant runtime-log results, and pending checks under section 3. Do not infer runtime compatibility from a successful build.

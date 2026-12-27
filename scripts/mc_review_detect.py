@@ -1,9 +1,16 @@
 """Review scope from requested work and changed artifacts (never execute project code)."""
 from __future__ import annotations
 
+from collections import Counter
+import hashlib
 import json
 import re
 from pathlib import Path
+
+if __package__:
+    from .mc_prompt_scope import guide_tasks, motion_cues, narrow_edit
+else:
+    from mc_prompt_scope import guide_tasks, motion_cues, narrow_edit
 
 
 # Scope candidates, not completion or exclusion decisions. File evidence is independent
@@ -57,7 +64,7 @@ _SOURCES = {
 }
 
 
-def detect(prompt: str, files: list[Path]) -> dict[str, list[str]]:
+def detect(prompt: str, files: list[Path], *, paths_only=False) -> dict[str, list[str]]:
     """Return ordered domains with short provenance; input paths are caller-scoped."""
     found = {'core': ['通用交付复核']}
 
@@ -71,9 +78,12 @@ def detect(prompt: str, files: list[Path]) -> dict[str, list[str]]:
             if hit := re.search(pattern, text, re.I):
                 add(domain, f'{source}：{hit[0]}')
 
-    for clause in re.split(r'[，。；,;\n!?！？]', prompt):
+    if cues := motion_cues(prompt):
+        add('animation', '需求：' + '、'.join(cues) + '；游戏合成分验 risk.force 和 risk.continuity')
+
+    for clause in re.split(r'[，。；,;\n!?！？]', guide_tasks(prompt)):
         clause = re.split(r'不要|不做|不改|不用|无需|禁止|不需要|别加|\b(?:without|do not|no)\b', clause, flags=re.I)[0]
-        if not clause.strip():
+        if not clause.strip() or narrow_edit(clause):
             continue
         # A subject used as an asset's name does not request the whole feature.
         narrow = re.search(r'(?:只|仅)(?:需|要)?(?:修改|调整|改|做|换|画)|\bonly\b', clause, re.I)
@@ -82,9 +92,6 @@ def detect(prompt: str, files: list[Path]) -> dict[str, list[str]]:
             scan(clause, {k: _REQUESTS[k] for k in ('texture', 'model', 'animation', 'sound', 'ui', 'shader', 'vfx')}, '需求')
             if re.search(r'动画|动作', clause):
                 scan(clause, {'held_animation': _REQUESTS['held_animation']}, '需求')
-        if narrow and re.search(r'翻译|本地化|名称|名字|文本|translation', clause, re.I):
-            add('data', '需求：本地化文本')
-            continue
         if narrow and not re.search(r'和|以及|并|与|、', clause):
             target = re.search(r'(贴图|纹理|图标|音效|声音|模型)\s*$', clause)
             if target:
@@ -144,7 +151,7 @@ def detect(prompt: str, files: list[Path]) -> dict[str, list[str]]:
             add('construction', origin)
         if '.mixins.' in name or '/compat/' in key:
             add('compat', origin)
-        if suffix not in {'.java', '.kt', '.kts', '.scala', '.groovy', '.py', '.js', '.ts', '.json', '.bbmodel', '.mcfunction'} or not path.is_file():
+        if paths_only or suffix not in {'.java', '.kt', '.kts', '.scala', '.groovy', '.py', '.js', '.ts', '.json', '.bbmodel', '.mcfunction'} or not path.is_file():
             continue
         try:
             text = path.read_text(encoding='utf-8-sig')
@@ -172,6 +179,138 @@ def detect(prompt: str, files: list[Path]) -> dict[str, list[str]]:
 
     include_related(found)
     return found
+
+
+_CODE = {'.java', '.kt', '.kts', '.scala', '.groovy', '.js', '.ts', '.zs', '.glsl', '.vsh', '.fsh', '.frag', '.vert', '.comp', '.gsh', '.csh'}
+_VISUAL = {'shader', 'vfx', 'animation', 'held_animation', 'texture', 'model', 'ui'}
+_CONTRACT = re.compile(r'\b(?:register\w*|(?:ResourceLocation|ResourceKey|Identifier)(?:\.\w+)?|\w*fieldOf|\w*SerialName|SerializedName|JsonProperty|\w*Codec|\w*(?:tag|nbt|compound|data)\s*\.\s*(?:put|get|contains|remove)\w*)\s*\(|\b(?:\w+_)?(?:ID|KEY|REGISTRY|SAVE|NBT|SERIAL|PACKET|STORAGE)(?:_\w+)?\s*=', re.I)
+_DISPLAY = re.compile(r'\b(?:Component|Text)\.literal\(\s*"(?:\\.|[^"\\\n])*"\s*\)')
+_INPUT = re.compile(r'\b(?:keyPressed|keyReleased|mouseClicked|mouseReleased|mouseDragged|consumeClick|isKeyDown|KeyMapping|KeyBinding|sendToServer|ClientPlayNetworking\.send)\s*\(')
+_DRAW = re.compile(r'\b(?:draw\w*|render\w*|blit\w*|setShader\w*|addParticle|spawnParticle|sendParticles|setupAnim|setBounds|addRenderableWidget)\s*\(')
+_LEX = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*[\s\S]*?\*/|[;{}\n]')
+
+
+def statements(text):
+    """Split neighbouring calls even on one line; retain strings, ignore comments."""
+    start, parts = 0, []
+    for hit in _LEX.finditer(text):
+        parts.append(text[start:hit.start()])
+        word = hit[0]
+        start = hit.end()
+        if word.startswith('/'):
+            parts.append(' ')
+            continue
+        parts.append(word)
+        if word in (';', '{', '}', '\n'):
+            yield ''.join(parts).strip()
+            parts = []
+    yield (''.join(parts) + text[start:]).strip()
+
+
+def source_index(path):
+    """Store only statement fingerprints and signals, never a copy of project source."""
+    if path.suffix.lower() not in _CODE or not path.is_file() or path.stat().st_size > 2**20:
+        return None
+    try:
+        text = path.read_text(encoding='utf-8-sig')
+    except UnicodeError:
+        return None
+    signals = {}
+    order, presentation = [], []
+    context = [set()]
+    pending = set()
+    for statement in statements(text):
+        if not statement:
+            continue
+        presentation.append(_DISPLAY.sub('literal(<text>)', statement))
+        # Do not interpret user-facing string contents as calls.
+        code = _LEX.sub(lambda m: '""' if m[0][0] in "\"'" else m[0], statement)
+        if statement == '}' and len(context) > 1:
+            context.pop()
+        tags = [k for k, pattern in _SOURCES.items() if re.search(pattern, code, re.I)]
+        if re.search(_SOURCES['shader'], statement, re.I):
+            tags.append('shader')
+        if _CONTRACT.search(code) and '"' in code:
+            tags.append('risk.compat')
+        if _INPUT.search(code):
+            tags.append('risk.client')
+        if _DRAW.search(code) or 'shader' in tags:
+            tags.append('risk.visual')
+        if re.search(r'\b(?:partialTicks?|tickDelta|seekTime|frameTime)\b', code, re.I):
+            tags.append('animation')
+        if re.search(r'\b(?:playSound|playLocalSound|playStreamingMusic)\s*\(', code):
+            tags.append('risk.audio')
+        # Keep multiline argument changes tied to the consumer, not to all
+        # other statements in the file. Distinguish identical lines by role.
+        tags.extend(pending)
+        if code.count('(') > code.count(')'):
+            pending.update(t for t in tags if t.startswith('risk.'))
+            if _CONTRACT.search(code):
+                pending.add('risk.compat')
+        elif ')' in code or code.endswith((';', '{', '}')):
+            pending.clear()
+        if statement.endswith('{'):
+            context.append(context[-1] | {t for t in tags if t in {'risk.client', 'risk.visual'}})
+        if statement != '}':
+            tags.extend(context[-1])
+        tags = sorted(set(tags))
+        key = hashlib.sha256((statement + '\0' + ','.join(tags)).encode()).hexdigest()[:24]
+        order.append(key)
+        if tags:
+            signals[key] = tags
+    return dict(order=order, signals=signals, shape=hashlib.sha256('\n'.join(presentation).encode()).hexdigest())
+
+
+MOTION = ('risk.force', 'risk.continuity')
+
+
+def impacts(root, changed, baseline, tracked, *, motion=False, ingame=False):
+    """Return advisory domains separately from outcome risks on the actual delta."""
+    candidates, risks = {}, {}
+    motion_code = set()
+    for name in sorted(changed):
+        path = root / name
+        if path.is_symlink() or root not in path.resolve().parents:
+            continue
+        before, after = baseline.get(name), source_index(path)
+        tags = set()
+        if before or after:
+            a, b = (x or {'order': [], 'signals': {}} for x in (before, after))
+            if before and after and a.get('shape') and a['shape'] == b['shape'] and name not in tracked:
+                continue
+            left, right = Counter(a['order']), Counter(b['order'])
+            keys = set(left - right) | set(right - left)
+            if not keys:  # rearrangement or explicit review of an existing file
+                keys = set(left) | set(right)
+            for item in (a, b):
+                for key in keys:
+                    tags.update(item['signals'].get(key, ()))
+        if motion and tags.intersection({'risk.visual', 'animation', 'held_animation'}):
+            motion_code.add(name)
+        domains = detect('', [path], paths_only=path.suffix.lower() != '.bbmodel' or before is not None)
+        parts = {p.lower() for p in Path(name).parts}
+        if 'lang' in parts and path.suffix.lower() == '.json':
+            domains.pop('data', None)
+        if domains.keys() & _VISUAL:
+            tags.add('risk.visual')
+        if 'sound' in domains:
+            tags.add('risk.audio')
+        if 'data' in domains or path.suffix.lower() in _CODE | {'.py', '.mcfunction', '.jar'} and not domains.keys() & _VISUAL:
+            tags.add('risk.result')
+        for tag in sorted(tags):
+            if tag.startswith('risk.'):
+                risks.setdefault(tag, []).append(name)
+            else:
+                domains.setdefault(tag, []).append('差异：' + name)
+        for tag, reasons in domains.items():
+            if tag != 'core':
+                candidates.setdefault(tag, []).extend(reasons)
+    # 只有动态观感诉求与实测或相关代码差异同时存在时，才自动选实机专项。
+    if motion and (ingame or motion_code):
+        for key in MOTION:
+            risks[key] = sorted(motion_code.union(risks.get('risk.visual', [])))
+    include_related(candidates)
+    return candidates, risks
 
 
 def include_related(scope):

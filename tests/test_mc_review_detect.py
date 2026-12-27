@@ -1,6 +1,55 @@
 from pathlib import Path
 
-from scripts.mc_review_detect import detect
+from scripts.mc_review_detect import detect, impacts, source_index
+
+
+def test_candidates_are_not_client_requirements(tmp_path):
+    files = {'buildSrc/src/main/Build.java', 'src/test/Foo.kt', 'scripts/mock.json',
+             'src/main/resources/assets/example/lang/en_us.json', 'src/client/Screen.kt',
+             'src/main/resources/assets/example/shaders/menu.fsh',
+             'src/main/resources/data/example/recipe/soup.json', 'kubejs/server_scripts/container.js'}
+    candidates, risks = impacts(tmp_path, files, {}, [])
+    assert 'ingame' not in candidates and 'risk.client' not in risks
+    assert risks['risk.visual'] == ['src/main/resources/assets/example/shaders/menu.fsh']
+
+
+def test_changed_statements_include_removal_not_neighbours(tmp_path):
+    f = tmp_path / 'Mixed.java'
+    code = 'class Tool extends Item { void fx(){addParticle();playSound();} int damage(){return 4;} }'
+    f.write_text(code)
+    baseline = {f.name: source_index(f)}
+    f.write_text(code.replace('4','5'))
+    candidates, risks = impacts(tmp_path, [f.name], baseline, [])
+    assert set(candidates) == {'build'} and set(risks) == {'risk.result'}
+    f.write_text(code.replace('addParticle();',''))
+    candidates, risks = impacts(tmp_path, [f.name], baseline, [])
+    assert 'vfx' in candidates and 'sound' not in candidates and 'risk.visual' in risks
+    f.write_text('/* keyPressed() */\n' + code + '// render()')
+    assert impacts(tmp_path, [f.name], baseline, []) == ({}, {})
+
+
+def test_namespace_and_multiline_consumers(tmp_path):
+    names = ['src/main/resources/assets/test/sounds/hit.ogg', 'src/main/resources/assets/test/textures/gui/map.png']
+    f = tmp_path/'src/main/java/test/Keys.java'
+    f.parent.mkdir(parents=True)
+    key = f.relative_to(tmp_path).as_posix()
+    code = 'void keyPressed(){sendToServer();}\nRegistry.register(\n  "old", value);'
+    f.write_text(code)
+    before = {key: source_index(f)}
+    assert {'risk.audio','risk.visual','risk.client','risk.compat'} <= impacts(tmp_path,[*names,key],{},[])[1].keys()
+    f.write_text(code.replace('old','new'))
+    assert set(impacts(tmp_path,[key],before,[])[1]) == {'risk.compat','risk.result'}
+
+
+def test_literal_delta_vs_layout_delta(tmp_path):
+    f = tmp_path/'Title.java'
+    code = 'void render(){drawText(Component.literal("old"), 15, 20);}'
+    f.write_text(code)
+    before = {f.name: source_index(f)}
+    f.write_text(code.replace('old','new'))
+    assert not impacts(tmp_path,[f.name],before,[])[1]
+    f.write_text(code.replace('old','new').replace('15','25'))
+    assert 'risk.visual' in impacts(tmp_path,[f.name],before,[])[1]
 
 
 def test_natural_scopes():

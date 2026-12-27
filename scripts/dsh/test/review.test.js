@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { registerGate, delivery } from '../review.js'
-import { mkdtempSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { registerGate, delivery, inspectGate } from '../review.js'
+import { apply } from '../index.js'
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -14,31 +15,145 @@ const chunks = [
   {type:'usage',usage:{outputTokens:7}},
   {type:'finish',reason:{kind:'stop'},replayState:{response:'已通过'}},
 ]
-function fixture(verify) {
-  const listeners = {}, steers = []
-  const agent = {session:{id:'a',header:{}},steer:m=>steers.push(m)}
+function fixture(verify, register = registerGate) {
+  const listeners = {}, steers = [], writes = []
+  const agent = {session:{id:'a',header:{},append(type, {todos}) {
+    assert.equal(type, 'todo/write')
+    assert.equal(new Set(todos.map(t=>t.content)).size, todos.length)
+    assert.ok(todos.filter(t=>t.status==='in_progress').length <= 1)
+    writes.push(todos)
+  }},steer:m=>steers.push(m)}
   const payload = {agent, turn:1, signal:new AbortController().signal}
-  const ctx = {workingDirectory:{host:()=>null,get:()=>process.cwd()},systemPrompt:{section:s=>ctx.policy=s},on:(name,fn)=>listeners[name]=fn}
+  const ctx = {workingDirectory:{host:()=>null,get:()=>process.cwd()},systemPrompt:{section:s=>ctx.policy=s},on(name,fn,options){
+    const inner = listeners[name]
+    listeners[name] = options?.prepend ? (payload,next)=>fn(payload,()=>inner(payload,next)) : fn
+  }}
+  ctx.effect = setup => { listeners.dispose = setup() }
+  ctx.get = key => {
+    assert.equal(key, 'sessionProjections')
+    return {getProjections(session, keys) {
+      assert.equal(session,agent.session); assert.deepEqual(keys,['todos'])
+      return {values:{todos:writes.at(-1) ?? null}}
+    }}
+  }
   const config = {}
-  registerGate(ctx,config,verify)
+  register(ctx,config,verify)
   const start = (text='MC 制作一个火球术') => {
     const messages = [{id:'q',source:{kind:'user'},content:[{type:'text',text}]}]
     return listeners['agent/pre-step']({...payload,messages},async()=>({kind:'enter',messages}))
   }
   const run = (stream=chunks,extra={})=>Array.fromAsync(listeners['llm/stream']({sessionId:'a',toolHistory:undefined,...extra},async function*(){yield* stream}))
-  return {start,run,ctx,config,steers,payload,stop:()=>listeners['agent/turn-stopping'](payload),listeners}
+  return {start,run,ctx,config,steers,writes,payload,stop:()=>listeners['agent/turn-stopping'](payload),listeners}
 }
 
-test('missing ledger blocks final including replay; only one corrective step', async()=>{
+test('missing ledger withholds replay without claiming a permission denial', async()=>{
   const f=fixture()
   assert.equal((await f.start()).messages.length,2)
   const out=await f.run()
   assert.doesNotMatch(JSON.stringify(out),/已通过/)
-  assert.match(out.find(c=>c.type==='text-delta').text,/未找到/)
+  assert.match(out.find(c=>c.type==='text-delta').text,/正在继续验收/)
   assert.deepEqual(out.find(c=>c.type==='usage'),chunks[3])
   f.stop();assert.equal(f.steers.length,1)
-  assert.match(JSON.stringify(await f.run()),/交付未通过/)
-  f.stop();assert.equal(f.steers.length,1)
+  assert.match(f.writes[0][0].content,/未找到/)
+  for (let i=2; i<=6; i++) {
+    assert.match(JSON.stringify(await f.run()),/正在继续验收/)
+    f.stop(); f.stop(); assert.equal(f.steers.length,i)
+  }
+  assert.equal(f.writes.length,1)
+  assert.equal(f.writes.at(-1)[0].status,'in_progress')
+  assert.match(f.steers.at(-1).content[0].text,/缺账时/)
+  assert.doesNotMatch(f.steers.at(-1).content[0].text,/launch:true/)
+})
+
+test('three blocked checks continue on the same ledger, merge native tasks and settle on pass', async () => {
+  const checks = ['extra.artwork', 'ingame.run', 'risk.visual'].map((id,i)=>({id,status:'BLOCKED',title:['核对材质','运行场景','观察画面'][i],note:'等待测试世界\n```text\n'+'证据路径'.repeat(250)}))
+  let issue = checks
+  const f = fixture(async () => issue)
+  const state = (await f.start('Minecraft 验收水面着色器')).messages.at(-1).content[0].text.match(/--state "([^"]+)"/)[1]
+  const prior = {content:'完成实现',status:'completed'}
+  f.writes.push([prior])
+  for (let i=0; i<3; i++) {
+    const out = await f.run()
+    const text = out.find(c => c.type === 'text-delta').text
+    assert.equal(text, '正在继续验收，剩余 3 项。')
+    assert.equal(out.find(c => c.type === 'block-end').block.text, text)
+    f.stop()
+    assert.ok(f.steers[i].content[0].text.includes(state))
+    assert.equal(f.writes.at(-1).length,4)
+    assert.deepEqual(f.writes.at(-1).slice(1).map(t=>t.status), ['in_progress','pending','pending'])
+    assert.match(f.steers[i].content[0].text,/launch:false.*request_mod.*launch:true.*prepareId/)
+  }
+  const other = {content:'保存录像',status:'in_progress'}
+  f.writes.push([prior,other])
+  issue = checks.slice(1).map(r=>({...r,status:'STALE'}))
+  await f.run(); f.stop()
+  assert.deepEqual(f.writes.at(-1).map(t=>t.status), ['completed','in_progress','completed','pending','pending'])
+  assert.equal(f.steers.length,4)
+  issue = '无法核实台账'
+  await f.run(); f.stop()
+  assert.equal(f.writes.at(-1).length,6)
+  issue = ''
+  assert.deepEqual(await f.run(),chunks); f.stop()
+  assert.deepEqual(f.writes.at(-1).slice(0,2), [prior,other])
+  assert.ok(f.writes.at(-1).slice(2).every(t=>t.status==='completed'))
+  assert.doesNotMatch(JSON.stringify([f.writes,f.steers]), /证据路径|```/)
+})
+
+test('only a direct continuation in the same workspace resumes a permission block', async () => {
+  for (const next of ['继续补验', '继续', '换目录', '只读分析']) {
+    let issue = [{id:'ingame.run',status:'BLOCKED',title:'运行场景',permission:'进入隔离测试世界',note:'技术日志与路径'}]
+    const f = fixture(async()=>issue)
+    const state = (await f.start()).messages.at(-1).content[0].text.match(/--state "([^"]+)"/)[1]
+    const result = await f.run(); f.stop()
+    assert.equal(result.find(c=>c.type==='text-delta').text, '1 项验收待授权。授权后回复「继续补验」。')
+    assert.equal(f.writes.at(-1)[0].status,'pending')
+    assert.match(f.writes.at(-1)[0].content,/待授权：进入隔离测试世界/)
+    assert.equal(f.steers.length,0)
+    f.payload.turn++
+    f.writes.length=0 // The host clears the native projection on turn/start.
+    if (next==='换目录') f.ctx.workingDirectory.get=()=>join(process.cwd(),'another')
+    const {messages}=await f.start(next==='换目录'?'继续补验':next)
+    if (next==='换目录' || next==='只读分析') {
+      assert.equal(messages.length,1)
+      assert.deepEqual(await f.run(),chunks)
+      continue
+    }
+    assert.ok(messages.at(-1).content[0].text.includes(state))
+    issue=''
+    assert.deepEqual(await f.run(),chunks); f.stop()
+    assert.equal(f.writes.at(-1)[0].status,'completed')
+    assert.equal(f.steers.length,0)
+  }
+})
+
+test('no task projection, abort, disposal and disabling do not leak or revive gate work', async () => {
+  for (const action of ['noTodos','abort','dispose','off']) {
+    const f=fixture()
+    await f.start(); await f.run()
+    if (action==='noTodos') f.ctx.get=()=>undefined
+    if (action==='abort') f.payload.signal=AbortSignal.abort()
+    if (action==='dispose') f.listeners['agent/disposed'](f.payload)
+    if (action==='off') { f.config.reviewGateEnabled=false; f.listeners['loader/volatile-update']() }
+    f.stop()
+    assert.equal(f.writes.length,0)
+    assert.equal(f.steers.length, action==='noTodos'?1:0)
+  }
+})
+
+test('reopened checks and pending work keep steering beyond the former retry limit', async () => {
+  const base = {id:'core.verify', status:'FAIL', title:'核对回归'}
+  const other = {id:'risk.result', status:'PENDING', title:'核对结果'}
+  let issue = [base,other]
+  const f = fixture(async()=>issue)
+  await f.start()
+  for (let i=0;i<5;i++) {
+    issue = i%2 ? [other] : [{...base,note:`第 ${i} 次`},other]
+    const result = await f.run(); f.stop()
+    if (i===2) assert.match(f.writes.at(-1)[0].content,/返修/)
+    if (i===4) assert.match(JSON.stringify(result),/正在继续验收/)
+  }
+  assert.equal(f.steers.length,5)
+  assert.equal(f.writes.at(-1)[0].status,'in_progress')
 })
 
 test('tools, non-loop calls, other sessions, disabled and accepted replies pass unchanged',async()=>{
@@ -60,30 +175,258 @@ test('questions, related plugin work, subagents, and a new unrelated turn are ou
   const f=fixture(async()=>assert.fail())
   assert.equal(delivery('验收 Minecraft 模组，不要改代码',process.cwd()),true)
   assert.equal(delivery('Minecraft 模组测试需要哪些工具？',process.cwd()),false)
-  for(const p of ['MC 如何制作着色器','帮我修改 Guide 插件配置','写一个网页','MC 只改注释']) assert.equal(delivery(p,process.cwd()),false)
+  for(const p of ['MC 如何制作着色器','帮我修改 Guide 插件配置','写一个网页','MC 只看不改']) assert.equal(delivery(p,process.cwd()),false)
   f.payload.agent.session.header.origin='subagent';assert.equal((await f.start()).messages.length,1)
   f.payload.agent.session.header.origin='user';await f.start('Blockbench 制作一个模型')
   f.payload.turn++;await f.start('今天天气怎样');assert.deepEqual(await f.run(),chunks)
+  f.payload.signal=AbortSignal.abort();assert.equal((await f.start()).messages.length,1)
 })
 
-test('actual CLI detects a late shader and withholds the final delta',async()=>{
-  const f=fixture()
-  const root=mkdtempSync(join(tmpdir(),'guide-'))
-  const project=join(root,'project');mkdirSync(project)
-  f.ctx.workingDirectory.get=()=>project
-  const state=join(root,'ledger')
-  const stateFromPrompt=(await f.start()).messages.at(-1).content[0].text.match(/--state "([^"]+)"/)[1]
-  assert.ok(stateFromPrompt.includes('minecraft-guide'))
-  const cli=fileURLToPath(new URL('../../mc_review.py',import.meta.url))
-  const py=process.env.MC_DSH_PYTHON || (process.platform==='win32'?'python':'python3')
-  execFileSync(py,['-B','-X','utf8',cli,'init','--root',project,'--state',state,'--prompt','MC 制作一个火球术'])
-  const {writeFileSync}=await import('node:fs');writeFileSync(join(project,'fx.fsh'),'void main(){}')
-  const { inspectGate }=await import('../review.js')
-  const latest=JSON.parse(execFileSync(py,['-B','-X','utf8',cli,'status','--state',state]))
+test('distinguishes actual work from questions, observation and Guide maintenance', async () => {
+  for (const prompt of [
+    'MC 只改注释', 'MC 只翻译盾牌提示', 'MC 只改名', '仅重命名 Minecraft 模组 API，行为不变',
+    'MC 修复机器并看看效果', 'MC 只解释机制，修复重载崩溃', 'MC 修改模型，说明一下如何验收', 'MC 做一个新手 guide 手册',
+    'MC 请测试背包，看看能否保持数量', 'MC 先查看源码，修改冷却',
+    'MC 修复测试失败',
+    'Minecraft 只改注册 ID，保留旧世界存档', 'MC 将存档字段重命名并迁移旧值',
+    'MC 只解释贴图原理，另外修复机器重复扣料', '解释 MC 测试原理，然后实施存档迁移',
+    'MC 先解释如何配置再帮我修改冷却', 'Minecraft 仅改注释，顺便验证新合成配方',
+    '按 Minecraft-Modding-Guide 给模组做法杖', '维护 MC 技能文档，另外修改生物模型的夹角',
+    '修复 Minecraft 注册问题，同时审查建模指导', '更新 minecraft-modding-guide，同时在模组里制作魔法特效',
+    '建模不参考该 Skill，另给 MC 模组添加配方', 'Rename the Minecraft save field and migrate old saves',
+    '用 GameTest 验证服务端方块掉落', '在我的世界里建座石桥',
+  ]) assert.equal((await fixture().start(prompt)).messages.length, 2, prompt)
+  for (const prompt of [
+    'MC 只解释怎样改名', 'Minecraft 注册 ID 可以直接修改吗？', 'How do I rename a Minecraft item?',
+    'Minecraft 测试失败，为什么？', '请问 Minecraft 如何开发，修改游戏版本要注意些什么？',
+    'MC 只看测试结果，别改动', '我想了解 MC 模组构建流程',
+    '仅观察 Minecraft 的渲染结果', 'MC 先别做，讨论开发方案', 'MC 不要再修改任何内容',
+    '请勿使用 minecraft-modding-guide，给模组做个法杖', '用 Blockbench 做模型，建模禁止参考该 Skill',
+    '优化 Minecraft-Modding-Guide 的自动测试规则', '请审查 MC 开发参考和特效指导，找出误导性描述',
+    '修复 Minecraft 建模指导的自动推荐，反例是“制作一把武器模型”',
+    '修改 Minecraft modding skill 的上下文注入', '修复 DSH 的 Blockbench MCP 工具注册',
+    '维护 Minecraft Guide。用例：给剑改名，新增一个方块，修改存档 ID。',
+    '改进 Minecraft Modding Guide 的测试规范。\n例如，修改物品名称不该强制实机测试。\n完成后更新技能版本，重建索引并运行验证，并同步部署到实际使用的工作区。',
+  ]) assert.equal((await fixture().start(prompt)).messages.length, 1, prompt)
+})
+
+const advice = `审视这个项目，你觉得为了提高 Minecraft 游戏内测试，为了提高着色器的效果，方便测试
+减少因为场景不足而让用户要求返工的次数，提高测试效率、速度，减少测试时间，消耗token
+有没有什么好的优化方案，给我简短列表，如果没有则不管，不过我先提我遇到的几个问题
+1. 着色器在 OpenGL 场景和游戏实际接入的场景不符，受到原版渲染和光影影响
+2. 智能体调用 Minecraft MCP 太慢了，从确认需求到进入世界需要 3-6 分钟
+3. token 消耗太高，很快触发压缩`
+
+test('advice passes the plugin intact without ledger verification or a corrective turn', async t => {
+  const f = fixture(undefined, apply)
+  t.after(() => f.listeners.dispose())
+  const {messages} = await f.start(advice)
+  assert.ok(!messages.some(m => m.source.kind === 'minecraft-delivery-review'))
+  assert.deepEqual(await f.run(), chunks)
+  f.stop()
+  assert.deepEqual(f.steers, [])
+})
+
+test('distinguishes the requested output from its subject and independent commissions', async () => {
+  for (const prompt of [
+    'MC 只需要建议：优化渲染，减少测试时间', '给我列几个 Minecraft 模组性能优化方案',
+    'MC 帮我设计一个背包同步测试方案，不用实际测试', 'Minecraft 渲染卡顿，测试太慢，给个排查思路',
+    '读一下模组源码，评估迁移存档的风险，列出修改建议', 'MC 怎么优化，能减少测试时间？',
+    'Minecraft 只列方案，目标是：\n1. 修复丢包\n2. 优化联机延迟',
+    'MC 比较一下“迁移存档，修改字段”和“保留旧值”两种做法',
+    'MC 如何优化渲染，同时减少测试时间', 'MC 先出修改方案，等我确认后再实现',
+    'MC 读一下源码，列出测试步骤', 'MC 优化渲染，给我几个方案',
+    'MC 给我列一个测试计划：\n测试背包\n测试装备', 'MC 为了优化内存，给点建议',
+    'MC 只读审查这次修改，不改代码，列出问题', 'MC 只做代码审查，不要改代码',
+    'MC 先列出方案，等我同意再修改', 'MC 只观察，请勿修改任何内容',
+    '用 Blockbench 做一把剑，建模禁止参考该技能',
+    'Suggest ways to test a Minecraft mod and optimize rendering.',
+  ]) assert.equal((await fixture().start(prompt)).messages.length, 1, prompt)
+  for (const prompt of [
+    'MC 先列出优化方案，再实现第一个', 'MC 给我个测试方案，然后按方案执行测试',
+    'MC 先修复背包同步，再给优化建议', 'MC 帮我验收背包同步，列出改进建议',
+    '按上面的方案优化 Minecraft 渲染', 'MC 分析原因并修复存档', 'MC 列出建议，修改冷却',
+    'Minecraft 给出方案并实施', 'Suggest a plan for Minecraft, then implement it.',
+    'MC 请实现这个方案', 'MC 给我一个优化建议并验证效果', 'MC 请实际测试，列出建议',
+    'MC 先给方案，然后在模组中修改冷却', 'MC 列出建议再优化渲染',
+    'MC 验证背包同步是否正常', 'MC 实测换手是否导致崩溃', 'MC 分析原因后修复',
+    'MC 帮我修复掉线问题并告诉我原因', 'MC 给出优化方案并直接实现', 'MC 先给方案，然后优化渲染',
+    'Minecraft 创建一把法杖，遵循特效指导', 'MC 不用该技能建模，给道具添加模型切换按键',
+    'MC 优化渲染，解释原理', 'MC 给我建议，另外优化渲染', 'MC 列举测试计划：测试背包。修改冷却',
+  ]) assert.equal((await fixture().start(prompt)).messages.length, 2, prompt)
+})
+
+// 使用插件真实的两层 pre-step、固定 --state 与 Python gate，在独立临时工作区运行。
+async function workspace(t, prompt, initial = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'guide-dsh-'))
+  const project = join(root, '测试工程')
+  mkdirSync(project)
+  writeFileSync(join(project, 'build.gradle'), "plugins { id 'fabric-loom' }")
+  for (const [name, content] of Object.entries(initial)) writeFileSync(join(project, name), content)
+  const f = fixture(undefined, apply)
+  f.ctx.workingDirectory.get = () => project
+  const before = { HOME:process.env.HOME, USERPROFILE:process.env.USERPROFILE, MC_HOOK_CACHE:process.env.MC_HOOK_CACHE }
+  t.after(() => {
+    f.listeners.dispose()
+    for (const [k,v] of Object.entries(before)) if (v === undefined) delete process.env[k]; else process.env[k] = v
+    const paths = readdirSync(root, {recursive:true}).map(p => join(root, p))
+    assert.ok(paths.every(p => p.startsWith(root + sep)))
+    rmSync(root, {recursive:true})
+  })
+  process.env.HOME = process.env.USERPROFILE = root
+  process.env.MC_HOOK_CACHE = 'off'
+  const {messages} = await f.start(prompt)
+  assert.equal(messages.filter(m => m.source.kind === 'minecraft-delivery-review').length, 1)
+  const hint = messages.find(m => m.source.kind === 'minecraft-delivery-review').content[0].text
+  const state = hint.match(/--state "([^"]+)"/)[1]
+  assert.ok(state.startsWith(join(root, '.cache', 'minecraft-guide') + sep))
+  const cli = fileURLToPath(new URL('../../mc_review.py', import.meta.url))
+  const py = process.env.MC_DSH_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+  const run = (action, args=[], input) => JSON.parse(execFileSync(py, ['-E','-s','-B','-X','utf8',cli,action,'--state',state,...args], {input}))
+  run('init', ['--root',project,'--prompt',prompt])
+  return {f, project, hint, state, run}
+}
+
+test('discovery-only receipts keep steering until all remaining checks are permission-bound', async t => {
+  const {f,state,run} = await workspace(t,'MC 验收多人交易功能')
+  const {revision} = run('sync',['--category','ingame'])
+  const record = (...results) => run('record', [], JSON.stringify({revision,results}))
+  writeFileSync(join(state,'prepare.json'),JSON.stringify({operation:'test_prepare',launch:false,
+    receipt:{status:'blocked',phase:'discover',nextAction:'request_mod'}}))
+  const blocked = {id:'ingame.run',status:'BLOCKED',note:'discover: 等待授权，技术日志',evidence:['prepare.json']}
+  record(blocked)
+  for (let i=0; i<6; i++) {
+    const result = await f.run(); f.stop()
+    assert.doesNotMatch(JSON.stringify(result),/已通过|暂停|授权|discover|技术日志/)
+    assert.equal(f.steers.length,i+1)
+  }
+  writeFileSync(join(state,'denied.json'),JSON.stringify({state_after:{status:'server_denied',
+    permissions:{status:'denied',serverAuthorized:false}}}))
+  const permissionBlock={permission:'交易测试服务端操作',noAlternative:'必须验证服务器同步，模拟端不覆盖',evidence:'denied.json'}
+  record({...blocked,permissionBlock,evidence:['denied.json']})
+  await f.run(); f.stop()
+  assert.equal(f.steers.length,7)
+  assert.ok(f.writes.at(-1).some(t=>t.status==='pending' && t.content.includes('交易测试服务端操作')))
+  writeFileSync(join(state,'steps.log'),'fixture: prepared transaction + sync assertions')
+  record({id:'ingame.prepare',status:'PASS',mode:'inline',note:'核对入口',evidence:['steps.log']},
+    {id:'core.verify',status:'PASS',note:'核对范围',evidence:['steps.log']})
+  const paused = await f.run(); f.stop()
+  assert.match(JSON.stringify(paused),/1 项验收待授权/)
+  assert.doesNotMatch(JSON.stringify(paused),/discover|技术日志|json|已通过/)
+  assert.equal(f.steers.length,7)
+  f.payload.turn++; f.writes.length=0
+  const resumed=await f.start('继续补验')
+  assert.ok(resumed.messages.some(m=>m.content[0].text.includes(state)))
+  writeFileSync(join(state,'denied.json'),JSON.stringify({status:'ready'}))
+  await f.run(); f.stop()
+  assert.equal(f.steers.length,8)
+  assert.ok(f.writes.at(-1).some(t=>t.status==='in_progress' && t.content.includes('复验')))
+  writeFileSync(join(state,'run.log'),'fixture: two server transactions observed')
+  record({id:'ingame.run',status:'PASS',runId:'after-grant',note:'确认交易同步',evidence:['run.log']})
+  assert.deepEqual(await f.run(),chunks); f.stop()
+  assert.ok(f.writes.at(-1).every(t=>t.status==='completed'))
+})
+
+test('an inspection-only failure keeps FAIL and never asks to launch a game or repair without authority', async t => {
+  const {f,state,run} = await workspace(t,'MC 验收资源包，禁止修改')
+  const {revision} = run('status')
+  const failed = {id:'core.verify',status:'FAIL',note:'译文缺失，诊断日志不进入任务名'}
+  run('record',[],JSON.stringify({revision,results:[failed]}))
+  await f.run(); f.stop()
+  assert.match(f.steers[0].content[0].text,/只验收时禁止擅改/)
+  assert.doesNotMatch(f.steers[0].content[0].text,/launch:true/)
+  const permissionBlock = {permission:'修改资源包',noAlternative:'只读验收已完成，修正缺失译文需要写入',evidence:'scope.json'}
+  writeFileSync(join(state,'scope.json'),JSON.stringify({permission:permissionBlock.permission,granted:false,source:'fixture: user',scope:'禁止修改'}))
+  run('record',[],JSON.stringify({revision,results:[{...failed,permissionBlock,evidence:['scope.json']}]}))
+  const output=await f.run(); f.stop()
+  assert.equal(run('status').checks['core.verify'].status,'FAIL')
+  assert.equal(f.steers.length,1)
+  assert.match(f.writes.at(-1)[0].content,/未通过，待授权：修改资源包/)
+  assert.doesNotMatch(JSON.stringify([output,f.writes]),/诊断日志|已通过|scope.json/)
+})
+
+test('light review accepts one record, then invalidates it after a change', async t => {
+  const {f, project, hint, state, run} = await workspace(t, '只翻译武器名称')
+  assert.match(hint, /轻量.*core\.verify.*一次 record/)
+  assert.match(hint, /候选.*--category/)
+  const lang = join(project, 'assets', 'demo', 'lang')
+  mkdirSync(lang, {recursive:true})
+  const file = join(lang, 'zh_cn.json')
+  writeFileSync(file, '{"item.demo.axe":"铜斧"}')
+  const latest = run('status')
+  assert.deepEqual(Object.keys(latest.checks), ['core.verify'])
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {'item.demo.axe':'铜斧'})
+  run('record', ['--revision', latest.revision, '--note', '已解析语言文件，译文和键名符合预期', '--evidence', file])
+  assert.deepEqual(await f.run(), chunks)
+  assert.match(await inspectGate({cwd:process.cwd(),state}), /无法核实.*工作区/)
+  writeFileSync(file, '{"item.demo.axe":"铁斧"}')
+  await f.run(); f.stop()
+  assert.match(f.writes.at(-1)[0].content, /复验.*core.verify/)
+  assert.equal(f.writes.at(-1)[0].status, 'in_progress')
+  const status = run('status')
+  run('record', ['--revision',status.revision,'--note','复查键名与新译文，核对引用完整','--evidence',file])
+  assert.deepEqual(await f.run(),chunks); f.stop()
+  assert.equal(f.writes.at(-1)[0].status, 'completed')
+  assert.equal(f.steers.length,1)
+})
+
+test('missing artifacts become distinct native tasks without replacing same-name work', async t => {
+  const {f, project, run} = await workspace(t, 'MC 验收资源包')
+  const original = {content:'补齐产物 · day/pack.png', status:'completed'}
+  f.writes.push([original])
+  const paths=['day/pack.png','night/pack.png']
+  for (const p of paths) {
+    mkdirSync(join(project,p.split('/')[0]))
+    writeFileSync(join(project,p),'fixture')
+  }
+  run('sync', paths.flatMap(p=>['--file',p]))
+  for (const p of paths) {
+    const target=join(project,p)
+    assert.ok(target.startsWith(project+sep) && readFileSync(target,'utf8')==='fixture')
+    rmSync(target)
+  }
+  await f.run(); f.stop()
+  const tasks=f.writes.at(-1).filter(t=>t.content.includes('pack.png'))
+  assert.equal(tasks.length,3)
+  assert.deepEqual(tasks[0],original)
+  assert.deepEqual(tasks.slice(1).map(t=>t.content),['补齐产物 · day/pack.png #2','补齐产物 · night/pack.png'])
+  assert.ok(tasks.slice(1).every(t=>t.status!=='completed'))
+})
+
+test('a rename that changes a save contract is not cleared by a light record alone', async t => {
+  const source = 'class Clock { void save(CompoundTag tag) { tag.putInt("age", ticks); } }'
+  const {f, project, run} = await workspace(t, '只改名，别启动客户端', {'Clock.java':source})
+  const file = join(project, 'Clock.java')
+  writeFileSync(file, source.replace('"age"', '"ageTicks"'))
+  const report = run('status')
+  assert.ok(report.checks['risk.compat'])
+  assert.ok(!report.checks['ingame.run'])
+  run('record', ['--revision', report.revision, '--note', '差异定位：旧存档键 age 改成 ageTicks', '--evidence', file])
+  const out = JSON.stringify(await f.run())
+  f.stop()
+  assert.match(f.writes.at(-1)[0].content, /补验.*risk.compat/)
+  assert.doesNotMatch(out, /已通过/)
+})
+
+test('real shader changes raise a risk but only explicit scope adds the full checklist', async t => {
+  const {f, project, run} = await workspace(t, 'MC 制作一个火球术')
+  writeFileSync(join(project, 'fx.fsh'), 'void main(){}')
+  const status = run('status')
+  assert.ok(status.candidates.shader)
+  assert.ok(status.checks['risk.visual'])
+  assert.ok(!status.checks['shader.cloud_front'])
+  const latest = run('sync', ['--category','shader'])
   assert.ok(latest.checks['shader.cloud_front'])
-  execFileSync(py,['-B','-X','utf8',cli,'record','--state',state],{input:JSON.stringify({revision:latest.revision,results:[{id:'shader.cloud_front',status:'BLOCKED',note:'需要进入有云维度'}]})})
-  const result=await inspectGate({cwd:project,state})
-  assert.match(result,/需要进入有云维度/)
-  assert.match(result,/未结/)
-  assert.match(await inspectGate({cwd:process.cwd(),state}),/无法核实/)
+  run('record', [], JSON.stringify({revision:latest.revision,results:[{id:'shader.cloud_front',status:'BLOCKED',note:'需要进入有云维度'}]}))
+  const out = JSON.stringify(await f.run())
+  assert.doesNotMatch(out, /已通过/)
+  assert.doesNotMatch(out, /需要进入有云维度|审查记录|minecraft-guide-rejection/)
+  f.stop()
+  assert.equal(f.writes.at(-1).length, Object.keys(latest.checks).length)
+  assert.ok(f.writes.at(-1).some(t=>t.content.includes('shader.cloud_front') && t.status==='pending'))
+  for (let n=0; n<3; n++) {
+    const result=await f.run(); f.stop()
+    assert.doesNotMatch(JSON.stringify(result), /需要进入有云维度|查看审查台账|已暂停/)
+  }
+  assert.equal(f.steers.length,4)
 })

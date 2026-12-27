@@ -15,6 +15,18 @@ import mc_index
 
 
 class HookTest(unittest.TestCase):
+    def test_in_game_motion_quality(self):
+        for host in ('codex', 'dsh'):
+            for phrase in ('修复牵引像平移，触手移动时抽搐', '修复收绳时的插值回跳', '验收起重臂猛拉吊篮',
+                           '修好游戏内重锤挥击动画，打击感太软', '修复游戏内移动动画抖动并补音效', '游戏内牵引动画需要有传力感'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertIn('动作力度、刻间连续性', text, (host, phrase, trace))
+            for phrase in ('静态展品', '输送带按设计恒速移动', '只改猛拉技能的伤害判定', '只改冲击动作的贴图'):
+                trace = {}
+                mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertNotIn('motion_review', trace['direct'], phrase)
+
     def test_implicit_action_routes(self):
         for host in ('dsh', 'codex'):
             def selected(prompt):
@@ -90,6 +102,17 @@ class HookTest(unittest.TestCase):
 
     def test_player_feedback_uses_the_same_scope_in_both_hosts(self):
         cases = [
+            ('首次受阻', ('木梯旁的台阶下不去', '驮兽走过桥洞总被卡住', '玩家进门洞撞头', '实测走廊卡头，只改提示文案'),
+             ('只换楼梯贴图', '楼梯，容器菜单卡住', '只做走廊通行音效', '只改隧道卡头的提示音', '上台阶卡头，只换贴图', '走廊卡头，只改提示文案')),
+            ('按最终邻居', ('塔楼护栏只剩立柱', '玻璃板转角连不上', '玻璃板，转角没连上'),
+             ('画栅栏断开的图标', '护栏旁的客户端断线', '修复护栏旁玩家断开连接后崩溃')),
+            ('最长空段', ('山腹有长直洞壁上下对齐', '岩洞出现重复轮廓'), ('搭建竖井', '洞穴里做垂直光柱特效')),
+            ('同速晚变向', ('持续走位就能躲过俯冲', '箭矢穿过目标不命中', '修复箭矢穿过目标有命中特效却不扣血', '守卫冲锋，穿过目标没有造成伤害'),
+             ('只改俯冲预判动画', '修改冲撞伤害数值', '只改高速冲锋穿过目标时造成的伤害')),
+            ('固定时间换视角', ('上下两层转盘物品公转', '货物没有跟着输送带移动', '货架物品只显示了首件', '修复转盘上物品贴图正常但公转位置漂移'),
+             ('只做货架物品总数的汇总显示', '传送带的物品过滤条件', '物品展示柜的贴图', '物品栏槽位只显示物品数量', '只改转盘展示物品的材质')),
+            ('累计加工', ('结果槽只取走一部分', '自动提取后多发经验', '快捷转移时，经验会重复发'),
+             ('只改领取奖励的音效', '修改经验条颜色', '只改领取结算的音效', '只改任务领取奖励的冷却时间')),
             ('同版同视图', ('工具图标', '只画锤子的手持图', '图标 工具 剪影 原版'),
              ('工具提示的图标', '工具图标只换色', '禁止外部参照，画个镐子图标', '不得使用任何外部参考，画个镐子图标')),
             ('派生条目可解析', ('原版工具纹理换色', '沿用原版物品图层再换色', '原版铁镐只换材质', '原版铁镐图标只换颜色'),
@@ -162,6 +185,61 @@ class HookTest(unittest.TestCase):
                     text = mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh', ttl=0))
                     self.assertEqual('容器 UI 中玩家区' in text, minecraft, prompt)
 
+    def test_ingame_regression_entry_keeps_non_game_checks_quiet(self):
+        for minecraft in (False, True):
+            with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=minecraft, versions=[], loaders=[])):
+                for prompt, expected in [('为 Minecraft 法杖编写游戏内测试脚本', True),
+                                         ('修复 NeoForge 联机容器后快速复测并保存游戏内测试脚本', True),
+                                         ('准备游戏内回归入口', minecraft),
+                                         ('给 MC 模组写不进游戏的单元测试脚本', False),
+                                         ('只复测 Minecraft 模组文档链接', False),
+                                         ('MC 项目仅复测伤害公式，别开游戏', False),
+                                         ('给网页构建写测试脚本', False),
+                                         ('只用单元测试验证 Minecraft 伤害公式', False)]:
+                    trace = {}
+                    text = mc_hook.inject(dict(prompt=prompt, cwd=str(ROOT), host='dsh', ttl=0), trace)
+                    domains = {card['domain'] for card in trace['selected']}
+                    self.assertEqual('ingame_regression' in domains, expected, (prompt, text))
+                    if expected:
+                        self.assertIn('有复用价值的随工程保存', text)
+
+    def test_verification_uses_only_affected_results_on_both_hosts(self):
+        cases = [
+            ('仅补全下蹲动画的注释', set(), {'*'}),
+            ('只翻译带粒子效果的剑的物品名', set(), {'*'}),
+            ('只把药水名称从“冰”改成“霜”', set(), {'*'}),
+            ('修改物品名称，注册 ID 不变', set(), {'*'}),
+            ('只复测模组文档链接', set(), {'*'}),
+            ('仅把 API 方法重命名，行为不变', {'rename'}, {'ai', 'client_setup', 'ingame_regression'}),
+            ('等价重构动画控制器', {'rename'}, {'animation', 'architecture', 'ai'}),
+            ('改注册 ID 并迁移存档字段', {'registry', 'migration', 'save'}, {'client_setup'}),
+            ('修改存档字段名，旧存档继续可用', {'rename', 'save'}, {'client_setup'}),
+            ('仅修改位移公式，补上单元测试，别开测试端', {'test'}, {'client_setup', 'ingame_regression', 'save'}),
+            ('变更取整算法，补单测，禁止启动客户端', {'test'}, {'client_setup', 'ingame_regression', 'save'}),
+            ('只为服务端配方结算写 GameTest 回归入口', {'test', 'recipe'}, {'client_setup', 'ingame_regression'}),
+            ('用 GameTest 验证游戏内方块的服务端逻辑', {'test'}, {'client_setup', 'ingame_regression'}),
+            ('在游戏里验证按键触发和取消，保存测试脚本', {'ingame_regression'}, {'save', 'vfx_review', 'asset_review'}),
+            ('只改模型注释，另做游戏内复测', {'ingame_regression'}, {'model'}),
+            ('只改物品显示名，同时修复法杖粒子特效', {'particle'}, {'item', 'registry'}),
+            ('新增一个物品和翻译', {'item'}, {'ingame_regression'}),
+            ('更新 Guide 的验证策略，另外修复模组的配方注册', {'recipe'}, {'ingame_regression', 'test'}),
+        ]
+        for host in ('codex', 'dsh'):
+            for prompt, want, avoid in cases:
+                trace = {}
+                text = mc_hook.inject(dict(prompt='Minecraft ' + prompt, host=host, ttl=0), trace)
+                domains = {card['domain'] for card in trace['selected']}
+                self.assertNotIn('error', trace, prompt)
+                self.assertTrue(want <= domains, (host, prompt, domains, text))
+                if '*' in avoid:
+                    self.assertFalse(text, (host, prompt, text))
+                else:
+                    self.assertFalse(avoid & domains, (host, prompt, domains, text))
+                if 'test' in want:
+                    self.assertIn('足以覆盖时就停', text)
+                if 'ingame_regression' in want:
+                    self.assertIn('不默认取画面', text)
+
     def test_explicit_opt_out_skips_automatic_recall(self):
         for host in ('codex', 'dsh'):
             for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide', '建模不允许参考该技能',
@@ -173,6 +251,9 @@ class HookTest(unittest.TestCase):
     def test_skill_maintenance_is_not_mod_development(self):
         for host in ('codex', 'dsh'):
             for prompt in ('修改当前工作区的 minecraft-modding-guide 技能，恢复 Minecraft 离屏测试端启动。用例包括 Fabric、NeoForge 和旧服务。',
+                           '优化 Minecraft Guide 的验证范围。举例：修改物品名不启动游戏，新增交互用真实输入测试。',
+                           '维护 MC 开发向导，修改客户端验收策略，修复测试端误触发。',
+                           '审查 Guide 的自动检索与验证策略，按风险选择 GameTest 或实机。',
                            '我怀疑模型指导，建模指导中混入了降质模型，导致严重误导了智能体，我要求你对MC开发 参考相关，指导相关的内容进行审查',
                            'MC 建模指南里的贴图和动画规则有问题，检查检索代码',
                             '请审查 MC 开发参考和特效指导，找出误导性描述',

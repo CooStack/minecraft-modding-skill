@@ -28,7 +28,7 @@ export function apply(ctx, config = {}) {
   registerGate(ctx, config)
   registerResolution(ctx, config)
   const lifetime = new AbortController()
-  ctx.on('dispose', () => lifetime.abort())
+  ctx.effect(() => () => lifetime.abort())
   ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
     const decision = await next()
     if (decision.kind !== 'enter' || !messages.length || signal.aborted || lifetime.signal.aborted) return decision

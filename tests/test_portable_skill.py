@@ -103,7 +103,8 @@ def test_skill_entry_routes():
         ('容器 UI', ['agent-art.md#容器界面']),
         ('GUI 离线查询', ['#coostackminecraft-mcp', 'agent-client.md#实操']),
         ('模组需客户端验收', ['agent-client.md#启动测试端', '主动复用', '受管安装', '优先离屏', 'readyToRun=true', '独立授权', '无 MCP 仅必要或用户要求时测客户端']),
-        ('新增或修改着色器必须实测', ['agent-render-rules.md#着色器效果测试', '能离屏就必须跑']),
+        ('必须充分验证本次改动', ['agent-development.md#按影响选择验证', '行为变化须实测']),
+        ('新增或改变着色器输出', ['agent-render-rules.md#着色器效果测试', '必须实测', '玻璃、水、云']),
     ]:
         row = next(line for line in routes.splitlines() if trigger in line)
         assert all(target in row for target in targets), row
@@ -137,17 +138,39 @@ def test_minecraft_mcp_is_external():
             assert 'attachVerified()' in source and 'attachOrLaunch' not in source and 'runClient' not in source
 
 
+def test_verification_choices_follow_actual_impact():
+    guide = (root / 'references/agent-development.md').read_text(encoding='utf8')
+    scope = guide.split('### 按影响选择验证\n')[1].split('\n### ')[0]
+    rows = {row.split()[1]: row for row in scope.splitlines() if row.startswith('| L')}
+    for level, evidence in {
+        'L0': ('显示名', '布局', '占位符'),
+        'L1': ('等价重构', '编译', '调用方'),
+        'L2': ('生产实现', '属性测试', '边界'),
+        'L3': ('GameTest', '隔离服务端', '不启动图形客户端'),
+        'L4': ('真实输入', '跨端同步', '不默认截图或录像'),
+        'L5': ('取景策略', '逐关系验收'),
+    }.items():
+        assert all(part in rows[level] for part in evidence), rows[level]
+    for term in ('等效方法', '不逐级执行', '注册 ID', '存档键', '序列化', '迁移',
+                 'core.verify', '--check', '--category', '候选仅供查漏'):
+        assert term in scope
+    regression = guide.split('#### 快速回归入口\n')[1].split('\n### ')[0]
+    for term in ('复用', '静态检查足够', '随项目保存', '原失败路径', 'ingame.prepare', 'ingame.run'):
+        assert term in regression
+    assert '必须在已加载本次改动的目标客户端' not in guide
+
+
 def test_shader_verification_scope():
     for file in ['SKILL.md', 'agents/openai.yaml']:
         text = (root / file).read_text(encoding='utf8')
-        assert '非交互测试' in text and '能离屏就必须跑' in text
+        assert '新增或改变着色器输出必须实测' in text and '能离屏就必须跑' not in text
         assert '无 MCP 仅必要或用户要求时测客户端' in text
         assert '未明确委托客户端测试' not in text and '未获明确委托不得启动' not in text
     client = (root / 'references/agent-client.md').read_text(encoding='utf8')
-    assert '两种环境都必须主动跑适用的独立 OpenGL' in client
+    assert '独立测试或服务端断言足够' in client and 'agent-render-rules.md#着色器效果测试' in client
     assert '不得切换到无 MCP 分支' in client
     rules = (root / 'references/agent-render-rules.md').read_text(encoding='utf8')
-    for evidence in ['执行绘制并回读', '同条件对照', '没有效果证据不得宣称验收完成']:
+    for evidence in ['执行绘制并回读', '同条件对照', '没有效果证据不得宣称验收完成', '等效方法', '非交互测试']:
         assert evidence in rules
 
 
@@ -172,7 +195,9 @@ def test_skill_route_links():
                    root / 'references/experience/gameplay.md', root / 'references/experience/media.md', root / 'references/experience/index.md',
                    root / 'references/minecraft-mcp-recovery.md', root / 'references/minecraft-mcp-control.md',
                    root / 'references/spatial-composition.md', root / 'references/shader-compatibility.md',
-                   root / 'references/vfx-review.md', root / 'assets/templates/shader-spatial-plan.md']:
+                   root / 'references/vfx-review.md', root / 'references/workflow.md',
+                   root / 'references/visual-evidence.md', root / 'references/minecraft-mcp-evidence.md',
+                   root / 'assets/templates/shader-spatial-plan.md']:
         text = source.read_text(encoding='utf8')
         for link in re.findall(r'\]\(((?!https?://)(?:[^()\s#]+\.md(?:#[^()\s]+)?|#[^()\s]+))\)', text):
             path, _, anchor = link.partition('#')

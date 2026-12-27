@@ -2,13 +2,15 @@
 
 ## 快速开始
 
-先写明用户要求的执行者、允许改变的对象和可观察终态。仅查询已有经验可直接跳到 [GUI 技能表](#gui-技能表)。实操按下面三步准备，按需读取表中相应章节。
+先写明用户要求的执行者、允许改变的对象和可观察终态。仅查询已有经验可直接跳到 [GUI 技能表](#gui-技能表)。模组编程的只读预检与实操分开，按[实际影响](agent-development.md#按影响选择验证)和宿主策略判断是否需客户端。实操按下面三步准备，按需读取表中相应章节。
 
-1. 先用 `session_prepare`。模组实测传 `purpose="mod_test"` 和 `requiredMods`，按当前工程模组 ID 和精确版本匹配 `loadedMods`，指定目标时附加限制而不省略工程核验。建造传 `build`，可跨工作区。非模组实测指定窗口传 `target` 和完整 `windowTitle`。用 `list_instances` 核对候选，唯一匹配且已授权才可直接用，多目标按用户指定 `instanceId`。筛选无结果时复核筛选条件和原目标连接状态。模组开发需客户端验收时按[启动客户端](minecraft-mcp-recovery.md#启动客户端)主动复用或在授权内准备新端，不对指定目标另起实例。
+1. 先用 `session_prepare`。模组实测传 `purpose="mod_test"` 和 `requiredMods`，按当前工程模组 ID 和精确版本匹配 `loadedMods`，指定目标时附加限制而不省略工程核验。建造传 `build`，可跨工作区。非模组实测指定窗口传 `target` 和完整 `windowTitle`。用 `list_instances` 核对候选，唯一匹配且已授权才可直接用，多目标按用户指定 `instanceId`。筛选无结果时复核筛选条件和原目标连接状态。模组验收首次及断线后均按[启动客户端](minecraft-mcp-recovery.md#启动客户端)主动复用或预检启动；仅用户明确指定特定实例才锁定该端，历史自动选择不锁定。
 
    同次 `session_prepare` 用 `requirements` 列必需能力，`describe` 同查最多 12 个方法，读 `methods` 的必填项、参数、示例和结果字段。地形编辑查 `["world.survey","world.draw"]`，同时描述 `["edit_query","edit_preview","edit_run"]`。按需追加供给、取证和清理。旧服务用 `list_instances`、`get_permission_status` 和实际目录。
 2. 查看 `status`、`nextAction`、`checks` 和 `targetRevision`。即使 `allAvailable=true`，`resourceReady=null` 仍要查物品、目标实体、可达性与区块。写入前标出受阻阶段，先验证替代路径也可用。只继续已授权且可独立验收的阶段。遇到陌生能力用 `capability_search(query=…)` 筛选，再用 `method` 查看当前 Schema 和可用示例。
-3. 按 `testPlan.testDisturbance` 选择测试与修改方式，按 [`deliveryImages`](minecraft-mcp-evidence.md#多机位录像) 准备取证。`auto` 按目标和授权选择。`player` 优先用已获授权的客户端玩家，不可用时改用后台并说明覆盖差异。`fakePlayer` 优先假玩家、独立菜单和机位，只有无法覆盖且获准时才操作真人。`offscreen` 仅用专用测试端，先核实 `backgroundClient=true` 且 `windowVisible=false`，未核实则停下报告，不切换到用户客户端。
+3. 按 `testPlan.testDisturbance` 执行。组合方式分开核实执行者和窗口。`actorPreference` 为 `auto` 时按目标和授权选择；`player` 用已获授权的客户端玩家，`fakePlayer` 用假玩家、独立菜单和机位，能力不足报告缺项，不自行切换。`minecraftMcpBackground` 控制新端启动，离屏须核实 `backgroundClient=true` 且 `windowVisible=false`。计划确认 `reusingVisibleClient=true` 时可复用已核权的可见端；服务要求专用离屏端时不得替代。
+
+模组开发按 `testPlan.visualReview`、`skipGameVisuals` 决定是否取景，优先于 [`deliveryImages`](minecraft-mcp-evidence.md#多机位录像)。`never` 配 `gif` 仍只查逻辑和状态；`always` 或命中 `art` 配 `none` 仍须内部审查实机画面。允许自主判断时，能据状态验清的交互不默认录屏。建造 `build` 按建造任务取证。
 
 后台用 `start_background_task`。只有确需主界面或真人输入且已获授权时才[申请独占输入](#acquire-and-use-control)。原生入口按 Schema 传 `targetRevision` 和 `agentName`，保密保存 `controlToken`。DSH 代管令牌时使用其返回的任务标识，按包装工具的参数定义调用。每个支持 `actionId` 的操作预存项目内唯一值。完成、失败、取消都检查[回执与清理](minecraft-mcp-recovery.md#回执与清理)。
 
@@ -25,6 +27,8 @@
 
 - 短链用 `task_batch`，仅选 `supportedMethods` 内的后台方法，最多 32 步。每步写 `method` 和业务 `params`。用 `as` 命名结果，后步可用 `{"$from":"worker.actor.actorId"}` 引用前步 `worker` 中的标识。`select` 只取必要字段，`expect:{path,equals}` 断言。失败看 `failedIndex` 和各步回执，已执行部分不会回滚。
 - 等条件用 `wait_condition`。需循环或分支先查 `script_methods`，用 `script_start(steps,waitMs)` 一次提交 `repeat`、每轮读状态并 `as`、`if`、`wait_ticks` 和 `assert`。`waitMs` 最多 25000，检查 `waitStatus` 和脚本 `state`。超时脚本仍可运行，按 `scriptId` 续查，已有终态证据无需重查。施工用 `edit_run`，菜单用 `screen_batch`。
+- [回归测试](agent-development.md#快速回归入口)可复用项目测试或脚本。支持场景转换时，可在项目 `minecraft-tests/` 保存 JSON，按 `setup`（可选）、`steps`、`verify` 合并成步骤，核对转换器支持的动作。复杂流程若支持程序包，可离线 `script_package_validate`、`script_package_import`，上线后按返回的 `programDigest` 做 `script_plan`，确认 `canStart=true` 后用 `script_program_start`，不混入 `script_start`。
+- 通用接口无法触发或观察关键行为时，再考虑经授权的开发探针或测试适配器。先用 `adapter_search` 查可复用包，核对版本、摘要、加载方式和权限。不要求每个功能都写适配器；内部读数仅证明实际观测到的环节。
 - 复用同项目与稳定目标的结果。配对、世界、维度、代次或角色变化后刷新工具、`get_permission_status` 和 `targetRevision`，丢弃失效租约。不在对话索取或回显配对码。独立查询合并，页面依赖串行。先看 `structuredContent.state_after` 的键与少量样本，有疑点再取原图或报告。同错重现且无新证据时停止重试，定位故障层。禁止桌面自动化、聊天命令、函数文件或修改存档代替 MCP。
 
 探索按当前目标的精简状态 → 工具契约及最小示例 → 当前版本模板 → 相关模块版本文档 → 模块实现 → 必要的依赖源码。能判断下一步就停。检索仅限目标模块、版本和加载器，限制条数与摘要长度，默认排除构建产物、历史报告、临时工程、重复生成源码、测试和缓存。版本、条件、参数、验收方式和恢复步骤经验证后才进入长期经验，剔除实例、世界、凭据、私人输入和猜测。

@@ -60,6 +60,7 @@ class DshTests(unittest.TestCase):
         shutil.copy2(self.skill_root / 'scripts' / 'mc_hook.py', self.hook)
         scripts = self.hook.parent
         shutil.copy2(self.skill_root / 'scripts' / 'mc_environment.py', scripts / 'mc_environment.py')
+        shutil.copy2(self.skill_root / 'scripts' / 'mc_prompt_scope.py', scripts / 'mc_prompt_scope.py')
         shutil.copytree(self.skill_root / 'assets', self.root / 'assets')
         shutil.copytree(self.skill_root / 'references', self.root / 'references')
         project = self.root / 'Minecraft 项目'
@@ -74,10 +75,10 @@ const agent = {{ id: 'session', session }}
 const directory = {json.dumps(str(project))}
 const ctx = {{
   systemPrompt: {{ section(value) {{ section = value }} }},
+  effect(setup) {{ dispose = setup() }},
   on(name, fn, options) {{
     if (name === 'agent/pre-step') {{ if (options?.prepend) listener = fn }}
     else if (['agent/disposed','agent/turn-stopping','llm/stream','loader/volatile-update'].includes(name)) return
-    else if (name === 'dispose') dispose = fn
     else assert.fail(`unexpected event: ${{name}}`)
   }},
   workingDirectory: {{
@@ -133,8 +134,14 @@ const glide = msg('Blockbench 不要扑翼，只做滑翔')
 assert.match((await run(glide)).messages[1].content[0].text, /固定翼滑翔/)
 const server = msg('Minecraft 修复服务端跑步速度同步')
 assert.doesNotMatch((await run(server)).messages[1].content[0].text, /支撑足相对身体后移/)
+const pull = msg('Minecraft 修复游戏内牵引像平移，移动时抽搐')
+assert.match((await run(pull)).messages[1].content[0].text, /动作力度、刻间连续性/)
 const unrelated = msg('Python csv')
 assert.deepEqual((await run(unrelated)).messages, [unrelated])
+for (const task of ['优化 Minecraft Guide 的测试规则，游戏内验证按需要选', 'MC 仅补充着色器和动画的注释']) {{
+  const narrow = msg(task)
+  assert.deepEqual((await run(narrow)).messages, [narrow])
+}}
 assert.equal((await run(first, {{kind:'enter', messages:[skill,time]}})).messages.length, 2)
 session.header.origin = 'subagent'
 assert.equal(await run(first, firstDecision), firstDecision)

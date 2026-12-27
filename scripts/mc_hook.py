@@ -10,6 +10,7 @@ import sys
 from time import perf_counter
 
 import mc_environment as env
+from mc_prompt_scope import EXTERNAL_KEY, guide_tasks, motion_cues, narrow_edit
 
 
 INDEX = Path(__file__).resolve().parents[1] / 'assets/mc_hook.sqlite'
@@ -76,6 +77,7 @@ DOMAINS = {
     'vfx_space': '世界锚定 世界空间特效 穿轴 近轴 穿过光束 穿过护盾 穿过结界 边界跟着镜头 特效跟着镜头 光柱漂移 离屏冲击 爆心离屏 冲击源离屏 全局反馈 背向爆炸 深度遮挡 半透明穿透 泛光硬切 面片感 纸片感 billboard',
     'vfx_review': '特效验收 特效返工 实机特效 特效衔接 阶段衔接 插值倒退 抽搐变大 跨刻抖动 插值抽搐 插值抖动 插值跳变 漏验 特效穿帮 多机位审查 多角度验收 运动流畅性 特效流畅性 高帧录像',
     'relation': '动态错位 方向对不上 束根脱离 副手浮空 移动时漂移 机位缺层 重复起势',
+    'motion_review': '动作力度 刻间连续性 移动抽搐 动作软滑 牵引像平移 猛拉',
     'impact_frame': '画风突变 风格化突变 风格突变 风格化爆炸 瞬间变画风 画风切换 冲击帧 打击帧 爆炸画风变化 黑白斩击 水墨撕裂 限色剪影 反色闪屏 瞬间线稿化 局部空间错位 高速拉伸 破盾瞬间 故障失真',
     'vfx_timing': '动画平缓 线性曲线 冲击感 爆破感 爆发力 打击感 重量感 运动间距 挥击 后坐力 余烟 余波消失 残烟 烟尘消散 录像漏帧 没拍到重音 spacing hitstop',
     'camera': '第一人称镜头 摄像头震动 镜头震动 镜头抖动 相机震动 摄像机抖动 震屏 屏幕震动 受击倾斜 镜头后坐 冲刺变焦 动态视场 减震 晕动 fov',
@@ -83,6 +85,7 @@ DOMAINS = {
     'registry': '注册 注册表 注册事件 注册名 创造栏 旧键迁移 registry register deferredregister deferredholder registries',
     'build': '构建 打包 依赖 编译 运行包 源码包 发行包 双包 gradle build jar loom forgegradle neogradle runclient runserver classpath toolchain',
     'client_setup': '测试端 离屏客户端 客户端验收 客户端实测 启动客户端 客户端测试 实机验收 request_mod readytorun autoinstallrunclient minecraftmcpbackground',
+    'ingame_regression': '游戏内测试 游戏内实测 游戏内回归 游戏内复测 游戏内快速测试 实机复测 客户端复测 进游戏测试 进游戏验证 实机验证 实机测试 实机实测 minecraft-tests task_batch script_start',
     'migration': '迁移 移植 映射 版本升级 升级 降级 迁到 迁至 mappings mojmap yarn parchment port migrate migration upgrade downgrade',
     'mixin': '注入 拦截 mixin mixins inject redirect shadow accessor overwrite invalidinjectionexception 注入点',
     'worldgen': '世界生成 结构 群系 矿脉 地形 生物群系 生成高度 生成密度 生成频率 自然生成 矿物分布 地形剖面 洞穴连通 biome worldgen feature structure jigsaw 维度 矿石',
@@ -92,8 +95,15 @@ DOMAINS = {
     'provider_api': '对外接口契约',
     'decoration': '自然装饰密度',
     'slope': '坡面连续性',
+    'passage': '连续通行 跨阶净空 进出受阻',
+    'connections': '完工邻接 连接缺段',
+    'cavity': '洞形连续性 洞壁重合',
+    'intercept': '追击交会 冲锋漏判',
+    'payload': '载物随动 逐槽展示',
+    'payout': '领取结算 部分取货',
     'chunk': '区块 卸载 加载权 chunk chunks 走远',
-    'test': '验证 测试 回归 gametest test testing smoke 验收',
+    'test': '验证 测试 回归 gametest test testing smoke 验收 单测 单元测试 服务端测试 复测 回归入口 回归场景 伤害公式 纯算法 junit',
+    'rename': '重命名 改名 等价重构 方法名 函数名 变量名 参数名 类名 rename',
     'architecture': '架构 复用 职责 重构 多加载器 公共逻辑 模块划分 architecture refactor architectury',
     'kotlin': 'kotlin 扩展函数 顶层 kt 协程',
     'api': '回调 联动 扩展 接口 兼容 api 集成 附属 addon integration overload 签名 重载 替换',
@@ -130,7 +140,7 @@ VFX = ('particle', 'shader', 'vfx_light', 'vfx_volume', 'vfx_space', 'vfx_review
 # 标记只管适用范围，不限制可检索的线索，也不提供排序加分。
 BRIEF_DOMAINS = {DOMAINS[key].split()[0]: key for key in (
     'creature_art', 'mob_family', 'surface', 'one_sentence_art', 'tool_icon', 'item_variant', 'attachment', 'form_context', 'corolla', 'asset_review', 'relation',
-    'loaded_ammo', 'bb_io', 'orientation', *VFX)}
+    'loaded_ammo', 'bb_io', 'orientation', 'motion_review', *VFX)}
 FLAT_ART = re.compile(r'图标|像素[画图]|物品贴图|手持图|持握图|\b(?:icons?|sprites?|pixel art)\b', re.I)
 LOCAL_EDIT = re.compile(r'(?:只|仅)(?:改|换|调整|修改)|换色|改色|重着色|\brecolou?r\b', re.I)
 ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs', 'object_motion', 'transmission',
@@ -140,7 +150,11 @@ ASSET_MECHANISMS = {*BRIEF_DOMAINS.values(), 'proportions', 'locomotion', 'limbs
 MEDIA_DOMAINS = ASSET_MECHANISMS | {'model', 'animation', 'resource', 'sound'}
 MEDIA = 'references/experience/media.md'
 MECHANISM_TAGS = {DOMAINS[key].split()[0]: key for key in ASSET_MECHANISMS}
-SCENARIO_TAGS = {DOMAINS[key]: key for key in ('discovery', 'encounter', 'decoration', 'slope', 'placement', 'provider_api')}
+SCENARIO_TAGS = {DOMAINS[key].split()[0]: key for key in (
+    'discovery', 'encounter', 'decoration', 'slope', 'placement', 'provider_api',
+    'passage', 'connections', 'cavity', 'intercept', 'payload', 'payout')}
+CHECK_TAGS = {DOMAINS[key].split()[0]: key for key in ('test', 'rename')}
+SCOPE_TAGS = {**SCENARIO_TAGS, **CHECK_TAGS, **{DOMAINS[key].split()[0]: key for key in ('ingame_regression', 'client_setup')}}
 # 单独命中媒介词时只查通则。
 MEDIUM = set('模型 建模 造型 几何 图标 像素画 贴图 纹理 材质 动画 动作 渲染 特效 粒子 着色器 发光 音效 声音 物品 实体 方块 model models modeling animation texture particle particles shader vfx'.split())
 # 推荐项目案例时还要匹配对象、媒介和一般操作之外的线索。
@@ -149,6 +163,7 @@ TECHNICAL = re.compile(r'注册|路径|配置|加载器|接口|渲染器|代码|
 # 否定退化、删减等操作仍在讨论该对象；只有排除委托范围时才移除整段及其并列项。
 ASSET_NOUN = r'(?:模型|建模|动画|贴图|纹理|特效|粒子|着色器|音效|声音|音频|拟音|混音|声效|图标)'
 EXCLUDE = re.compile(
+    r'(?:不用|无需|不要|不必|别|禁止|不需要|不)(?:再|自动|主动)?(?:进(?:入)?|启(?:动)?|打开|开|跑|做|用)?(?:游戏内(?:测试|回归|验证|实测)|游戏|测试端|客户端(?:测试|实测|验收)?|实机(?:测试|复测|验证|验收)?|runclient)|'
     rf'(?:禁止|不得|不许|不准)\s*(?:使用|制作|添加|修改|做|改|用)?{ASSET_NOUN}(?:[、和与及]{ASSET_NOUN})*(?=\s*(?:[，。；！？,;!?\n]|$))|'
     rf'{ASSET_NOUN}(?:[、和与及]{ASSET_NOUN})*\s*(?:都|暂时|先|暂时都)?(?:不做|不改动?|不动|不需要|不涉及|不碰|不要|无需|(?:请?不要|别|无需|不能|禁止|不用)(?:再)?(?:做|动|改动?|修改|调整|碰))(?=\s*(?:[，。；！？,;!?\n]|$))|'
     r'(?:(?:不要|不用|不需要|无需)(?!\s*(?:再|随意|擅自|过度|直接|继续|随便|刻意)*'
@@ -171,21 +186,27 @@ def development_request(prompt):
             r'(?:no|without)(?:external)?(?:references?|referenceimages?|examples?)', re.sub(r'\s+', '', prompt), re.I):
         # 封闭作画只读专页，避免通过检索提前泄露参照。
         return ''
-    guide = (r'minecraft-modding-guide|我的世界模组开发向导|(?<![a-z0-9_])skill(?![a-z0-9_])|技能文档|'
-             r'(?:建模|模型|动画|特效|贴图|音效(?:设计)?|声音设计|模组开发|mc\s*开发)\s*(?:相关的?)?(?:指导|指南|参考|规范|教程)|'
-             r'(?:自动)?(?:检索|召回|推荐|注入)(?:代码|逻辑|机制|规则|脚本)')
-    action = r'修改|修复|审查|审计|检查|排查|维护|更新|优化|完善|调整|重构|编辑|评估|清理|纠正'
-    if not re.search(rf'(?:{action})[^，。；,;\n]{{0,32}}(?:{guide})|'
-                     rf'(?:{guide})[\s\S]{{0,80}}?(?:误导|污染|有问题|混入|进行(?:审查|审计|检查)|是否合理|(?:需要|应该|应当|必须)(?:{action}))', prompt, re.I):
-        return prompt
-    tasks = []
-    for part in re.split(r'[；。;\n]|(?:[，,]\s*)?(?:另外|同时|还要|再帮我|并在|以及)', prompt):
-        if (not re.search(guide, part, re.I) and not re.search('用例|示例|反例|举例|例如|比如', part)
-                and re.search(rf'制作|绘制|实现|新增|添加|建模|做一|做个|(?:做|修改|修复|调整|优化).{{0,16}}{ASSET_NOUN}|[在给为].{{0,20}}(?:工程|项目|模组)', part)):
-            tasks.append(part)
-    if tasks and (scope := MC.search(prompt)) and not MC.search(' '.join(tasks)):
-        tasks.insert(0, scope[0])
-    return '，'.join(tasks)
+    work = guide_tasks(prompt)
+    # 只裁掉文字任务里作为定语的功能，不把同轮的独立改动、兼容性或实测要求一起裁掉。
+    parts = re.split(r'([，。；,;\n]|(?:另外|同时|并且?|以及)(?=修复|修改|新增|添加|制作|测试|验证|实测|调整|优化))', work)
+    for i in range(0, len(parts), 2):
+        if re.fullmatch(r'\s*(?:其他|其余)?(?:注册\s*(?:ID|名)|存档|逻辑|行为|功能|动画|模型|贴图|特效|资源)\s*(?:保持)?(?:不动|不变|不改|照旧|未变)\s*', parts[i], re.I):
+            parts[i] = ''
+            continue
+        kind = narrow_edit(parts[i])
+        if kind in ('text', 'comment'):
+            # “现象，只改文案”中现象是背景；保留明确要求另行修复、实测的前项。
+            if (i >= 2 and parts[i-1] in ('，', ',') and re.match(r'\s*(?:只|仅)(?:需|要)?(?:改|修改|调整|换|补)', parts[i])
+                    and not re.search(r'修复|修改|调整|解决|排查|实测|复测|验证|测试|检查|新增|实现|制作|优化|改成|修好', parts[i-2])
+                    and narrow_edit(''.join(parts[i-2:i+1])) == kind):
+                parts[i-2] = ''
+            parts[i] = ''
+        elif kind == 'refactor':
+            parts[i] = ' '.join(re.findall('|'.join(DOMAINS['rename'].split()), parts[i], re.I))
+    work = ''.join(parts)
+    if work.strip(' ，。；,;\n') and (scope := re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', prompt, re.I)) and not MC.search(work):
+        work = scope[0] + ' ' + work
+    return work
 
 
 def target_stack(text):
@@ -529,6 +550,8 @@ def mob_family_cues(part):
 def asset_briefs(positive):
     """只返回有委托上下文支持的线索，自动提示和手动检索共用。"""
     result = visual_effects(positive)
+    if cues := motion_cues(positive):
+        result['motion_review'] = cues
     # “只借机制”等补充只约束紧邻的对象，不抹掉另一项建模委托。
     parts = re.split(r'[。；;!?！？\n]|[，,](?!\s*(?:但是?)?(?:只|仅)(?:借|参考|需|要|改|换|画|做))', positive.casefold())
     for part in parts:
@@ -708,13 +731,60 @@ LAND_FEATURE = r'地形|地貌|地标|群系|山[峰脉地群坡谷]|高山|高�
 DECORATION = r'装饰|藤[蔓条]|植被|花草|野花|灌木|水草|蘑菇|[冰石]锥|钟乳石|石笋|垂挂|挂点|簇生|挂藤|地衣|苔藓|树根|落叶'
 WEAK_GENERATION = {'自然生成', '生成高度', '生成频率', '生成密度'}
 
+# 同一任务内同时命中对象和关系。使用原话作检索线索，范围标签仅定位经验卡。
+RESULT_CUES = {
+    'passage': (r'楼梯|木梯|台阶|阶梯|斜井|坡道|斜坡|梯井|桥洞|门洞|入口|通道|走廊|隧道|矿洞|地道|转角|横梁|门槛|地牢|跨阶',
+                r'卡头|碰头|撞头|卡住|卡在|堵住|[进出上下过走]不[去来了动通]|走不进|无法通过|通行|净空|实走|走通'),
+    'connections': (r'栅栏|护栏|围栏|栏杆|墙体|石墙|玻璃板|铁栏杆|管道|管线|电缆|围墙',
+                    r'没(?:有)?连|不连|连不|连接方向|断开(?!连接)|断了|断口|断成|只[剩有].{0,6}柱|邻接|邻居更新|连接状态'),
+    'cavity': (r'洞穴|洞壁|洞口|山腹|洞腔|洞群|洞窟|山体|岩洞|溶洞',
+               r'竖井|直壁|笔直|垂直|贯穿|上下对齐|重合|连续空段|直上直下|重复轮廓'),
+    'intercept': (r'冲锋|俯冲|突进|扑击|冲撞|飞扑|追击|投射物|炮弹|箭矢|射出的箭|飞弹|拦截',
+                  r'横移|移动目标|走位|疾跑|变向|躲不?[开过避]|预判|提前量|掠过|穿过|穿透|漏[判击]|擦边|扫掠|撞不到'),
+    'payload': (r'转盘|转环|圆盘|传送带|输送带|托盘|货架|展架|挂架|货舱|料槽|槽位|逐槽|每格|[多各两三四五六七八九十\d]格|公转|随.{1,12}旋转',
+                r'物品|货物|货箱|货载|载物|工件|原料|材料|燃料|矿物|展示物|货品',
+                r'只(?:能)?[看画]|只出现|显示|展示|渲染|跟[随着]|随动|一起[转动]|绕转|公转|自转|旋转|朝向镜头|交接|入仓|出料|悬浮|漂移'),
+    'payout': (r'取出|取走|取货|部分领取|快捷转移|快速转移|结果槽|产出槽|输出槽|出炉|提取',
+               r'经验|奖励|领奖|统计|成就|清账|重复[领发]|漏发|多发|少发|实收|部分|只拿|满包|余量|鼠标栈|光标栈'),
+}
+
+
+SCENE_MEDIA = re.compile(r'图标|贴图|壁画|音效|声音|音频|提示音|开箱声|翻译|字幕|着色器|粒子|注册名|文件|(?:资源|奖励表|战利品表|配置)路径')
+SCENE_SPLIT = re.compile(r'[，。；,;！？!?\n]|(?:并且?|同时|以及|和)(?=修复|修改|检查|调整|更新|添加|制作|重做|设计|绘制)')
+
+
+def result_scenarios(text):
+    """把无主语结果短句接回前项；表现正常只是对照，不应遮掉后面的故障。"""
+    result = {}
+    text = re.sub(r'[，,]\s*(?=(?:玩家|坐骑|转角|物品|货物|经验|奖励|结果|仍然|总是|但是|却|但)?(?:[进出上下过走]不|卡头|卡住|撞头|没连|连不|只剩|只显示|不动|没跟|重复|会重复|穿过|穿透|不扣血|打不中|没伤害|躲不))', ' ', text)
+    text = re.sub(r'[，,]\s*(?=(?:只|仅)(?:需|要)?(?:改|调整|修改|换|做)\s*(?:提示|文案|颜色|贴图|材质|图标|模型|音效|声音|伤害|倍率|配方|冷却))', ' ', text)
+    for part in SCENE_SPLIT.split(text):
+        if re.search(r'(?:只|仅)(?:需|要)?(?:改|调整|修改|换|做).{0,32}(?:颜色|材质|模型|文案|伤害(?:数值|值)?$|倍率|配方|总数|汇总|冷却)|(?:更?换|调整|修改)个?(?:颜色|配色|材质)', part):
+            continue
+        contrast = re.split(r'但是?|却|仍然', part)[-1]
+        if SCENE_MEDIA.search(contrast):
+            continue
+        for domain, patterns in RESULT_CUES.items():
+            if domain == 'payload':
+                if re.search(r'物品栏|背包|界面|菜单|汇总|总数|仅?显示.{0,6}数量', part):
+                    continue
+            elif re.search(r'特效|动画|模型', contrast):
+                continue
+            if alias := next((a for a in DOMAINS[domain].split() if a in part), None):
+                result[domain] = [alias]
+            else:
+                cues = [m[0] for pattern in patterns if (m := re.search(pattern, part))]
+                if len(cues) == len(patterns):
+                    result[domain] = list(dict.fromkeys(cues))
+    return result
+
 
 def world_scenarios(text):
     """按同一分句中的场景和玩家结果匹配，避免将图标题材、纯配置当作玩法。"""
     result = {}
     text = re.sub(r'[，,]\s*(?=(?:从)?(?:出生点|起点|玩家视角)|探索时|没(?:有)?空间|太小|看不见|遇不到|找不到|难找|无法躲避|太密|太多|太陡|缓升)', ' ', text)
-    for part in re.split(r'[，。；,;！？!?\n]|(?:并且?|同时|以及|和)(?=修复|修改|检查|调整|更新|添加|制作|重做|设计|绘制)', text):
-        if re.search(r'图标|贴图|模型|壁画|音效|声音|音频|提示音|开箱声|翻译|字幕|着色器|粒子|注册名|文件|(?:资源|奖励表|战利品表|配置)路径', part):
+    for part in SCENE_SPLIT.split(text):
+        if '模型' in part or SCENE_MEDIA.search(part):
             continue
         land = re.search(LAND_FEATURE, part)
         search = re.search(r'探索|遇到|遇不|找不到|难找|没(?:有)?看到|看不到|看不见|罕见|太少|多远|视距|可见距离|命中率|连片|取样|采样|可遇性|(?:地形|地貌|地标|群系)分布', part)
@@ -811,6 +881,9 @@ def analyze(prompt):
     positive = re.sub(r'([构创搭新])建(?=模组|模块)', r'\1建 ', EXCLUDE.sub(' ', prompt))
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(SOUND_SYNTHESIS.sub(' ', SYNTHETIC_TONE.sub(' ', text)), DOMAINS)
+    for domain in RESULT_CUES:
+        direct.pop(domain, None)
+    direct.update(result_scenarios(positive))
     direct.update(world_scenarios(positive))
     if SOUND_LOOKUP.fullmatch(positive.strip()) and (impressions := SOUND_IMPRESSION.findall(positive)):
         direct.setdefault('sound', []).extend(impressions)
@@ -866,14 +939,28 @@ def analyze(prompt):
     if 'vfx_light' in direct and direct.get('energy') == ['能量'] and not re.search(
             r'容量|消耗|能耗|上限|储能|传输|同步|扣除|配方|接口|逻辑|数值', positive):
         direct.pop('energy')
+    if direct.get('ai') == ['行为'] and not re.search(r'行为(?!不变|等价|保持|未变|无变化)|生物|怪物|实体|寻路', positive):
+        direct.pop('ai')
+    if 'rename' in direct and direct.get('architecture') == ['重构'] and '等价重构' in positive:
+        direct.pop('architecture')
+    for clause in re.split(r'[，。；,;\n]', positive):
+        if (key := EXTERNAL_KEY.search(clause)) and re.search(r'改|更名|重命名|迁移|替换|rename|migrate', clause, re.I):
+            direct.setdefault('rename', [key[0]])
+    # 复测脚本的保存不涉及世界存盘；单元测试或服务端回归入口不推出客户端需求。
+    if direct.get('save') == ['保存'] and re.search(r'保存[^，。；,;\n]{0,16}(?:脚本|测试|回归入口|回归场景)', positive):
+        direct.pop('save')
+    if 'test' in direct and (trigger := re.search(r'(?:在|进入?)?游戏[里中内](?:实际|快速)?(?:验收|验证|测试|复测|实测)|真实(?:玩家)?输入|实际按键|玩家操作链路|\bin[- ]game test', positive, re.I)):
+        direct.setdefault('ingame_regression', [trigger[0]])
     # runClient 与启动或实测需求同时出现时才准备测试端。
     if 'runclient' in direct.get('build', ()) and re.search(r'离屏|隐藏窗口|启动|实测|验收|offscreen', text):
         direct.setdefault('client_setup', ['runclient'])
-    if 'client_setup' in direct and 'diagnose' not in intents:
+    if direct.keys() & {'client_setup', 'ingame_regression'} and 'diagnose' not in intents:
         # 移除测试端名称附带的泛词。
-        for key, incidental in [('test', {'测试', '验收'}), ('side', {'客户端', 'client'}), ('build', {'runclient'})]:
+        for key, incidental in [('test', {'测试', '验收', '回归', '复测', '回归入口', '回归场景', '验证'}), ('side', {'客户端', 'client'}), ('build', {'runclient'})]:
             if key in direct and set(direct[key]) <= incidental:
                 direct.pop(key)
+    if direct.keys() & MEDIA_DOMAINS and set(direct.get('test', ())) <= {'验收', '测试', '验证'}:
+        direct.pop('test', None)
     if direct.keys() & {'shader', 'vfx_review'} and direct.get('clipping') == ['穿帮'] and '模型穿帮' not in positive:
         direct.pop('clipping')
     if FLAT_ART.search(positive) and ('one_sentence_art' in briefs or 'material' in direct):
@@ -1031,7 +1118,7 @@ def analyze(prompt):
     explicit_mod_scope = bool(re.search(r'模组|minecraft\s*(?:mod|模组)|\bmod\b|mc模组|minecraft mod|loader|api|\.gradle|\.java\b|\.kt\b|服务器', text))
     named_mob = 'mob_family' in direct and MC_MOB.search(positive.casefold())
     evidence = bool(named_mob or scoped_brief or (MC.search(text) and (explicit_mod_scope or len(direct) >= 2 or
-                                                         direct.keys() & MEDIA_DOMAINS or direct.keys() & SCENARIO_TAGS.values())) or
+                                                         direct.keys() & MEDIA_DOMAINS or direct.keys() & SCOPE_TAGS.values())) or
                     (LOADERS.search(text) and direct and 'microsoft fabric' not in text) or
                     ('block' in direct and '方块' in text and len(direct) > 1 and not FLAT_ART.search(positive)) or
                     ('machine' in direct and direct.keys() & {'storage', 'tick', 'gui', 'energy'}) or
@@ -1135,7 +1222,8 @@ def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline, te
                        not set(card[field].split()) <= set(scope[field])), None)
         if not reason and (summary.startswith('查阅「') or '|' in summary or len(summary) < 18):
             reason = '缺少独立判断'
-        if not reason and excluded and matches(summary.casefold(), {d: DOMAINS[d] for d in excluded}):
+        # 风险分流卡只按正向委托入选。其条件对比会同时提到相邻范围（如客户端与服务端）。
+        if not reason and excluded and card.get('hints', '').partition(' ')[0] not in CHECK_TAGS and matches(summary.casefold(), {d: DOMAINS[d] for d in excluded}):
             reason = '用户排除'
         if reason and len(refused) < 40:
             refused.append([card['id'], reason])
@@ -1159,7 +1247,7 @@ def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline, te
             raise TimeoutError
         if domain in ASSET_MECHANISMS or (domain in MEDIA_DOMAINS and any(c['domain'] == domain for c in ranked)):
             continue
-        terms = ([DOMAINS[domain]] if domain in SCENARIO_TAGS.values() else
+        terms = ([DOMAINS[domain].split()[0]] if domain in SCOPE_TAGS.values() else
                  list(dict.fromkeys(direct.get(domain, []) + DOMAINS[domain].split()[:4]))[:8])
         scores = {}
         for term in terms:
@@ -1178,8 +1266,8 @@ def retrieve(db, direct, inferred, excluded, intents, scope, trace, deadline, te
             key = card['id']
             hits = scores[key]
             declared = card.pop('hints').split()
-            scenario = SCENARIO_TAGS.get(declared[0]) if declared else None
-            if scenario or domain in SCENARIO_TAGS.values():
+            scenario = SCOPE_TAGS.get(declared[0]) if declared else None
+            if scenario or domain in SCOPE_TAGS.values():
                 if scenario == domain:
                     cues = direct[domain]
                     card.update(domain=domain, matched=cues, related=[], **recommendation(key, cue_score(cues) + 9, bias))
@@ -1294,10 +1382,10 @@ def inject(request, debug=None):
             if ('blockbench' in subject or 'bbmodel' in subject) and not tool_setup and direct.keys() & ASSET_MECHANISMS:
                 asset = True
             specific = re.search(r'net\.minecraft|blockentity|itemstack|deferredregister|geckolib|mixin|runclient|runserver|forgegradle|neogradle|fabricmc', subject)
-            if tooling and not (gameplay or specific or asset or ('client_setup' in direct and not tool_setup)):
+            if tooling and not (gameplay or specific or asset or (direct.keys() & {'client_setup', 'ingame_regression'} and not tool_setup)):
                 return ''
             explicit = re.search(r'minecraft|我的世界|模组|(?<![a-z])mc(?![a-z])', subject)
-            local_task = project['minecraft'] and (gameplay or asset or direct.keys() & {'client_setup', 'inventory_ui', 'feedback', 'hit_check'} or
+            local_task = project['minecraft'] and (gameplay or asset or direct.keys() & {'client_setup', 'ingame_regression', 'inventory_ui', 'feedback', 'hit_check'} or
                                                     direct.keys() & {'provider_api', 'placement'} or
                                                     re.search(r'boss|首领|怪物|寻路|仇恨|药水|背包|漏斗|战利品|物品栏|(?:新增|添加|加个)指令|实体|装备|盔甲', subject) and direct.keys() & {'ai', 'save', 'effect', 'command', 'tick', 'model'} or
                                                     '创造栏' in direct.get('registry', ()) or direct.keys() & ASSET_MECHANISMS or

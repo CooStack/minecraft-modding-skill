@@ -490,6 +490,46 @@ def check_audit(case, row, folder, result):
     return False
 
 
+def motion_windows(cases, rows, results):
+    """关键段必须来自对应全段的同一路原帧，不能拼接机位或重写采样时间。"""
+    full = {key for key, case in cases.items() if case.get('window') == 'full'}
+    parents = {key: case['criticalOf'] for key, case in cases.items() if 'criticalOf' in case}
+    if not full and not parents:
+        return []
+    if full.intersection(parents) or any(p not in full for p in parents.values()):
+        raise ValueError('criticalOf 须指向独立的 window=full 计划行')
+    ids = []
+    for result in results:
+        key = result['id']
+        if key not in full and key not in parents:
+            continue
+        ids.append(key)
+        row, case, gaps = rows.get(key, {}), cases[key], result['gaps']
+        if result['source'] != 'client' or case['mode'] != 'smooth':
+            gaps.append('游戏动作专项需 client 实机 smooth 原帧')
+        if row.get('original') is not True or row.get('coverage') != 'complete':
+            gaps.append('需确认原速新渲染帧 original=true 且 coverage=complete')
+        if key in full:
+            if key not in parents.values():
+                gaps.append('缺全段对应的关键段 criticalOf')
+            if not filled(row.get('blind')):
+                gaps.append('缺独立原速盲看记录 blind')
+        else:
+            parent = rows.get(parents[key], {})
+            def stamps(record):
+                return [(f['index'], f.get('render'), f.get('ms')) for f in record.get('frames', [])]
+            whole, segment = stamps(parent), stamps(row)
+            start = segment[0][0] - whole[0][0] if segment and whole else -1
+            if (start < 0 or whole[start:start + len(segment)] != segment or
+                    any(row.get(k) != parent.get(k) for k in ('media', 'track')) or
+                    any(row.get('capture', {}).get(k) != parent.get('capture', {}).get(k)
+                        for k in ('scene', 'trigger', 'view'))):
+                gaps.append('关键段与全段的原片、机位、采集条件或原帧时间不符')
+        if gaps and result['status'] != '退回':
+            result['status'] = '缺证'
+    return ids
+
+
 def check_review(plan_path, evidence_path):
     plan, evidence = read_record(plan_path), read_record(evidence_path)
     cases, rows = plan['cases'], evidence['records']
@@ -579,8 +619,9 @@ def check_review(plan_path, evidence_path):
                 result['explanation'] = row['explanation']
             result['status'] = '复核记录齐全'
         results.append(result)
+    motion_ids = motion_windows(cases, rows, results)
     status = next(s for s in ('退回', '缺证', '待复核', '复核记录齐全') if any(r['status'] == s for r in results))
-    return dict(source=evidence['source'], build=build, plan_sha256=digest, status=status,
+    return dict(source=evidence['source'], build=build, plan_sha256=digest, status=status, motion_ids=motion_ids,
                 blocking_ids=[r['id'] for r in results if r['status'] != '复核记录齐全'],
                 missing=sum(bool(r['gaps']) for r in results),
                 flagged=sum(r['status'] in ('退回', '待复核') for r in results), results=results)

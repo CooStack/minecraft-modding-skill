@@ -9,7 +9,7 @@ import sqlite3
 import zlib
 
 from mc_community import catalog, rank, permalink
-from mc_hook import (DOMAINS, EXCLUDE, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, SCENARIO_TAGS, WEAK_GENERATION, analyze, card_id, cue_score,
+from mc_hook import (DOMAINS, EXCLUDE, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, SCOPE_TAGS, WEAK_GENERATION, analyze, card_id, cue_score,
                      development_request, independent_terms, media_match, preferences, recommendation, system_evidence)
 
 
@@ -92,7 +92,7 @@ def experience_hits(folder, phrase):
             title,body = section.groups()
             fields = dict(re.findall(r'(?m)^(线索|判断|依据|边界|验证)：(.+)$',body))
             terms = fields['线索'].casefold().split()
-            if scenario := SCENARIO_TAGS.get(terms[0]):
+            if scenario := SCOPE_TAGS.get(terms[0]):
                 matched = direct.get(scenario)
                 if not matched:
                     continue

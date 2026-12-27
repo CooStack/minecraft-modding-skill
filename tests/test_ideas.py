@@ -76,6 +76,34 @@ def test_player_feedback_reaches_specific_checks(original, transfer, adjacent, a
         assert not any(anchor in h.get('evidence', '') for h in read_cases(adjacent, '-v', mode))
 
 
+@pytest.mark.parametrize('title,original,transfer,adjacent,signal', [
+    ('跨阶和转角要连续通过', '矿洞楼梯下不去，走到横梁就卡头', '驮兽走过桥洞总被卡住', '只改台阶的贴图', '首次受阻'),
+    ('连接件按最终邻居复验', '塔楼栅栏没有连起来', '管道换朝向后连接方向错了', '栏杆断开的图标', '放置顺序'),
+    ('洞穴总量相同也可能沿轴重复', '高山洞穴出现笔直竖井', '溶洞出现多层重合的轮廓', '调整竖井电梯速度', '最长空段'),
+    ('追击看交会时机和途中接触', '俯冲总打不中持续横移的玩家', '高速冲锋穿过目标没伤害', '只调整冲锋的伤害数值', '同速晚变向'),
+    ('展示物跟谁走以及何时脱离', '转盘上九格同种物品只显示一个', '传送带上的货物没有跟着移动', '只做货架物品总数的汇总显示', '固定时间换视角'),
+    ('领取实收和加工奖励分账', '快捷转移部分取出经验重复发', '漏斗提取后再拆除会多发奖励', '只改领取奖励的音效', '部分领取'),
+])
+def test_result_checks_use_the_same_cues_in_manual_and_host_routes(title, original, transfer, adjacent, signal):
+    for mode in ('guide', 'experience'):
+        for phrase in (original, transfer):
+            hit, = read_cases(phrase, '-v', mode, '--limit', '1')
+            assert hit.get('section') == title and signal in hit['check'], hit
+            assert all(cue in phrase for cue in hit['matched'])
+        assert all(h.get('section') != title for h in read_cases(adjacent, '-v', mode))
+
+
+def test_result_cues_preserve_scope_when_searching_short_phrases():
+    for term, signal in [('跨阶净空', '首次受阻'), ('连接缺段', '放置顺序'), ('洞壁重合', '最长空段'),
+                         ('逐槽展示', '固定时间换视角'), ('冲锋漏判', '同速晚变向'), ('部分取货', '部分领取')]:
+        hit, = read_cases(term, '-v', 'experience', '--limit', '1')
+        assert signal in hit['check'] and all(cue in term for cue in hit['matched'])
+    for mode in ('guide', 'experience'):
+        hits = read_cases('守卫冲锋，穿过目标没有造成伤害；快捷转移时，经验会重复发', '-v', mode, '--limit', '2')
+        assert {h['section'] for h in hits} == {'追击看交会时机和途中接触', '领取实收和加工奖励分账'}
+        assert not any('累计加工' in h.get('decision', '') for h in read_cases('只改领取结算的音效', '-v', mode))
+
+
 def test_combined_feedback_keeps_each_decision():
     text = '工具图标，试炼大厅太小，出生点附近找不到山脉，音效像发动机'
     hits = read_cases(text, '-v', 'guide', '--limit', '4')
@@ -162,6 +190,13 @@ def test_experience_mixed_request_reaches_both_decisions():
 def test_scope_and_relevance_are_shared_with_automatic_recall():
     for mode in ('guide', 'experience'):
         assert read_cases('审查 MC 建模指导中的误导案例', '-v', mode) == [{'hits': 0}]
+        for phrase in ('优化 Minecraft Guide 的验证策略，按需选择游戏内测试', 'MC 仅调整背包模型的注释', '只翻译蓄力战锤的物品名'):
+            assert read_cases(phrase, '-v', mode) == [{'hits': 0}]
+        for phrase in ('服务端 GameTest 回归入口', '只用单元测试验证伤害公式，别启动客户端'):
+            hits = read_cases(phrase, '-v', mode)
+            assert hits[0]['section'] == '按受影响的结果选证据', hits
+            assert not {'随功能准备游戏内快速回归入口', '模组测试端的准备与核验'} & {h['section'] for h in hits}
+        assert read_cases('在游戏里验证用按键打断施法', '-v', mode, '--limit', '1')[0]['section'] == '随功能准备游戏内快速回归入口'
         for prompt, expected in (('做一个精密怀表模型', '先辨认材质变化还是结构变化'),
                                  ('长枪挥击动画要有打击感', '动画的节奏与爆发力'),
                                  ('霜冻光环效果，晶体从地面向四周蔓延', '特效力度与焦点'),
@@ -330,6 +365,7 @@ def test_player_and_world_decisions_in_manual_search():
             ('黑洞吸积盘只剩同心圆', '传递路径与介质形态', ('局部物质', '旋流')),
             ('球内画面风格突变，球外正常', '瞬时画风突变与冲击帧设计', ('可见点', '域外参照')),
             ('跨刻插值抽搐', '连续运动', ('位置和展示时间', '移动源')),
+            ('起重臂猛拉吊篮', '游戏内动作专项', ('动作力度、刻间连续性', '恒速不加爆发')),
         ):
             hits = read_cases(phrase, '-v', mode, '--limit', '4')
             card = next(h for h in hits if '#' + anchor in h.get('evidence', ''))

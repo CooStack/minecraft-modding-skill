@@ -1,6 +1,6 @@
 # Workflow
 
-Use this execution order when Codex is asked to add or repair shader tests in a Minecraft/OpenGL project.
+This is one way to add or repair shader tests in a Minecraft/OpenGL project. Select applicable steps from [the affected behavior](agent-development.md#按影响选择验证). Reuse equivalent tests and artifacts; do not require a new harness, an offscreen run before a client test, or duplicate reports when existing checks cover the risk.
 
 ## 1. Locate the split point
 
@@ -112,7 +112,7 @@ Baseline updates are manual review points. Do not overwrite the expected image o
 
 ## 7. Add Minecraft smoke checks
 
-Only after the offscreen test exists, unless the effect is impossible to exercise outside Minecraft and the reason is documented.
+Use authorized client checks when the affected result depends on Minecraft integration or the user requires them. An offscreen suite is not a prerequisite.
 
 Smoke checks should verify client integration risks such as:
 
