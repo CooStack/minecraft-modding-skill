@@ -39,4 +39,6 @@ Post-change reviews, including regression, impact and dependency checks, require
 1. Review the complete code change and affected call paths for functional correctness, regressions, exception handling, concurrency, lifecycle, performance, security, compatibility, and missing tests.
 2. Independently audit every changed file against all applicable constraints in this Skill. At minimum, check the highest-priority hard constraints, static value constant admission, numeric literal spelling, declaration imports and package-qualified references, interface method naming, Kotlin-native APIs and extension/property/direct-lambda rules, Simplified-Chinese comments and Javadoc/KDoc, loader/mappings/version/side/thread/lifecycle constraints, caller-impact tracing, verification scope, and the client-testing boundary.
 
+代码审查按[模块化与反硬编码](agent-reuse-impact.md#模块化与反硬编码)追查：换一个合法输入或并存实例，哪里要改、哪份状态会变？发现遗漏入口、样本特判、实例串扰或逐项复制时，指出触发条件和责任位置。按职责和实际变化判断，不按类数或是否使用某种模式判分。
+
 The sub-agent output must separate functional findings from convention findings. Every convention finding must include the file path, line number, and the applicable `SKILL.md` section or rule. If no convention issue is found, say explicitly that the Skill-compliance review passed. Existing project style does not waive a Skill constraint, and the primary agent must inspect the sub-agent report before closing the task.

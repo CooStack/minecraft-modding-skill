@@ -5,7 +5,7 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `5.1.5`.
+Skill version: `5.1.6`.
 
 缺省 `1.0`，改规则递增并同步激活语和 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `5.1.5`.
 - 模组、扩展、集成、独立 MC 资产或含 MC、加载器、映射依赖、插件或导入的工程必须以本技能为主。存疑查 Gradle、Maven、解析依赖与导入。无此证据的外围工具、网站或文档仅补 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (5.1.5)`
+`我已知道这是一个MC项目 (5.1.6)`
 
 ## Outcome-driven task routing
 
@@ -55,13 +55,13 @@ Skill version: `5.1.5`.
 
 | 对象 | 必读与操作 |
 |---|---|
-| 代码、资源、行为、契约或复用增改审查 | [§10](references/agent-reuse-impact.md)先追调用者，资源独立判定，禁止跨实体复用贴图 |
+| 代码、资源、行为、契约设计与增改审查 | [§10](references/agent-reuse-impact.md)先追调用者，核模块化与反硬编码；资源独立判定，禁跨实体复用贴图 |
 | 模组实现或初始化 | [架构](references/agent-development.md#project-nature-and-architecture-scope-gate)和[实现前](references/agent-development.md#实现前) |
 | 模组实现、版本、依赖、兼容或 Mixin | [§3 基线](references/agent-compat-baseline.md)，锁定真实依赖、映射、工具链和侧；冲突先解决，未经授权不改关键版本 |
 | 初始化、构建、Gradle、打包 | [§2](references/agent-build-init.md)，只用系统 Gradle，禁用 wrapper |
 | 外部模组 API | [§4](references/agent-external-api.md)，先定需求与集成计划 |
 | 常量、缓存、数字表达式 | [§1](references/agent-constants-numbers.md)逐项准入，含构造默认值、委托与引用变化 |
-| Java/Kotlin | [编码](references/agent-development.md#编码)和[§5–8](references/agent-declarations-docs.md)，含导入、命名、简体中文注释及枚举文档；Kotlin 另读 [§9](references/agent-kotlin-rules.md) |
+| Java/Kotlin | [编码](references/agent-development.md#编码)、[§5–8](references/agent-declarations-docs.md)：导入、命名、简体中文注释、枚举文档；Kotlin +[§9](references/agent-kotlin-rules.md) |
 | 渲染或着色器 | [渲染规则](references/agent-render-rules.md)；遮挡、透射或场景形变另读[空间合成](references/spatial-composition.md) |
 | IDEA MCP 或 Laya 集成 | [集成规则](references/agent-integration-rules.md)对应章节 |
 

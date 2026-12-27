@@ -97,6 +97,7 @@ def test_skill_entry_routes():
     for trigger, targets in [
         ('API、Yarn', ['agent-lookup-guide.md#精确查询']),
         ('玩法、交互', ['gameplay-review.md#按任务选择']),
+        ('代码、资源、行为、契约', ['agent-reuse-impact.md']),
         ('Java/Kotlin', ['agent-declarations-docs.md', 'agent-kotlin-rules.md']),
         ('每个新增物品', ['#mandatory-creative-inventory-inclusion']),
         ('建模、UV', ['agent-art.md#模型与动作', '提供 Blockbench MCP 时必须', '未提供可用脚本']),
@@ -108,6 +109,16 @@ def test_skill_entry_routes():
     ]:
         row = next(line for line in routes.splitlines() if trigger in line)
         assert all(target in row for target in targets), row
+
+
+def test_architecture_and_review_reach_same_rules():
+    refs = root / 'references'
+    development = (refs / 'agent-development.md').read_text(encoding='utf8')
+    decisions = (refs / 'agent-decisions.md').read_text(encoding='utf8')
+    for text, heading in [(development, '### Project nature and architecture scope gate'),
+                          (development, '## 行为验收'), (decisions, '## 12. Sub-agent reviews')]:
+        section = text.split(heading, 1)[1].split('\n##', 1)[0]
+        assert '](agent-reuse-impact.md#模块化与反硬编码)' in section, heading
 
 
 def test_art_review_preserves_target_geometry():

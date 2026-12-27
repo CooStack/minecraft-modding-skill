@@ -1,6 +1,6 @@
 {
   "name": "@local/minecraft-modding-context",
-  "version": "5.1.5",
+  "version": "5.1.6",
   "private": true,
   "type": "module",
   "engines": { "dsh": "^0.3.0-rc.1 || ^0.4.0-rc.1" },
