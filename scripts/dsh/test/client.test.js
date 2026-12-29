@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
+import { assetMeta, renderAsset } from '../asset-view.js'
 import { defaultResolution, resolutionContext, resolutionPolicy, styleContext } from '../styles.js'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
@@ -47,7 +48,7 @@ async function mount(reply, form) {
   assert.equal(settings.props.host, detail.options.inject().host)
   const child = settings.type(settings.props).children[form ? 0 : 1]
   const render = () => { index = 0; return child.type(child.props) }
-  if (form) return { render, calls, rejection: slots.get('conversation.chat.markdown.fence'), resolution() {
+  if (form) return { render, calls, asset: slots.get('tool.call.toolview'), rejection: slots.get('conversation.chat.markdown.fence'), resolution() {
     const node = render().children.find(c => c.type.name === 'ResolutionSettings')
     return node.type(node.props)
   } }
@@ -56,6 +57,336 @@ async function mount(reply, form) {
   await new Promise(resolve => setImmediate(resolve))
   return { render, calls }
 }
+
+test('Asset row shows the public summary, including for old calls; details never echo editor keys', async () => {
+  const { asset:{options,fn} } = await mount(null,{})
+  assert.equal(options.key,'asset_manager')
+  let expanded = false
+  const props = { ...options.inject(), phase:'result', useDisclosure:()=>({expanded,toggle(){expanded=!expanded}}) }
+  const block = { call:{argsRaw:'private-input'},content:[{type:'text',text:'已签出 · w-x\n源文件：'+'a'.repeat(400)},
+    {type:'text',text:'token=private-output'}] }
+  const closed = fn({...props,block})
+  assert.equal(closed.children[0].props['aria-expanded'],false)
+  assert.equal(closed.children[2],false)
+  closed.children[0].props.onClick()
+  const open = fn({...props,block})
+  assert.equal(open.children[0].props['aria-expanded'],true)
+  assert.equal(open.children[2].props.style.overflowWrap,'anywhere')
+  assert.match(JSON.stringify(open.children[2]),/源文件：a{400}/)
+  const legacy = fn({...props,block:{content:[{type:'text',text:JSON.stringify({name:'松木',version:0,
+    status:'draft',files:[{path:'cedar.png'}],token:'private-legacy',resumeKey:'private-resume'})}]}})
+  assert.match(JSON.stringify(legacy),/松木.*cedar.png/)
+  assert.doesNotMatch(JSON.stringify([closed,open,legacy]),/private-|resumeKey|token=/)
+  assert.match(JSON.stringify(fn({...props,phase:'preparing',block:{}}).children[0]),/正在处理/)
+  assert.match(JSON.stringify(fn({...props,block:{isError:true,content:[{type:'text',text:'无此版本'}]}}).children[0]),/操作失败.*无此版本/)
+  assert.match(JSON.stringify(fn({...props,block:{isError:true,content:[],error:{code:'interrupted'}}}).children[0]),/已停止/)
+})
+
+function association(id, { action='native', project, args={}, ...result } = {}) {
+  const input = { action, project, args:{asset:`a-${id}`, token:'private-input', ...args} }
+  const value = { asset:`a-${id}`, work:'w-123', native:{ tool:'pixel_bench', project:`p${id}`, revision:id },
+    exportTargets:{ [`leaf${id}.png`]:`out/${id}.png` }, ...result }
+  return { kind:'tool-result', name:'asset_manager', callId:`call${id}`, isError:false,
+    args:{ text:key=>input[key], value:key=>input[key] }, call:{argsRaw:JSON.stringify(input)},
+    content:[...renderAsset(input,value),{type:'text',text:'private-output'}] }
+}
+
+async function assetRows(blocks) {
+  const { asset:{options,fn} } = await mount(null,{})
+  const order = blocks.map((_,i)=>`key${i}`)
+  const nodes = new Map(order.map((key,i)=>[key,{kind:'tool-call',location:{turn:{turn:1}},data:{root:blocks[i]}}]))
+  const open = new Set()
+  const render = (i, zh=true) => {
+    const block = nodes.get(order[i]).data.root
+    return fn({ ...options.inject(), host:{zh:()=>zh}, phase:block.phase ?? 'result', block,
+      useDisclosure:()=>({expanded:open.has(i),toggle(){if (!open.delete(i)) open.add(i)}}), useChat:select=>select({order,nodes}) })
+  }
+  return {render, at:i=>nodes.get(order[i])}
+}
+
+test('Adjacent native receipts share one disclosure with public details in call order', async () => {
+  const blocks = Array.from({length:8},(_,i)=>association(i))
+  const {render} = await assetRows(blocks)
+  const closed = render(0)
+  const [button] = closed.children
+  assert.equal(button.type,'button')
+  assert.equal(button.props['aria-expanded'],false)
+  assert.equal(button.children[0].type,'svg')
+  assert.equal(button.children.at(-1).type,'svg')
+  assert.match(JSON.stringify(closed),/已完成 8 次工程关联/)
+  assert.doesNotMatch(JSON.stringify(closed),/a-0|w-123|展开|private-/)
+  for (let i=1;i<8;i++) assert.equal(render(i),null)
+  button.props.onClick()
+  const open = render(0)
+  assert.equal(open.children[0].props['aria-expanded'],true)
+  assert.equal(open.props.style.overflowWrap,'anywhere')
+  assert.deepEqual(Array.from(open.children[2].children[0],n=>n.children.at(-1)),blocks.map(b=>b.content[0].text))
+  assert.doesNotMatch(JSON.stringify(open),/private-/)
+  open.children[0].props.onClick()
+  assert.equal(render(0).children[2],false)
+})
+
+test('The same work order groups consecutive successes across subprojects', async () => {
+  const blocks = [association(1,{project:'client'}),association(2,{project:'shared'})]
+  const {render} = await assetRows(blocks)
+  const button = render(0).children[0]
+  assert.match(JSON.stringify(button),/已完成 2 次工程关联/)
+  assert.equal(render(1),null)
+  button.props.onClick()
+  assert.deepEqual(Array.from(render(0).children[2].children[0],n=>n.children.at(-1)),blocks.map(b=>b.content[0].text))
+})
+
+test('Visible boundaries, notices and unsettled tools split native runs; live result joins the run', async () => {
+  const {render,at} = await assetRows([association(0),association(1),association(2)])
+  const middle = at(1), original = middle.data.root
+  const separate = () => {
+    for (const i of [0,2]) assert.match(JSON.stringify(render(i)),/已关联像素画板工程/)
+  }
+  middle.location.turn.turn = 2
+  separate()
+  middle.location.turn.turn = 1
+  middle.kind = 'assistant'
+  separate()
+  middle.kind = 'tool-call'
+  for (const other of [association(1,{work:'w-other'}),
+    {...original,name:'pixel_draw'}, {...original,kind:undefined,phase:'start'},
+    {...original,isError:true}, {...original,error:{code:'interrupted'}},
+    association(1,{action:'read'}), association(1,{warning:'请核对'}), association(1,{args:{detail:'full'},warning:'稍后核对'}),
+    association(1,{interruptedPublication:true})]) {
+    middle.data.root = other
+    separate()
+    if (other.name === 'asset_manager' && other.kind) assert.ok(render(1))
+  }
+  assert.match(JSON.stringify(render(1)),/发布事务尚未完成/)
+  middle.data.root = original
+  assert.match(JSON.stringify(render(0)),/已完成 3 次工程关联/)
+  assert.equal(render(1),null)
+})
+
+test('Warnings stay visible exactly once even when details open', async () => {
+  const {render} = await assetRows([association(1,{warning:'需核对'}),association(2,{warning:'需核对',args:{detail:'full'}})])
+  for (const i of [0,1]) {
+    const closed = render(i)
+    assert.equal(closed.children[1].props.role,'alert')
+    assert.equal(closed.children[1].children[0],'需核对')
+    closed.children[0].props.onClick()
+    assert.equal(JSON.stringify(render(i)).split('需核对').length,2)
+  }
+})
+
+test('Single native rows keep long names, full and historical receipts without disclosing private fields', async () => {
+  const title = '雪松'.repeat(150)
+  const legacy = {...association(3),content:[{type:'text',text:JSON.stringify({name:'松树',work:'w-123',asset:'a-3',
+    native:{tool:'blockbench',project:'project-id',revision:'3',token:'private-legacy'},resumeKey:'private-resume'})}]}
+  const {render} = await assetRows([association(1,{args:{asset:title}}),association(2,{args:{detail:'full'},work:'w-2'}),legacy])
+  const button = render(0).children[0]
+  assert.equal(button.children[2].children[0],`· ${title}`)
+  assert.equal(button.children[2].props.style.textOverflow,'ellipsis')
+  assert.match(JSON.stringify(render(1,false)),/Linked Pixel Bench project/)
+  assert.match(JSON.stringify(render(2)),/Blockbench.*松树/)
+  render(1).children[0].props.onClick()
+  assert.match(JSON.stringify(render(1)),/out\/2.png/)
+  assert.doesNotMatch(JSON.stringify(render(2)),/project-id/)
+  render(2).children[0].props.onClick()
+  assert.match(JSON.stringify(render(2)),/a-3.*project-id/)
+  assert.doesNotMatch(JSON.stringify(render(2)),/private-/)
+})
+
+test('Prefer a readable board or source name without falling back to opaque IDs', async () => {
+  const uuid = '07bdc713-baa9-4f14-a345-236593decdef'
+  const bb = {tool:'blockbench',project:uuid,revision:'1'}
+  const {render} = await assetRows([
+    association(1,{native:{tool:'pixel_bench',project:'ink_gem',revision:7}}),
+    association(2,{work:'w-2',native:bb}),
+    association(3,{native:bb,args:{native:{...bb,source:'models/风铃.bbmodel'}}}),
+    association(4,{work:'w-2',native:{tool:'pixel_bench',project:'p-abcd1234',revision:8}}),
+  ])
+  assert.match(JSON.stringify(render(0)),/ink_gem/)
+  assert.match(JSON.stringify(render(1)),/Blockbench/)
+  assert.match(JSON.stringify(render(2)),/风铃/)
+  for (const i of [0,1,2,3]) assert.doesNotMatch(JSON.stringify(render(i)),/07bdc713|p-abcd1234|a-\d|w-\d|private-/)
+})
+
+test('Other operations have the same disclosure but do not become native calls based on their body', async () => {
+  const {render} = await assetRows(['checkout','read','link'].map((action,i)=>{
+    const block = association(i)
+    return {...block,args:{text:()=>action},content:[{type:'text',text:`原摘要\n${block.content[0].text}`}]}
+  }))
+  for (const [i,title] of ['签出编辑','读取资产','关联工作稿'].entries()) {
+    const button = render(i).children[0]
+    assert.equal(button.children[1].children[0],title)
+    assert.doesNotMatch(JSON.stringify(button),/展开|已关联像素画板工程/)
+    button.props.onClick()
+    assert.match(JSON.stringify(render(i)),/原摘要.*原生工程/)
+  }
+})
+
+function result(id,action,value,args={},historical=false) {
+  const input = {action,args:{token:'private-input',...args}}
+  return {kind:'tool-result',name:'asset_manager',callId:String(id),isError:false,
+    args:{text:k=>input[k],value:k=>input[k]},content:renderAsset(input,value),
+    meta:historical ? undefined : assetMeta(input,value)}
+}
+
+test('Five mixed registrations: one summary, localized counts, full paths only on demand, old and new events', async () => {
+  const files = ['carrot.pixel.json','magnetite.pixel.json','magnetite.png','carrot.png','motor.png']
+  const blocks = files.map((file,i)=>result(i,'scratch',{work:'w-123',kind:i<2?'creation':'evidence',
+    path:`temp\\w-123\\scratch\\review 3\\${file}`},{},i<3))
+  const {render} = await assetRows(blocks)
+  const button = render(0).children[0]
+  assert.equal(button.children[1].children[0],'已登记 5 个文件')
+  assert.equal(button.children[2].children[0],'· 2 个创作文件、3 个验收证据')
+  assert.doesNotMatch(JSON.stringify(render(0)),/creation|review|w-123|carrot|展开/)
+  for (let i=1;i<5;i++) assert.equal(render(i),null)
+  button.props.onClick()
+  const details = render(0).children[2].children[0]
+  assert.equal(details.length,files.length)
+  for (const [i,file] of files.entries()) {
+    const text = details[i].children.at(-1)
+    assert.ok(text.includes(`review 3\\${file} · w-123`))
+    assert.ok(text.includes(i<2?'创作文件':'验收证据'))
+  }
+  render(0).children[0].props.onClick()
+  assert.equal(render(0).children[2],false)
+})
+
+test('All registration kinds, long filenames, legacy JSON, and work-order boundaries', async () => {
+  const blocks = ['cache','test','preview','creation','evidence'].map((kind,i)=>result(i,'scratch',
+    {work:`w-${i}`,kind,path:`scratch/${'松'.repeat(180)}${i}.png`},{detail:'full'},i%2===0))
+  blocks[3].content = [{type:'text',text:JSON.stringify({work:'w-3',path:`folder/${'松'.repeat(180)}3.png`,kind:'creation',token:'private-editor'})}]
+  const {render} = await assetRows(blocks)
+  for (const [i,label] of ['缓存文件','测试文件','预览文件','创作文件','验收证据'].entries()) {
+    const button = render(i).children[0]
+    assert.equal(button.children[1].children[0],`已登记${label}`)
+    assert.equal(button.children[2].props.style.textOverflow,'ellipsis')
+    assert.match(JSON.stringify(button),/松{180}/)
+    assert.doesNotMatch(JSON.stringify(button),/scratch|w-\d|folder|private-/)
+    button.props.onClick()
+    assert.doesNotMatch(JSON.stringify(render(i)),/private-/)
+  }
+})
+
+test('Asset actions use a common glyph, accessible disclosure, and public details even on single-line results', async () => {
+  const item = {name:'雨林',version:2,id:'a-12',files:[],status:'draft'}
+  const work = 'w-cafe'
+  const cases = {
+    list:{items:[],total:0},search:{items:[item]},inspect:item,locate:item,read:{...item,path:'leaf',size:4,content:'leaf'},
+    status:{items:[]},history:{items:[]},dependencies:item,scan:{},plan:{work,plan:'abc'},cleanup:{plan:'abc',bytes:5},
+    create:item,checkout:{work,token:'private-editor',resumeKey:'private-resume'},renew:{work},delegate:{work,grant:{agent:'artist',assets:['a-12']}},
+    native:{work,asset:'a-12',native:{tool:'pixel_bench',project:'rain',revision:3}},track:{work,tracks:{'a.png':{}}},
+    scratch:{work,kind:'test',path:'temp/rain.json'},commit:{work,published:{'a-12':2}},release:{work,state:'released'},recover:{recovered:false},
+    repair:{},archive:item,restore:item,pin:item,link:{work,link:{work:'w-next',asset:'a-12'}},unlink:{work},rename:item,
+  }
+  const blocks = Object.entries(cases).map(([action,value],i)=>result(i,action,value,{asset:'a-12'}))
+  const {render} = await assetRows(blocks)
+  for (const [i,action] of Object.keys(cases).entries()) {
+    const button = render(i).children[0]
+    assert.equal(button.type,'button',action)
+    assert.equal(button.props['aria-expanded'],false,action)
+    assert.equal(button.children[0].type,'svg',action)
+    assert.equal(button.children.at(-1).type,'svg',action)
+    assert.doesNotMatch(JSON.stringify(button),/项目资产|w-cafe|a-12|展开|private-|undefined/,action)
+    assert.doesNotMatch(JSON.stringify(render(i,false).children[0]),/Project assets|展开|private-/,action)
+    button.props.onClick()
+    assert.equal(render(i).children[0].props['aria-expanded'],true,action)
+    assert.doesNotMatch(JSON.stringify([render(i),blocks[i].meta]),/private-|resumeKey|token=/,action)
+    if (action !== 'scratch') assert.equal(render(i).children[2].children[0][0].children.at(-1),blocks[i].content[0].text,action)
+  }
+})
+
+test('Repeated reads merge; errors, waiting for input, partial publication and opposite operations stay visible', async () => {
+  const read = (i,extra={})=>result(i,'read',{name:`树${i}`,version:0,content:'已登记 · creation · 文件 · w-aaa\n需用户决定：只是正文',size:40,...extra})
+  const work = 'w-123'
+  const blocks = [read(0),read(1),read(2,{warning:'请先核实'}),read(3,{selectPath:true,files:[]}),read(4),
+    result(5,'track',{work,tracks:{}}),result(6,'track',{work,verified:[]},{finish:true}),
+    result(7,'cleanup',{plan:'abc',bytes:0}),result(8,'cleanup',{removed:[],bytes:0},{apply:true}),
+    result(9,'commit',{work,published:{},texturesOnly:true}),result(10,'commit',{work,published:{},cleanupWarning:'回收失败'}),
+    result(11,'plan',{work,plan:'xyz',protectedOverwrites:['original.png']}),
+    {...read(12),isError:true,content:[{type:'text',text:'无此版本'}]}, {...read(13),error:{code:'interrupted'},content:[]},
+    {...read(14),phase:'start',kind:undefined},read(15)]
+  const {render} = await assetRows(blocks)
+  assert.equal(render(1),null)
+  for (const [i,title] of ['读取资产 · 2 次',null,'请先核实','请选择要读取的文件','树4','跟踪文件','核销文件','回收预览','已回收资产','仅接入贴图','回收失败','待核对','无此版本','已停止','正在处理','树15'].entries()) {
+    if (title) assert.ok(JSON.stringify(render(i)).includes(title),title)
+  }
+  assert.doesNotMatch(JSON.stringify(render(0)),/creation|需用户决定/)
+  render(0).children[0].props.onClick()
+  assert.match(JSON.stringify(render(0)),/只是正文/)
+})
+
+test('Pinned revision differs from the latest revision, in current and historical displays', async () => {
+  const value = {name:'{雪松}',id:'a-ac',files:[],version:5,pinnedVersion:2,keep:true}
+  for (const historical of [false,true]) for (const detail of ['compact','full']) {
+    const pin = result(0,'pin',value,{detail},historical)
+    const {render} = await assetRows([pin,result(1,'inspect',value,{},historical)])
+    assert.match(JSON.stringify(render(0)),/雪松.*v2/)
+    assert.equal(render(0).children[0].children[2].children[0],'· {雪松} · v2')
+    for (const i of [0,1]) {
+      const button = render(i).children[0]
+      assert.match(JSON.stringify(button),/\{雪松\}/)
+      button.props.onClick()
+      assert.match(JSON.stringify(render(i).children[2]),/雪松/)
+    }
+  }
+  const old = result(0,'pin',value)
+  old.meta = undefined
+  old.content[0].text = JSON.stringify({...value,token:'private-editor'})
+  const {render} = await assetRows([old])
+  assert.match(JSON.stringify(render(0)),/雪松.*v2/)
+})
+
+test('Full protected files are visible outside the disclosure and interrupt runs', async () => {
+  for (const historical of [false,true]) {
+    const cases = [['native',{work:'w-ab',asset:'a-1',native:{tool:'pixel_bench',project:'board'},protectedNative:['source.png']}],
+      ['status',{items:[{groups:[{protectedOverwrites:['source.png']}]}]}]]
+    for (const [action,value] of cases) {
+      const blocks = [0,1].map(i=>result(i,action,value,{detail:'full'},historical))
+      if (!historical) assert.equal(blocks[0].meta.assetReceipt.confirm,true)
+      const {render} = await assetRows(blocks)
+      for (const i of [0,1]) {
+        assert.match(JSON.stringify(render(i)),/受保护文件待核对/)
+        render(i).children[0].props.onClick()
+        assert.match(JSON.stringify(render(i)),/source.png/)
+      }
+    }
+  }
+})
+
+test('Reads distinguish disk, draft and history; changed disk data never claims to be the current revision', async () => {
+  for (const historical of [false,true]) for (const detail of ['compact','full']) {
+    const blocks = ['current','disk','disk','work','history'].map((view,i)=>result(i,'read',{
+      view,version:5,name:'{雪松}',id:'a-ac',changed:i===2,content:'与登记版不同',size:18,status:'published',
+      ...(view==='work'?{work:'w-1'}:{})},{detail},historical))
+    const {render} = await assetRows(blocks)
+    for (const [i,title] of ['读取资产','读取磁盘现状','读取磁盘现状','读取未发布工作稿','读取历史版'].entries()) {
+      assert.ok(JSON.stringify(render(i)).includes(title),title)
+      assert.match(JSON.stringify(render(i)),/\{雪松\}/)
+      assert.equal(render(i).children[1]?.props?.role,i===2?'alert':undefined)
+    }
+    assert.match(JSON.stringify(render(2)),/磁盘内容与登记版不同/)
+    assert.equal(render(2).children[0].children[2].children[0],'· {雪松}')
+  }
+})
+
+test('Queries without a work order retain project scope and show their source', async () => {
+  const blocks = ['client','shared','shared'].map((project,i)=>{
+    const b = result(i,'list',{items:[]})
+    b.args.text = key=>({action:'list',project})[key]
+    return b
+  })
+  const {render} = await assetRows(blocks)
+  assert.match(JSON.stringify(render(0)),/client/)
+  assert.match(JSON.stringify(render(1)),/查看资产 · 2 次/)
+  assert.equal(render(2),null)
+  render(1).children[0].props.onClick()
+  assert.equal(JSON.stringify(render(1)).split('子工程：shared').length,3)
+})
+
+test('Presentation metadata is a small allowlist, separate from read contents and editor keys', () => {
+  const v = {work:'w-11',name:'风铃',version:0,token:'private-editor',resumeKey:'private-key',content:'private-content',
+    files:[{path:'private-file'}],native:{receipt:{secret:'private-extra'}}}
+  assert.deepEqual(assetMeta({action:'read',args:{token:'private-input'}},v),{assetReceipt:{action:'read',name:'风铃',work:'w-11',version:0}})
+})
 
 test('Guide rejections start collapsed and show the original report as wrapping plain text', async () => {
   const { rejection: { options, fn } } = await mount(null, {})

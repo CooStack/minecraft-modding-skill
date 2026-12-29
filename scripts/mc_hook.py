@@ -173,7 +173,7 @@ EXCLUDE = re.compile(
     r'(?:(?!只[做要改需]|仅[做需改]|但[要需]|而[是要需做]|改为|代替|替代|取代|\b(?:but|only)\b)[^，。；！？,;!?\n]){0,40}', re.I)
 OPT_OUT = re.compile(r'(?:(?:不许|不允许|不要|禁止|不得|不准|别|不|勿)\s*(?:再)?(?:参考|使用|调用|用|遵循)|'
                      r'(?:排除|禁用)(?=\s*(?:该|本|此|这个|这份|\$?minecraft-modding-guide|我的世界模组开发向导)))'
-                     r'\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能|向导|我的世界模组开发向导|minecraft-modding-guide)', re.I)
+                     r'\s*(?:该|本|此|这个|这份)?\s*\$?(?:skill|技能(?!图标|特效|动画|伤害|冷却|按键|栏)|向导|我的世界模组开发向导|minecraft-modding-guide)', re.I)
 MC = re.compile(r'minecraft|我的世界|模组|方块实体|联机|专服|区块|物品栏|合成表|掉落表|(?<![a-z0-9_])(?:mc|geckolib|blockbench(?:[ -]?mcp)?|bbmodel)(?![a-z0-9_])|\b(?:neoforge|forgegradle|fabricmc|blockentity\w*|tileentity|itemstack|deferredregister|mobeffect|gametest|recipeserializer|custompacketpayload)\b', re.I)
 LOADERS = re.compile(r'(?<![a-z])(neoforge|forge|fabric|quilt)(?![a-z])')
 

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerGate, delivery, inspectGate } from '../review.js'
+import { reviewEvents } from './history-fixture.js'
 import { apply } from '../index.js'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
@@ -18,7 +19,7 @@ const chunks = [
 ]
 function fixture(verify, register = registerGate) {
   const listeners = {}, steers = [], writes = []
-  const agent = {session:{id:'a',header:{},append(type, {todos}) {
+  const agent = {id:'a',session:{id:'a',header:{},append(type, {todos}) {
     assert.equal(type, 'todo/write')
     assert.equal(new Set(todos.map(t=>t.content)).size, todos.length)
     assert.ok(todos.filter(t=>t.status==='in_progress').length <= 1)
@@ -38,14 +39,187 @@ function fixture(verify, register = registerGate) {
     }}
   }
   const config = {}
-  register(ctx,config,verify)
+  const task = register(ctx,config,verify)
   const start = (text='MC 制作一个火球术') => {
     const messages = [{id:'q',source:{kind:'user'},content:[{type:'text',text}]}]
     return listeners['agent/pre-step']({...payload,messages},async()=>({kind:'enter',messages}))
   }
   const run = (stream=chunks,extra={})=>Array.fromAsync(listeners['llm/stream']({sessionId:'a',toolHistory:undefined,...extra},async function*(){yield* stream}))
-  return {start,run,ctx,config,steers,writes,payload,stop:()=>listeners['agent/turn-stopping'](payload),listeners}
+  return {start,run,ctx,config,steers,writes,payload,stop:()=>listeners['agent/turn-stopping'](payload),listeners,task:()=>task('a')}
 }
+
+const reply = text => [{type:'text-delta',index:0,text},{type:'finish',reason:{kind:'stop'},replayState:{response:text}}]
+
+const maintenance = `请直接修复 Minecraft Modding Guide 的交付接管误触发和重复验收问题，并补自动化回归测试。
+7. 已有真实失败必须保留，并在返修后对受影响项按原条件复审。
+8. 检查工作区并发变化的归属。不要静默忽略共享构建文件。
+9. 已有 directTexture、reuse、texturesOnly:true，先验证实际行为。已盲审的 AI 贴图按授权先提交正式资源，再跑普通构建和必要实机验收。
+至少覆盖“帮我修复雪松贴图”。只用隔离夹具和模拟宿主事件。`
+
+test('多段插件验收清单不能把后文示例串到“并在”后；实际模组任务仍接管',()=>{
+  assert.equal(delivery(maintenance,process.cwd()),false)
+  assert.equal(delivery('修复 Minecraft Modding Guide。\n1. 补回归测试，并在测试中验证贴图复用。',process.cwd()),false)
+  assert.equal(delivery('请修复 Minecraft Modding Guide，并在模组里修复贴图',process.cwd()),true)
+})
+
+test('升级时重判旧接管的原委托，不复活文字与插件维护误单；保留真实 MC 单',async()=>{
+  for(const [prompt,n] of [[maintenance,0],['给我提示词，让他修复',0],['修复 MC 缺图',1]]) {
+    const prior=fixture(),marker=(await prior.start()).messages.at(-1)
+    const session=prior.payload.agent.session, state=marker.source.state
+    const h=reviewEvents(session,process.cwd(),{...marker,source:{kind:'minecraft-delivery-review',form:'recall'}})
+    const message=text=>({role:'user',source:{kind:'user'},content:[{type:'text',text}]})
+    h.events.splice(1,0,{type:'step/start',data:{turn:1,step:1}},{type:'user/message',surfaceOp:'append',data:message(prompt)})
+    if(n) h.events.splice(3,0,{type:'user/message',surfaceOp:'append',data:message('不要改代码')})
+    h.events.push({type:'user/message',surfaceOp:'append',data:message('完成后直接部署')},
+      {type:'user/message',surfaceOp:'append',data:{...marker,content:[{type:'text',text:'交付检查未通过，继续原任务。'}]}})
+    h.events.forEach((e,i)=>e.seq=i)
+    let calls=0
+    const cold=fixture(async task=>{calls++;assert.equal(task.state,state);return 'missing'})
+    cold.payload.agent.session=session;cold.ctx.get=()=>undefined
+    await cold.start('');const out=await cold.run();cold.stop()
+    assert.equal(calls,n,prompt);assert.equal(cold.steers.length,n)
+    if (!n) assert.deepEqual(out,chunks)
+  }
+})
+
+test('真实 MC 工作区按当前委托决定是否核验，非交付保留完整原答',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'guide-intent-'))
+  const build=join(root,'build.gradle')
+  writeFileSync(build,"plugins { id 'fabric-loom' }")
+  t.after(()=>{ rmSync(build); rmSync(root,{recursive:true}) })
+  for (const [prompt, n] of [['给我提示词，让他修复',0],['把问题整理给另一个智能体',0],['为什么 runClient 还是旧图',0],
+    ['只读分析 Guide 为什么拦截“修改贴图”',0],['帮我修复雪松贴图',1],['写一段提示词，然后你也把模组里的缺图修好',1]]) {
+    let calls=0
+    const f=fixture(async()=>{calls++;return 'missing'})
+    f.ctx.workingDirectory.get=()=>root
+    const input=reply('请按这个方案修复。')
+    await f.start(prompt)
+    const out=await f.run(input);f.stop()
+    assert.equal(calls,n,prompt);assert.equal(f.steers.length,n,prompt)
+    if (!n) {assert.deepEqual(out,input);assert.equal(f.task(),undefined)}
+    else assert.doesNotMatch(JSON.stringify(out),/按这个方案/)
+  }
+})
+
+test('开发中插问、报告进度、暂停与显式恢复沿用同一账；待交付时换措辞仍核实',async()=>{
+  const calls=[]
+  const f=fixture(async task=>{calls.push(task.state);return 'missing'})
+  await f.start();const state=f.task().state
+  for(const text of ['裁剪报错是哪个插件？','先汇报进度','说一下为什么卡住了','暂停一下，等我说继续']) {
+    await f.start(text)
+    const input=reply('正在排查采集插件。')
+    assert.deepEqual(await f.run(input),input,text);f.stop()
+    assert.equal(calls.length,0);assert.equal(f.steers.length,0)
+  }
+  f.payload.turn++
+  await f.start('现在怎么样了？');assert.deepEqual(await f.run(reply('仍在等待')),reply('仍在等待'));f.stop()
+  assert.equal(calls.length,0);assert.equal(f.steers.length,0)
+  f.payload.turn++
+  assert.ok((await f.start('继续')).messages.at(-1).content[0].text.includes(state))
+  for (const text of ['可以拿去用了','这里是最终结果','等评委回来再说']) {
+    assert.notDeepEqual(await f.run(reply(text)),reply(text));f.stop();f.stop()
+  }
+  assert.deepEqual(calls,[state,state,state]);assert.equal(f.steers.length,1)
+})
+
+test('只对真实的子代理等待让行，完成声明和无证据口头等待不能跳过 gate',async()=>{
+  const calls=[]
+  const f=fixture(async task=>{calls.push(task.state);return 'missing'})
+  const marker=(await f.start()).messages.at(-1),state=f.task().state
+  const events=reviewEvents(f.payload.agent.session,process.cwd(),marker)
+  events.spawn();await f.start('')
+  const input=reply('正在等待子代理返回。')
+  assert.deepEqual(await f.run(input),input);f.stop()
+  assert.equal(f.steers.length,0);assert.equal(calls.length,0)
+  const claim=reply('正在等待子代理返回。所有内容均可直接使用。')
+  assert.notDeepEqual(await f.run(claim),claim);f.stop()
+  assert.deepEqual(calls,[state]);assert.equal(f.steers.length,1)
+  events.answer('观察结果');await f.start('')
+  assert.notDeepEqual(await f.run(input),input);f.stop()
+  assert.deepEqual(calls,[state,state]);assert.equal(f.steers.length,1)
+})
+
+test('热重载后的 pre-step 只恢复真实同任务两次回信，待对照时不替换评委',async()=>{
+  const f=fixture(),marker=(await f.start()).messages.at(-1)
+  const h=reviewEvents(f.payload.agent.session,process.cwd(),marker)
+  h.spawn();h.answer('匿名首读');h.follow()
+  const states=[]
+  const fresh=fixture(async task=>{
+    states.push(task.state)
+    return task.reviewers.get('reader') ? '' : [{id:'risk.texture',title:'对照',status:'STALE',missingReview:[{name:'reader',stage:task.stages.get('reader')}]}]
+  })
+  fresh.payload.agent.session=f.payload.agent.session
+  fresh.ctx.get=()=>undefined
+  await fresh.start('');assert.notDeepEqual(await fresh.run(),chunks);fresh.stop()
+  assert.match(fresh.steers[0].content[0].text,/等对照回信/)
+  assert.doesNotMatch(fresh.steers[0].content[0].text,/换人|重开/)
+  h.answer('对照完成');await fresh.start('');assert.deepEqual(await fresh.run(),chunks);fresh.stop()
+  assert.deepEqual(states,[f.task().state,f.task().state]);assert.equal(fresh.steers.length,1)
+})
+
+test('接管提示已履行过一次，热重载不再为同一阻塞追加提醒',async()=>{
+  let gates=0
+  const verify=async()=>{gates++;return [{id:'core.verify',title:'核对',status:'PENDING'}]}
+  const f=fixture(verify), marker=(await f.start()).messages.at(-1)
+  await f.run();f.stop();assert.equal(f.steers.length,1)
+  const h=reviewEvents(f.payload.agent.session,process.cwd(),marker)
+  h.events.push({type:'user/message',seq:h.events.length,data:f.steers[0],surfaceOp:'append'})
+  const cold=fixture(verify);cold.payload.agent.session=f.payload.agent.session;cold.ctx.get=()=>undefined
+  await cold.start('');const result=await cold.run();cold.stop()
+  assert.equal(gates,2);assert.equal(cold.steers.length,0);assert.match(JSON.stringify(result),/停止自动续跑/)
+})
+
+test('同轮插问只放行当次解释，返回开发步骤后恢复核验',async()=>{
+  let calls=0
+  const f=fixture(async()=>{calls++;return 'missing'})
+  await f.start();const state=f.task().state
+  await f.start('为什么 runClient 还是旧图？')
+  assert.deepEqual(await f.run(reply('普通构建只读正式资源。')),reply('普通构建只读正式资源。'));f.stop()
+  assert.equal(calls,0);assert.equal(f.steers.length,0)
+  await f.start('继续修复模组贴图')
+  assert.equal(f.task().state,state);assert.notDeepEqual(await f.run(),chunks);f.stop()
+  assert.equal(calls,1);assert.equal(f.steers.length,1)
+})
+
+test('用户暂停后普通确认不恢复，带工作对象的明确继续仍使用原任务',async()=>{
+  let calls=0
+  const f=fixture(async()=>{calls++;return 'missing'})
+  await f.start();const state=f.task().state
+  await f.start('先暂停');await f.start('好的')
+  const input=reply('等你确认后再继续。')
+  assert.deepEqual(await f.run(input),input);f.stop();assert.equal(calls,0);assert.equal(f.steers.length,0)
+  f.payload.turn++;await f.start('继续修复 MC 模组里的缺图')
+  assert.equal(f.task().state,state);assert.notDeepEqual(await f.run(),chunks);f.stop()
+  assert.equal(calls,1);assert.equal(f.steers.length,1)
+})
+
+test('中断后插问再继续，重放同一工作区旧账的已完成委派',async()=>{
+  let gates=0
+  const f=fixture(async()=>{gates++; return 'missing'})
+  const marker=(await f.start()).messages.at(-1)
+  const h=reviewEvents(f.payload.agent.session,process.cwd(),marker)
+  h.spawn();h.answer('首读为石块');h.follow();h.answer('同样本明度一致')
+  await f.start('');assert.equal(f.task().reviewers.get('reader'),true)
+  const emit=(type,data)=>h.events.push({seq:h.events.length,type,data,surfaceOp:'append'})
+  emit('turn/end',{turn:1,reason:{kind:'interrupted'}});emit('turn/start',{turn:2});f.payload.turn=2
+  const question=(await f.start('为什么卡住？')).messages[0]
+  emit('user/message',{...question,role:'user'})
+  assert.deepEqual(await f.run(reply('正在确认原因')),reply('正在确认原因'));f.stop()
+  emit('turn/end',{turn:2,reason:{kind:'completed'}});emit('turn/start',{turn:3});f.payload.turn=3
+  const resumed=await f.start('继续')
+  for(const msg of resumed.messages) emit('user/message',{...msg,role:'user'})
+  await f.start('');assert.equal(f.task().state,marker.source.state)
+  assert.equal(f.task().reviewers.get('reader'),true);assert.equal(gates,0);assert.equal(f.steers.length,0)
+})
+
+test('图像未载入与待依赖保留阻塞，不自动要求改稿或重复换评委', async()=>{
+  for(const textureBlock of ['image','dependency']) {
+    const f=fixture(async()=>[{id:'risk.texture',title:'盲审',status:'BLOCKED',textureBlock}])
+    await f.start();const out=await f.run();f.stop();await f.run();f.stop()
+    assert.match(JSON.stringify(out),textureBlock==='image'?/加载|图片/:/依赖/)
+    assert.doesNotMatch(JSON.stringify(f.steers),/新评委|换人/);assert.ok(f.steers.length<=1)
+  }
+})
 
 test('missing ledger withholds replay without claiming a permission denial', async()=>{
   const f=fixture()
@@ -162,7 +336,7 @@ test('an unchanged correction stops even with successful tools, timestamps, and 
   const f=fixture(async()=>issue)
   const state=(await f.start()).messages.at(-1).content[0].text.match(/--state "([^"]+)"/)[1]
   await f.run(); f.stop()
-  f.listeners['tools/result']({agent:{id:'a'},name:'pwsh',arguments:{command:'status'}},{isError:false})
+  f.listeners['tools/result']?.({agent:{id:'a'},name:'pwsh',arguments:{command:'status'}},{isError:false})
   issue=issue.reverse().map(row=>({...row,status:'BLOCKED',note:'变更说明',time:'later'}))
   const out=await f.run();f.stop();f.stop()
   assert.match(JSON.stringify(out),/停止自动续跑/)
@@ -221,7 +395,8 @@ test('failed blind verdict is not a request for a new reviewer when other work r
   assert.match(out.find(c=>c.type==='text-delta').text,/核对回归.*待处理 1 项/)
   assert.doesNotMatch(f.steers[0].content[0].text,/新评委|send_message/)
   const halted=await f.run();f.stop()
-  assert.equal(f.steers.length,1);assert.match(halted.find(c=>c.type==='text-delta').text,/未通过：盲审.*停止自动续跑.*核对回归.*继续补验/)
+  assert.equal(f.steers.length,1);assert.match(halted.find(c=>c.type==='text-delta').text,/未通过.*停止自动续跑.*继续补验/)
+  assert.doesNotMatch(JSON.stringify(halted),/核对回归/)
 })
 
 test('tools, non-loop calls, other sessions, disabled and accepted replies pass unchanged',async()=>{
@@ -234,7 +409,7 @@ test('tools, non-loop calls, other sessions, disabled and accepted replies pass 
   assert.equal(n,0)
   assert.deepEqual(await f.run(),chunks);assert.equal(n,1)
   f.config.reviewGateEnabled={get:()=>false}; f.listeners['loader/volatile-update']()
-  assert.match(f.ctx.policy.text(),/自行选择/)
+  assert.equal(f.ctx.policy, undefined)
   assert.equal((await f.start()).messages.length,1)
   assert.deepEqual(await f.run(),chunks);assert.equal(n,1)
 })
@@ -353,7 +528,7 @@ async function workspace(t, prompt, initial = {}) {
   const py = process.env.MC_DSH_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
   const run = (action, args=[], input) => JSON.parse(execFileSync(py, ['-E','-s','-B','-X','utf8',cli,action,'--state',state,...args], {input}))
   run('init', ['--root',project,'--prompt',prompt])
-  return {f, project, hint, state, run}
+  return {f, project, hint, state, run, marker:messages.find(m=>m.source.kind==='minecraft-delivery-review')}
 }
 
 test('a verified A completion advances A+B to B+C even when discovery grows the list',async t=>{
@@ -474,7 +649,7 @@ test('light review accepts one record, then invalidates it after a change', asyn
 })
 
 test('texture signoff requires a real fresh named delegation and follow-up in this task', async t => {
-  const {f, project, state, run} = await workspace(t, 'MC 绘制方块纹理')
+  const {f, project, state, run, marker} = await workspace(t, 'MC 绘制方块纹理')
   const pixels = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64')
   const view = join(project,'tile.png')
   writeFileSync(view, pixels)
@@ -486,14 +661,13 @@ test('texture signoff requires a real fresh named delegation and follow-up in th
   const results = ['core.verify','risk.visual','risk.texture'].map(id=>({id,status:'PASS',note:'fixture review',
     expected:'tile', observed:'tile', evidence:[view,'receipt.json'],authors:['lead'],textureReview:'receipt.json'}))
   assert.equal(run('record',[],JSON.stringify({revision,results})).complete,true)
-  const tool = (name,args,isError=false,id='a') => f.listeners['tools/result']({agent:{id},name,arguments:args},{isError})
-  tool('subagent_fork',{name:'reader'}); tool('send_message',{agent:'reader'})
-  tool('subagent',{name:'reader'},false,'other'); tool('send_message',{agent:'reader'},false,'other')
+  const h=reviewEvents(f.payload.agent.session,project,marker)
+  await f.start('')
   assert.doesNotMatch(JSON.stringify(await f.run()), /已通过/); f.stop()
   assert.match(f.steers.at(-1).content[0].text,/risk.texture/)
-  tool('subagent',{name:'reader'}); tool('send_message',{agent:'reader'},true)
+  h.spawn();h.answer('匿名首读');h.follow();await f.start('')
   assert.doesNotMatch(JSON.stringify(await f.run()), /已通过/); f.stop()
-  tool('send_message',{agent:'reader'})
+  h.answer('画风对照');await f.start('')
   assert.deepEqual(await f.run(),chunks); f.stop()
   writeFileSync(join(project,'item.png'),pixels)
   writeFileSync(join(state,'next.json'),JSON.stringify({method:'subagent',reviewer:'second',

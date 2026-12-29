@@ -8,13 +8,18 @@ import re
 import shutil
 
 from .catalog import check_unique, graph, identity, refresh_links, resolve, snapshot, strings
-from .native import discover, provides, references, resource_id, validate_file
+from .native import discover, game_image, provides, references, resource_id, validate_file
+from .ownership import approval_rows, published_origin
 from .storage import preserve, proof_paths, receipts, reclaimable, recycle, state_info, storage_plan
 from .store import checked, digest, flush_dir, mutex, require, stamp, unique, write_json
-from .work import dirty, file_rows, lease, mark_duplicates, order_for, person, staged
+from .work import candidate_file, dirty, file_rows, lease, mark_duplicates, native_writes, order_for, person
 
 
-def gate(s, order, folder, reviewers):
+class ProtectedOverwrite(ValueError):
+    """An actual decision is outstanding on one or more protected originals."""
+
+
+def gate(s, order, folder, reviewers, *, textures_only=False):
     if __package__.startswith('scripts.'):
         from .. import mc_review
     else:
@@ -24,12 +29,21 @@ def gate(s, order, folder, reviewers):
     report, code = mc_review.main(['gate', '--candidate', '--workspace', str(s.root), '--state', str(folder)])
     require(report.get('work') == order['id'], '台账工作单不符')
     missing = [k for k, row in report['checks'].items() if row['status'] not in ('PASS', 'N/A')]
-    require(code == 0 and report['complete'] and not report.get('blocked'),
-            '验收未完成，保留工作稿：' + '；'.join(missing + report.get('blocked', []) + report.get('missing', [])))
     texture = report['checks'].get('risk.texture')
+    if textures_only:
+        require(texture and texture['status'] == 'PASS' and texture.get('textureSigned'), '先完成本版纹理独立盲审')
+        require(not report['blocked'] and not report['missing'] and not report['foreignFailures'],
+                '先解决工作单阻塞、缺件和归属问题')
+        report['texturesOnly'] = True
+    else:
+        require(code == 0 and report['complete'] and not report.get('blocked'),
+                '验收未完成，保留工作稿：' + '；'.join(missing + report.get('blocked', []) + report.get('missing', [])))
     if reviewers is not None and texture:
         required = {texture.get('textureReviewer'), *texture.get('textureSigned', {}).values()}
-        require(required <= set(reviewers), '未核实独立纹理委派和二次对照')
+        confirmed = {name for name in reviewers if isinstance(name, str)}
+        partial = {item.get('partial') for item in reviewers if isinstance(item, dict)}
+        confirmed.update(partial.intersection(texture.get('reusedAfterBlock', ())))
+        require(required <= confirmed, '未核实独立纹理委派和二次对照')
     return report
 
 
@@ -39,7 +53,9 @@ def _same_review(s, order, folder, report):
     require(ledger['revision'] == report['revision'] and (ledger.get('trial') or {}) == order.get('trialInputs', {}) and
             all(report['checks'][key].get('time') == row['time'] for key, row in latest.items()),
             '核销结果已变化，请重新核对本轮 gate')
-    for row in report['checks'].values():
+    for key, row in report['checks'].items():
+        if report.get('texturesOnly') and key != 'risk.texture':
+            continue
         for path, sha in row.get('evidence', {}).items():
             if Path(path).is_absolute():
                 require(digest(Path(path)) == sha, '验收证据已变化，请重新核销')
@@ -96,7 +112,8 @@ def finish_tracking(s, args, actor, folder, reviewers):
             a['acceptance'] = dict(status='PASS', revision=report['revision'], evidence=evidence)
             a['status'] = 'published'
             a['history'][-1]['acceptance'] = a['acceptance']
-            order['events'].append(s.event(actor, 'accept', asset=a['id'], version=a['version']))
+            a['modified'] = s.event(actor, 'accept', asset=a['id'], version=a['version'])
+            order['events'].append(a['modified'])
             accepted.append(a['id'])
         return dict(work=order['id'], verified=_record_writes(s, order, folder, report, actor), accepted=accepted)
 
@@ -127,8 +144,39 @@ def _validate_native(s, target, rows, folder, host):
     outputs = {(str(Path(f['path'])), f['sha256']) for r in observed if r['revision'] == n['revision']
                for f in r.get('files', [])}
     for row in rows:
+        if row['copy'] and any(path == row['copy'] for path, _ in outputs):
+            require(Path(row['copy']).is_file(), '已导出的工作稿缺失：' + row['path'])
+        if row['changed'] and row['role'] == 'native':
+            require(native_writes(observed, s.file(row['path']), row['base'], row['sha256'], n['revision']),
+                    '缺少本次托管源的原生写入回执：' + row['path'])
         if row['changed'] and (row['role'] == 'export' or n['tool'] == 'pixel_bench' and row['role'] == 'source'):
             require((row['copy'], row['sha256']) in outputs, '缺少这一版本的原生导出回执：' + row['path'])
+
+
+def _texture_scope(s, rows, candidates, report, ledger):
+    """只接入逐件通过的游戏贴图及其配套画源，不放行混合组或工程文件。"""
+    reviewed = report['checks']['risk.texture'].get('riskTargets', {})
+    # 展示为 STALE 的旧失败也保留。只有实际换图后才允许接入复测，终验仍须新结果。
+    latest = {r['id']: r for r in ledger['history'] if r['id'] in report['checks']}
+    for failure in latest.values():
+        if failure['status'] in ('FAIL', 'BLOCKED'):
+            require(failure['status'] == 'FAIL' and 'failedTextures' in failure and any(
+                r['changed'] and r['path'] in reviewed and failure['failedTextures'].get(r['path']) != r['sha256']
+                for r in rows), '仍有失败或受阻，先核实并解决原问题')
+    exports = set()
+    for row in rows:
+        if not row['changed']:
+            continue
+        name = row['path']
+        if row['role'] == 'source' and s.file(name).is_relative_to(s.library) and name.lower().endswith(
+                ('.pixel.json', '.ase', '.aseprite', '.psd', '.psb', '.kra', '.xcf')):
+            continue
+        require(row['role'] == 'export' and game_image(name) and
+                reviewed.get(name) == row['sha256'], '仅可先提交已盲审的贴图导出及配套画源：' + name)
+        exports.add(row['asset'])
+    require(exports == candidates.keys(), '每件资产均须有本版已盲审的贴图导出')
+    for aid, update in candidates.items():
+        require(update['explicit'] == s.assets[aid]['explicit'], '依赖映射变更须完整验收后提交')
 
 
 def validate(s, g, order, args, report, folder, host):
@@ -145,7 +193,7 @@ def validate(s, g, order, args, report, folder, host):
         changed_source = any(r['changed'] and r['role'] in ('source', 'native') for r in own) or target['native'] != a.get('native')
         files, refs, sprites = [], set(), set()
         for f, row in zip(target['files'], own, strict=True):
-            path, source = f['path'], staged(s, f)
+            path, source = f['path'], candidate_file(s, f)
             require(row['current'] == f.get('observed', f['sha256']), '发现外部修改，双方成果已保留：' + path)
             require(row['sha256'] and (f['selected'] or not row['changed']), '缺失或越过所选文件：' + path)
             validate_file(source, path, f['role'])
@@ -158,13 +206,17 @@ def validate(s, g, order, args, report, folder, host):
                 require(isinstance(reason, str) and reason.strip(), '请同步导出或逐文件说明原版仍适用：' + path)
             refs.update(references(source, path))
             sprites.update(provides(source, path))
-            files.append(dict(path=path, role=f['role'], sha256=row['sha256'], size=source.stat().st_size))
+            files.append(dict(path=path, role=f['role'], sha256=row['sha256'], size=source.stat().st_size,
+                              origin=published_origin(s, a, f)))
         if (any(r['changed'] for r in own) or a.get('native') != target['native'] or a['explicit'] != target['explicit']
                 or any(f.get('added') for f in target['files'])):
             candidates[aid] = dict(files=files, native=target['native'], explicit=target['explicit'],
                                    references=sorted(refs), provides=sorted(sprites))
-    if any(r['changed'] and r['base'] for r in rows):
-        require(g.get('approved') == stamp(rows), '覆盖正式版需用户核对 plan 并 authorize；工作稿变化后须重新确认')
+    if report.get('texturesOnly'):
+        _texture_scope(s, rows, candidates, report, ledger)
+    manual = approval_rows(s, g, rows)
+    if manual:
+        raise ProtectedOverwrite('仅以下受保护或来源未确认的原件需用户 authorize：' + '、'.join(r['path'] for r in manual))
     available = {rid for aid in g['targets'] for rid in identity({**s.assets[aid], **candidates.get(aid, {})})}
     discovered = None
     for aid, update in candidates.items():
@@ -300,7 +352,8 @@ def _publish(s, g, order, args, actor, report, rows, candidates):
                      for aid, update in candidates.items())
         require(used + max(0, growth) <= s.policy['maxBytes'], '发布和历史保留会超过空间上限，保留现有工作稿')
     event = s.event(actor, 'commit', work=order['id'], summary=args['summary'], unchanged=args.get('unchanged', {}))
-    evidence = {p: h for row in report['checks'].values() for p, h in row.get('evidence', {}).items()}
+    checks = [report['checks']['risk.texture']] if report.get('texturesOnly') else report['checks'].values()
+    evidence = {p: h for row in checks for p, h in row.get('evidence', {}).items()}
     order['evidence'] = sorted(set(order.get('evidence', ())) | set(evidence))
     for aid, update in candidates.items():
         a = s.assets[aid]
@@ -308,8 +361,10 @@ def _publish(s, g, order, args, actor, report, rows, candidates):
             order.setdefault('nativeInputs', {}).update({f['path']: stamp(update['native']) for f in update['files']})
         a.update(update, version=a['version']+1, status='published',
                  acceptance=dict(status='PASS', revision=report['revision'], evidence=evidence))
+        if report.get('texturesOnly'):
+            a['acceptance']['scope'] = 'risk.texture'
         check_unique(s, a)
-    refresh_links(s)
+    refresh_links(s, actor=actor)
     for aid in candidates:
         snapshot(s.assets[aid], event)
     for row in rows:
@@ -334,7 +389,7 @@ def _publish(s, g, order, args, actor, report, rows, candidates):
             _finish(s, journal, False)
         raise
     _finish(s, journal, True)
-    return dict(work=order['id'], published={aid: s.assets[aid]['version'] for aid in candidates},
+    return dict(work=order['id'], updatedAt=event['time'], published={aid: s.assets[aid]['version'] for aid in candidates},
                 affected=sorted({i for aid in candidates for i in graph(s, aid, reverse=True)} - candidates.keys()),
                 revision=report['revision'])
 
@@ -345,15 +400,18 @@ def commit(s, args, actor, folder, reviewers):
     lease(order, actor, args.get('token'))
     try:
         # The potentially expensive full-project scan never runs inside a catalog write transaction.
-        report = gate(s, order, folder, reviewers)
+        report = gate(s, order, folder, reviewers, textures_only=args.get('texturesOnly', False))
         with mutex(folder / 'review.lock'), mutex(s.lock):
             s.load()
             require(not s.warning and not s.pending.exists(), '请先恢复索引或中断发布')
             order = order_for(s, args['work'])
             g = lease(order, actor, args['token'])
             rows, candidates = validate(s, g, order, args, report, folder, reviewers is not None)
-            _record_writes(s, order, folder, report, actor)
+            if not report.get('texturesOnly'):
+                _record_writes(s, order, folder, report, actor)
             result = _publish(s, g, order, args, actor, report, rows, candidates)
+            if report.get('texturesOnly'):
+                result['texturesOnly'] = True
     except (OSError, ValueError) as exc:
         with mutex(s.lock):
             s.load()
@@ -363,7 +421,9 @@ def commit(s, args, actor, folder, reviewers):
                 except ValueError:
                     pass
                 else:
-                    failed.update(state='rework', reason=str(exc))
+                    failed.update(state='rework', reason=str(exc),
+                                  textureApproval=bool(args.get('texturesOnly') and isinstance(exc, ProtectedOverwrite)),
+                                  reasonKind='approval' if isinstance(exc, ProtectedOverwrite) else 'validation')
                     s.save()
         raise
     try:

@@ -69,15 +69,14 @@ class DshTests(unittest.TestCase):
         script.write_text(f"""
 const assert = (await import('node:assert/strict')).default
 const {{ apply }} = await import('./scripts/dsh/index.js')
-let listener, remote = false, dispose, section
+let listener, gate, remote = false, dispose
 const session = {{ id: 'session', header: {{}} }}
 const agent = {{ id: 'session', session }}
 const directory = {json.dumps(str(project))}
 const ctx = {{
-  systemPrompt: {{ section(value) {{ section = value }} }},
   effect(setup) {{ dispose = setup() }},
   on(name, fn, options) {{
-    if (name === 'agent/pre-step') {{ if (options?.prepend) listener = fn }}
+    if (name === 'agent/pre-step') {{ if (options?.prepend) listener = fn; else gate = fn }}
     else if (['agent/disposed','agent/turn-stopping','llm/stream','loader/volatile-update','tools/result'].includes(name)) return
     else assert.fail(`unexpected event: ${{name}}`)
   }},
@@ -89,17 +88,23 @@ const ctx = {{
 let pixel = '自动', resolution, enabled
 apply(ctx, {{ pixelStyle: {{ get: () => pixel }}, modelResolution: {{ get: () => resolution }},
   modelResolutionEnabled: {{ get: () => enabled }} }})
-assert.match(section.text({{session}}), /16x 80%、32x 10%、64x 7.5%、128x 2.5%/)
-resolution = '24:100,32:5'
-assert.match(section.text({{session}}), /硬锁定为 24x/)
-assert.doesNotMatch(section.text({{session}}), /32x/)
-enabled = false
-assert.match(section.text({{session}}), /偏向已关闭/)
-assert.doesNotMatch(section.text({{session}}), /[0-9]+x|--expect-x|硬锁定为/)
-enabled = true
-assert.match(section.text({{session}}), /硬锁定为 24x/)
-resolution = undefined
 const msg = text => ({{ id: `u-${{text}}`, source: {{ kind: 'user' }}, role: 'user', content: [{{ type: 'text', text }}] }})
+let turn = 0
+const density = async (text='Minecraft 制作模型贴图') => {{
+  const messages = [msg(text)]
+  const out = await gate({{agent,messages,turn:++turn}}, async () => ({{kind:'enter',messages}}))
+  return out.messages.find(m=>m.source.kind==='minecraft-model-resolution')?.content[0].text ?? ''
+}}
+assert.match(await density(), /16x 80%、32x 10%、64x 7.5%、128x 2.5%/)
+resolution = '24:100,32:5'
+assert.match(await density(), /硬锁定为 24x/)
+assert.doesNotMatch(await density(), /32x/)
+enabled = false
+assert.equal(await density(), '')
+enabled = true
+assert.match(await density(), /硬锁定为 24x/)
+assert.equal(await density('给 MC 物品画一张独立图标'), '')
+resolution = undefined
 const run = async (message, decision = {{ kind: 'enter', messages: [message], startsRequestSeries: true }}, signal = new AbortController().signal) =>
   listener({{ agent, messages: [message], signal }}, async () => decision)
 const first = msg('Minecraft NeoForge 1.21.1 机器存储物品，右键打开界面')

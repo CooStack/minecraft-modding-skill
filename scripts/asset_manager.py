@@ -9,14 +9,14 @@ import sys
 import zlib
 
 if __package__:
-    from .mc_assets import catalog, publish, storage, work
+    from .mc_assets import catalog, publish, reading, storage, work
     from .mc_assets.store import Store, digest, relative, require, safe_name
 else:
-    from mc_assets import catalog, publish, storage, work
+    from mc_assets import catalog, publish, reading, storage, work
     from mc_assets.store import Store, digest, relative, require, safe_name
 
 
-QUERIES = {'search', 'list', 'inspect', 'locate', 'dependencies', 'history', 'status', 'scan', 'plan'}
+QUERIES = {'search', 'list', 'inspect', 'locate', 'read', 'dependencies', 'history', 'status', 'scan', 'plan'}
 EDITS = {'renew', 'delegate', 'native', 'scratch', 'link', 'unlink', 'release'}
 ACTIONS = sorted(QUERIES | EDITS | {'create', 'checkout', 'track', 'commit', 'recover', 'repair', 'archive',
                                     'restore', 'rename', 'cleanup', 'pin', 'authorize', 'takeover', 'configure'})
@@ -24,7 +24,7 @@ ACTIONS = sorted(QUERIES | EDITS | {'create', 'checkout', 'track', 'commit', 're
 
 def human_only(action, args):
     return (action in ('authorize', 'takeover', 'configure') or action == 'pin' and args.get('keep') is False
-            or action == 'repair' and args.get('adopt') or action == 'cleanup' and args.get('apply') and args.get('history'))
+            or action == 'repair' and args.get('adopt') or action == 'cleanup' and args.get('apply') and args.get('history') is True)
 
 
 def _metadata(s, action, args, actor):
@@ -36,7 +36,7 @@ def _metadata(s, action, args, actor):
         return {'policy': s.policy}
     if action == 'create':
         a = catalog.register(s, args, actor, import_existing=args.get('register') is True)
-        catalog.refresh_links(s)
+        catalog.refresh_links(s, actor=actor)
         if a['history']:
             a['history'][-1]['dependencies'] = a['dependencies']
     else:
@@ -70,7 +70,12 @@ def _metadata(s, action, args, actor):
         else:
             raise ValueError('不支持的操作')
         a['modified'] = s.event(actor, action)
-    return catalog.query(s, 'inspect', {'asset': a['id']})
+    result = catalog.query(s, 'inspect', {'asset': a['id']})
+    if action == 'create' and not a['version']:
+        result['next'] = 'checkout'
+    if action == 'pin':
+        result.update(pinnedVersion=h['version'], keep=h['keep'])
+    return result
 
 
 def _track(s, args, actor, folder):
@@ -91,7 +96,9 @@ def execute(root, action, args=None, *, actor=None, state=None, user=False, revi
     """One entry for CLI and DSH; caller authority is not read from action parameters."""
     args = {} if args is None else args
     require(action in ACTIONS and isinstance(args, dict), '请选择有效操作和 JSON 对象参数')
-    for k in ('apply', 'history', 'adopt', 'keep', 'park', 'register', 'finish', 'rebase'):
+    for k in ('apply', 'history', 'adopt', 'keep', 'park', 'register', 'finish', 'rebase', 'prepareExport', 'prepareEdit', 'texturesOnly'):
+        if k == 'history' and action == 'cleanup' and args.get(k) == 'agent':
+            continue
         require(k not in args or type(args[k]) is bool, k + ' 必须为布尔值')
     require(not human_only(action, args) or user, '需要用户核对并确认，智能体无权代签')
     folder = Path(state).resolve() if state else None
@@ -105,8 +112,10 @@ def execute(root, action, args=None, *, actor=None, state=None, user=False, revi
             if action != 'scan':
                 raise
             from_source = [dict(row, path=s.logical(row['path'])) for row in catalog.discover(s.root, s.library)]
-            return dict(warning=str(exc), files=from_source, recoverIndex=True)
-        if action == 'status':
+            return reading.annotate_query(s, action, dict(warning=str(exc), files=from_source, recoverIndex=True))
+        if action == 'read':
+            result = reading.read_asset(s, args)
+        elif action == 'status':
             result = work.status(s, args)
         elif action == 'plan':
             result = work.work_plan(s, work.order_for(s, args['work']))
@@ -121,7 +130,7 @@ def execute(root, action, args=None, *, actor=None, state=None, user=False, revi
             result['warning'] = s.warning
         if s.pending.exists():
             result['interruptedPublication'] = True
-        return result
+        return reading.annotate_query(s, action, result)
     if folder:
         storage.state_info(s.root, folder)
     if action == 'checkout':
@@ -157,6 +166,10 @@ def main(*, confirmed=False):
     p.add_argument('--query', help='中文名、别名、文件路径或资源 ID')
     p.add_argument('--asset')
     p.add_argument('--work')
+    p.add_argument('--version', type=int, help='read：已保留的版本号')
+    p.add_argument('--path', help='read：已登记的逻辑文件路径')
+    p.add_argument('--offset', type=int)
+    p.add_argument('--limit', type=int)
     p.add_argument('--session', default=os.getenv('DSH_SESSION_ID', 'local'))
     p.add_argument('--agent', default='lead')
     p.add_argument('--host', action='store_true', help=argparse.SUPPRESS)
@@ -170,7 +183,8 @@ def main(*, confirmed=False):
         p.error('请选择操作')
     args = json.load(sys.stdin) if ns.args == '-' else json.loads(ns.args or '{}')
     require(isinstance(args, dict), 'args 必须为 JSON 对象')
-    args.update({k: v for k in ('query', 'asset', 'work') if (v := getattr(ns, k))})
+    args.update({k: v for k in ('query', 'asset', 'work', 'version', 'path', 'offset', 'limit')
+                 if (v := getattr(ns, k)) is not None})
     manual = human_only(ns.action, args)
     if manual:
         require(sys.stdin.isatty() and sys.stdout.isatty(), '此操作必须由用户在交互终端或 DSH 原生命令中确认')

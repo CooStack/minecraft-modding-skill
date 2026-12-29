@@ -55,15 +55,6 @@ export function resolutionContext(value, workspace = '') {
   return scope + `首选分布：${weights}。本工作区首选 ${preferred.x}x；已有系列优先保持一致。可按实际需求在 16x–128x 间选中间值，相近时优先精确节点。按各面 UV 跨度和模型边长换算密度。`
 }
 
-export function registerResolution(ctx, config) {
-  ctx.systemPrompt.section({
-    name: 'minecraft-model-resolution', order: 500,
-    text: ({ session }) => config.modelResolutionEnabled?.get() === false
-      ? 'Minecraft-Modding-Guide 的模型 UV 分辨率偏向已关闭。忽略本偏好的默认分布、已存节点和此前的锁定，按当前任务与项目要求选择密度。'
-      : resolutionContext(config.modelResolution?.get(), session?.header.cwd ?? ''),
-  })
-}
-
 export function styleContext(config) {
   const selected = []
   for (const [key, [label, ...options]] of Object.entries(styles)) {

@@ -1,12 +1,15 @@
 """Work orders outlive sessions. Lease credentials never occur in query results."""
 from __future__ import annotations
 
+import os
+from pathlib import Path
 import secrets
 import shutil
 import time
 
 from .catalog import active, check_native, check_unique, editing, file_info, graph, page, public_lock, resolve, strings
 from .native import normalize_native
+from .ownership import approval_rows, native_locked
 from .storage import preserve, receipts, scratch, state_info, unpack
 from .store import digest, relative, require, safe_name, stamp, unique
 
@@ -65,6 +68,7 @@ def issue(g, actor, args):
     g.update(key=stamp(token), resume=stamp(resume), holder=dict(actor), expires=deadline(args),
              epoch=g.get('epoch', 0)+1, state='preparing')
     g.pop('approved', None)
+    g.pop('approvedProtected', None)
     return dict(token=token, resumeKey=resume)
 
 
@@ -81,13 +85,33 @@ def staged(s, f):
     return s.temp_file(f['copy']) if f.get('copy') else s.file(f['path'])
 
 
+def candidate_file(s, f):
+    """An unfilled native export slot is not a deletion of the last accepted file."""
+    path = staged(s, f)
+    if f.get('fresh') and f['sha256'] and not path.exists():
+        return s.file(f['path'])
+    return path
+
+
+def native_output(handle, item, *, include_restore=False):
+    tool = (handle or {}).get('tool')
+    return bool(item.get('copy') and (include_restore or not item.get('restore')) and (
+        tool in ('pixel_bench', 'blockbench') and item['role'] == 'export' or
+        tool == 'pixel_bench' and item['role'] == 'source' and item['path'].lower().endswith('.pixel.json')))
+
+
+def protected_native(s, group):
+    return [f['path'] for aid, target in group['targets'].items() for f in target['files']
+            if native_locked(s, group, aid, f)]
+
+
 def file_rows(s, group):
     rows = []
     for aid, target in group['targets'].items():
         for f in target['files']:
             path = f['path']
             candidate = staged(s, f)
-            actual = digest(candidate)
+            actual = digest(candidate_file(s, f))
             rows.append(dict(asset=aid, path=path, role=f['role'], base=f['sha256'], sha256=actual,
                              current=digest(s.file(path)), selected=f['selected'],
                              copy=str(candidate) if f['selected'] else None, changed=actual != f['sha256']))
@@ -108,7 +132,10 @@ def materialize(s, group):
                 continue
             path = staged(s, f)
             path.parent.mkdir(parents=True, exist_ok=True)
-            if f.get('restore'):
+            if native_output(target['native'], f):
+                require(not path.exists(), '原生导出目标已占用，请重新核对工作稿')
+                f['fresh'] = True
+            elif f.get('restore'):
                 with path.open('xb') as output:
                     unpack(s, f['restore'], output)
             elif sha:
@@ -144,11 +171,12 @@ def checkout(s, args, actor, folder):
             # Stop before repeated edits could turn this safety requirement into unbounded full copies.
             native = [f for f in a['files'] if f['role'] == 'native' and f['sha256'] and (not paths or f['path'] in paths)]
             if native and any(not s.object(f['sha256']).is_file() for f in native):
-                held = {f['sha256'] for h in a['history'][:-1] if not h.get('pruned') and not h['keep']
-                        for f in h['files'] if f['role'] == 'native' and s.object(f['sha256']).is_file()}
-                require(len(held) <= s.policy['historyLimit'] * len(native),
-                        '原生工程待保护的历史已满，请用户核对 cleanup history=true 或调整保留策略')
-            additions = [dict(file_info(s, f), added=True) for f in args.get('addFiles', [])]
+                held = {h['version'] for h in a['history'][:-1] if not h.get('pruned') and not h['keep']
+                        and any(f['role'] == 'native' and f['sha256'] and s.object(f['sha256']).is_file()
+                                for f in h['files'])}
+                require(len(held) <= s.policy['historyLimit'],
+                        '历史已满，先预览并按计划回收 history:agent 的可回收旧版；仍不足时保留现场')
+            additions = [dict(file_info(s, f), added=True, introduced=time.time()) for f in args.get('addFiles', [])]
             if additions:
                 check_unique(s, dict(a, files=a['files'] + additions))
             explicit = a['explicit']
@@ -188,7 +216,8 @@ def checkout(s, args, actor, folder):
         require(not paths - found, 'paths 中包含不属于该组的文件')
         if s.policy['maxBytes']:
             from .storage import storage_plan
-            size = sum(f.get('restoreSize', f['size']) for t in group['targets'].values() for f in t['files'] if f.get('copy'))
+            size = sum(f.get('restoreSize', f['size']) for t in group['targets'].values() for f in t['files']
+                       if f.get('copy') and not native_output(t['native'], f))
             require(storage_plan(s, {})['usage']['total'] + size <= s.policy['maxBytes'],
                     '提取后将超过空间上限，先预览 cleanup 或请用户调整限额')
         credentials = issue(group, actor, args)
@@ -202,11 +231,15 @@ def checkout(s, args, actor, folder):
             group = lease(order, actor, credentials['token'], allow_preparing=True)
             group.update(state='editing', ready=True)
             for aid, t in group['targets'].items():
+                for f in t['files']:
+                    if native_output(t['native'], f):
+                        f['fresh'] = True
                 if t['explicit'] != s.assets[aid]['explicit']:
                     order.setdefault('trialInputs', {}).update({f['path']: stamp([gid, t['explicit']]) for f in t['files']})
             rows = file_rows(s, group)
             require(all(r['base'] == r['current'] for r in rows), '提取时原件变化，请保留工作现场并核对')
             return {**public_lock(order, group), **credentials, 'files': rows,
+                    'protectedNative': protected_native(s, group),
                     'scratch': str(s.temp_file(oid+'/scratch')), 'dependencies': group['dependencies']}
     except BaseException:
         with s.edit():
@@ -230,9 +263,13 @@ def status(s, args):
             row = public_lock(order, g)
             if g['state'] not in ('released', 'committed'):
                 row['files'] = file_rows(s, g)
+                row['protectedNative'] = protected_native(s, g)
+                row['protectedOverwrites'] = ([f['path'] for f in approval_rows(s, g, row['files'])]
+                                              if active(g) and g['state'] != 'preparing' else [])
                 row['dirty'] = dirty(s, g, row['files'])
                 row['native'] = {i: t['native'] for i, t in g['targets'].items() if t['native']}
-                if g.get('reason'):
+                legacy_prompt = g.get('reason') == '覆盖正式版需用户核对 plan 并 authorize；工作稿变化后须重新确认'
+                if g.get('reason') and (row['protectedOverwrites'] or not (legacy_prompt or g.get('reasonKind') == 'approval')):
                     row['reason'] = g['reason']
             locks.append(row)
         if aid and not locks:
@@ -246,12 +283,15 @@ def status(s, args):
 
 
 def work_plan(s, order):
-    files, leases, native, dependencies = [], [], {}, {}
+    files, leases, native, dependencies, protected = [], [], {}, {}, []
     for g in order['groups'].values():
         if g['state'] in ('committed', 'released'):
             continue
         leases.append(public_lock(order, g))
-        files.extend(file_rows(s, g))
+        rows = file_rows(s, g)
+        files.extend(rows)
+        if active(g) and g['state'] != 'preparing':
+            protected.extend(approval_rows(s, g, rows))
         for aid, target in g['targets'].items():
             dependencies[aid] = target['explicit']
             if target['native']:
@@ -259,6 +299,9 @@ def work_plan(s, order):
     require(leases, '工作单没有未完成的资产组')
     data = dict(work=order['id'], groups=leases, files=files, native=native, dependencies=dependencies, links=order['links'],
                 overwrites=[f['path'] for f in files if f['base'] and f['selected'] and f['changed']],
+                needsRecovery=any(l['state'] not in ('editing', 'rework') for l in leases),
+                inPlaceEdits=[r['path'] for r in protected if r['role'] == 'native' and not r['changed']],
+                protectedOverwrites=[r['path'] for r in protected],
                 historyPolicy=s.policy)
     return dict(**data, plan=stamp(data))
 
@@ -270,8 +313,20 @@ def user_action(s, action, args, actor):
     pending = [g for g in order['groups'].values() if g['state'] not in ('committed', 'released')]
     if action == 'authorize':
         for g in pending:
-            require(active(g), '请先恢复过期的工作单后复核授权')
-            g['approved'] = stamp([row for row in plan['files'] if row['asset'] in g['targets']])
+            protected = [r for r in plan['files'] if r['asset'] in g['targets'] and r['path'] in plan['protectedOverwrites']]
+            if protected:
+                require(active(g), '请先恢复过期的工作单后复核授权')
+                for row in protected:
+                    if row['path'] in plan['inPlaceEdits']:
+                        aid = row['asset']
+                        f = next(f for f in g['targets'][aid]['files'] if f['path'] == row['path'])
+                        f['editPermit'] = stamp([g['epoch'], aid, f['path'], f['sha256']])
+                        f.pop('prepareEdit', None)
+                changes = [r for r in protected if r['changed']]
+                if changes:
+                    g['approvedProtected'] = stamp(changes)
+        if not plan['protectedOverwrites']:
+            return dict(work=order['id'], action=action, required=False)
     else:
         # Protect *every* selected draft first. A single failure leaves all credentials in force.
         for g in pending:
@@ -281,10 +336,11 @@ def user_action(s, action, args, actor):
                     if f['selected']:
                         path = staged(s, f)
                         sha = digest(path)
-                        require(sha or not f['sha256'] or not g.get('ready'), f'缺失待保护文件：{path}')
+                        require(sha or not f['sha256'] or f.get('fresh') or not g.get('ready'), f'缺失待保护文件：{path}')
                         if sha:
                             preserve(s, path, sha)
                             f['protected'] = sha
+                            f['protectedAt'] = path.stat().st_mtime
         require(plan['plan'] == work_plan(s, order)['plan'], '保护期间工作稿已变化，未接管')
         order.update(owner=dict(actor), delegates=[])
         for g in pending:
@@ -323,8 +379,8 @@ def recover_order(s, args, actor, folder):
                     order['temp'][f['copy']] = dict(kind='creation', sha256=digest(staged(s, f)))
                 if not f.get('added'):
                     f.update(current_files[f['path']])
-                f.pop('observed', None)
-                f.pop('protected', None)
+                for transient in ('observed', 'observedAt', 'protected', 'protectedAt', 'fresh', 'exported', 'prepareEdit', 'editPermit'):
+                    f.pop(transient, None)
                 if f.get('copy'):
                     f['copy'] = f'{order["id"]}/{episode}/files/{f["path"]}'
                     if current_asset['version'] != target['version']:
@@ -350,19 +406,24 @@ def recover_order(s, args, actor, folder):
             if f.get('protected'):
                 with current.open('xb') as out:
                     unpack(s, f['protected'], out)
+                if 'protectedAt' in f:
+                    os.utime(current, (f['protectedAt'], f['protectedAt']))
             elif previous.is_file():
+                modified_ns = previous.stat().st_mtime_ns
                 with previous.open('rb') as src, current.open('xb') as dest:
                     shutil.copyfileobj(src, dest)
+                os.utime(current, ns=(modified_ns, modified_ns))
             elif f['sha256'] and g['state'] in ('interrupted', 'preparing'):
                 with path.open('rb') as src, current.open('xb') as dest:
                     shutil.copyfileobj(src, dest)
             else:
-                require(not f['sha256'], '工作稿缺失，未恢复：' + str(previous))
+                require(not f['sha256'] or f.get('fresh'), '工作稿缺失，未恢复：' + str(previous))
             if previous.exists():
                 order['temp'][f['copy']] = dict(kind='duplicate' if digest(previous) == digest(current) else 'creation',
                                                 original=f['path'], sha256=digest(previous))
             f['copy'] = next_copy
             f.pop('protected', None)
+            f.pop('protectedAt', None)
     if person(order['owner']) == person(g['holder']) and args.get('resumeKey'):
         order['owner'] = dict(actor)
     if prior_drafts:
@@ -378,7 +439,71 @@ def recover_order(s, args, actor, folder):
     g.update(state='editing', ready=True)
     order['events'].append(s.event(actor, 'recover', group=g['id'], priorDrafts=prior_drafts))
     return {**public_lock(order, g), **credentials, 'files': file_rows(s, g), 'priorDrafts': prior_drafts,
+            'protectedNative': protected_native(s, g),
             'scratch': str(s.temp_file(order['id']+'/scratch'))}
+
+
+def _export_slots(s, order, target, handle, prepare, records):
+    """Rotate related outputs together. Never repurpose or remove a prior draft."""
+    outputs = [f for f in target['files'] if native_output(handle, f, include_restore=prepare)]
+    values = {f['path']: digest(staged(s, f)) for f in outputs}
+    recorded = {Path(item['path']) for r in records for item in r.get('files', [])}
+    for f in outputs:
+        if staged(s, f) in recorded:
+            f['exported'] = True
+    rotate = {f['path'] for f in outputs if (prepare and (values[f['path']] or f.get('exported'))) or
+              (values[f['path']] and not f.get('fresh') and values[f['path']] == f['sha256'] and not f.get('exported'))}
+    # Animation sidecars are derived from the same target basename by the editor.
+    if handle['tool'] == 'pixel_bench':
+        pairs = {p.removesuffix('.mcmeta') for p in rotate}
+        rotate.update(p for p in values if p.removesuffix('.mcmeta') in pairs)
+    exports = {}
+    slot = unique('export-')
+    for f in outputs:
+        name = f['path']
+        if name in rotate:
+            sha = values[name]
+            if sha:
+                order['temp'][f['copy']] = dict(kind='duplicate' if sha == f['sha256'] else 'creation',
+                                                original=name, sha256=sha)
+            f['copy'] = f'{order["id"]}/{slot}/files/{name}'
+            for key in ('restore', 'restoreSize', 'exported'):
+                f.pop(key, None)
+            path = staged(s, f)
+            require(not path.exists(), '原生导出目标已占用，请重新核对工作稿')
+            path.parent.mkdir(parents=True, exist_ok=True)
+        path = staged(s, f)
+        if not path.exists():
+            require(not f.get('exported'), '已导出的工作稿缺失，请核对：' + name)
+            f['fresh'] = True
+            exports[name] = str(path)
+        else:
+            f.pop('fresh', None)
+            f['exported'] = True
+    return exports
+
+
+def native_writes(records, path, base, current, revision):
+    """Read-only inspections cannot turn a change on disk into an editor write."""
+    sha = base
+    for r in records:
+        for item in r.get('files', []):
+            if (item.get('managed') and Path(item['path']) == path and
+                    (sha and item.get('before') == sha or not sha and item.get('created'))):
+                sha = item['sha256']
+        if r['revision'] == revision and sha == current:
+            return True
+    return False
+
+
+def reopened_source(s, target, handle, records):
+    # Reopening a closed Blockbench tab can issue a new UUID. Only the same registered
+    # source loaded at its exact pre-edit digest justifies this change of handle.
+    if target['native']['tool'] != 'blockbench' or handle['tool'] != 'blockbench':
+        return False
+    originals = {(s.file(f['path']), f.get('observed', f['sha256'])) for f in target['files']
+                 if f['role'] == 'native' and f['path'].lower().endswith('.bbmodel') and f.get('observed', f['sha256'])}
+    return any((Path(r['loaded']['path']), r['loaded']['sha256']) in originals for r in records if r.get('loaded'))
 
 
 def native_edit(s, order, group, args, folder, host):
@@ -387,19 +512,39 @@ def native_edit(s, order, group, args, folder, host):
     target = group['targets'][aid]
     handle = normalize_native(args['native'])
     before = target['native']
-    require(not before or all(before[k] == handle[k] for k in ('tool', 'project')), '请沿用原生工程，不得另起无关副本')
-    check_native(s, aid, handle)
+    recent = []
     if host and handle['tool'] in ('blockbench', 'pixel_bench'):
         recent = [r for r in receipts(folder, 'native.jsonl') if r['tool'] == handle['tool'] and r['project'] == handle['project']]
+    if before and (before['tool'], before['project']) != (handle['tool'], handle['project']):
+        require(reopened_source(s, target, handle, recent),
+                '请沿用原生工程；关闭后重开须有同一托管源的 bb_load 回执')
+    check_native(s, aid, handle)
+    if host and handle['tool'] in ('blockbench', 'pixel_bench'):
         require(recent and recent[-1]['revision'] == handle['revision'], '请先在原生工具读取当前工程版本并核对回执')
     for f in target['files']:
         if f['role'] == 'native' and f['selected']:
             path = s.file(f['path'])
-            require(path.is_file(), '托管源不存在：' + f['path'])
-            f['observed'] = digest(path)
+            sha = digest(path)
+            require(sha or not f['sha256'], '托管源不存在：' + f['path'])
+            old = f.get('observed', f['sha256'])
+            if native_locked(s, group, aid, f):
+                require(sha == old, '受保护托管源已在外部变化，请保留双方并核对：' + f['path'])
+                if args.get('prepareEdit'):
+                    f['prepareEdit'] = True
+            if sha != old:
+                if host and handle['tool'] in ('blockbench', 'pixel_bench'):
+                    require(native_writes(recent, path, old, sha, handle['revision']),
+                            '托管源有外部修改或缺少同版原生写入回执：' + f['path'])
+                else:
+                    require(not before or before['revision'] != handle['revision'], '托管源变化，需核对真实编辑版本')
+                f['observed'] = sha
+                f['observedAt'] = path.stat().st_mtime if sha else None
+    exports = _export_slots(s, order, target, handle, args.get('prepareExport'), recent)
     target['native'] = handle
-    group.pop('approved', None)
-    return dict(work=order['id'], asset=aid, native=handle)
+    if before != handle:
+        group.pop('approved', None)  # 5.2.4 bound its approval to the complete prior plan.
+    return dict(work=order['id'], asset=aid, native=handle, exportTargets=exports,
+                protectedNative=protected_native(s, group))
 
 
 def dirty(s, group, rows):
@@ -439,6 +584,9 @@ def operation(s, action, args, actor, folder, host):
         aid = resolve(s, args['asset'])['id']
         rows = [f for f in plan['files'] if f['asset'] == aid and f['selected']]
         require(rows and all(r['sha256'] for r in rows), '引用的临时版本缺件')
+        for row in rows:
+            if not Path(row['copy']).exists() and row['base'] == row['sha256'] == row['current']:
+                row['slot'], row['copy'] = row['copy'], str(s.file(row['path']))
         link = dict(work=remote['id'], asset=aid, plan=plan['plan'], files=rows)
         order['links'] = [r for r in order['links'] if r['asset'] != aid] + [link]
         result = dict(link=link)

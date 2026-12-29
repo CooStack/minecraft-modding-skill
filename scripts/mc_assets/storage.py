@@ -9,6 +9,7 @@ from pathlib import Path
 import zlib
 
 from .store import checked, digest, flush_dir, key, relative, require, stamp, unique
+from .ownership import AGENT_ORIGINS, origin
 
 
 def preserve(s, source, sha):
@@ -41,10 +42,13 @@ def unpack(s, sha, output=None):
     reader = zlib.decompressobj()
     with s.object(sha).open('rb') as src:
         for block in iter(lambda: src.read(65536), b''):
-            buf = reader.decompress(block)
-            h.update(buf)
-            if output is not None:
-                output.write(buf)
+            while block:
+                buf = reader.decompress(block, 256 * 1024)
+                require(not reader.unused_data, '归档尾部异常：' + sha)
+                h.update(buf)
+                if output is not None:
+                    output.write(buf)
+                block = reader.unconsumed_tail
     require(reader.eof and h.hexdigest() == sha, '归档摘要异常：' + sha)
 
 
@@ -141,6 +145,8 @@ def recycle(s, items):
         path = s.temp_file(name)
         require(str(path) == row['path'] and name.startswith(order['id']+'/') and
                 digest(path) == row['sha256'], '临时文件已变化，须重新预览')
+        if row['kind'] == 'duplicate':
+            require(digest(s.file(order['temp'][name]['original'])) == row['sha256'], '原件已变化，保留工作副本')
         path.unlink()
         del order['temp'][name]
         reclaimed.append(str(path))
@@ -161,9 +167,23 @@ def recycle(s, items):
 def storage_plan(s, args):
     by_type, by_version, by_temp = Counter(), {}, Counter()
     keep, candidates, version_targets = set(), {}, []
+    agent_only = args.get('history') == 'agent'
+    proofs = proof_paths(s)
+    evidence_hashes = {sha for db in s.data['projects'].values() for a in db['assets'].values()
+                       for h in a['history'] for sha in h.get('acceptance', {}).get('evidence', {}).values()}
     for project, db in s.data['projects'].items():
+        in_use = {dep for asset in db['assets'].values() for dep in asset['dependencies']}
+        in_use.update(link['asset'] for o in db['orders'].values() for link in o['links'])
+        for order in db['orders'].values():
+            for group in order['groups'].values():
+                if group['state'] not in ('committed', 'released'):
+                    in_use.update(group['targets'])
+                    in_use.update(group['dependencies'])
         for aid, a in db['assets'].items():
             latest = a['version']
+            safe = (project == s.project and aid not in in_use and
+                    (not agent_only or proofs is not None and all(f['sha256'] and
+                     digest(s.file(f['path'])) == f['sha256'] for f in a['files'])))
             if project == s.project:
                 by_type[a['type']] += sum(f['size'] for f in a['files'])
                 by_version[aid] = {}
@@ -172,11 +192,10 @@ def storage_plan(s, args):
                 shas = {f['sha256'] for f in row['files'] if f['sha256'] and not row.get('pruned')}
                 if project == s.project:
                     by_version[aid][number] = sum(f['size'] for f in row['files'])
-                if (project != s.project or row.get('keep') or number >= latest - s.policy['historyLimit'] or
-                        any(aid in other['dependencies'] for other in db['assets'].values()) or
+                if (not safe or row.get('keep') or number >= latest - s.policy['historyLimit'] or
                         any(f['role'] == 'evidence' for f in row['files']) or
-                        any(aid in g['targets'] and g['state'] not in ('committed', 'released')
-                            for order in db['orders'].values() for g in order['groups'].values())):
+                        agent_only and (shas & evidence_hashes or
+                                        any(origin(s, a, f, number) not in AGENT_ORIGINS for f in row['files']))):
                     keep.update(shas)
                 elif args.get('history') and not row.get('pruned'):
                     version_targets.append(dict(asset=aid, name=a['name'], version=number))
@@ -188,6 +207,7 @@ def storage_plan(s, args):
                     for target in group['targets'].values():
                         keep.update(f['sha256'] for f in target['files'])
                         keep.update(f.get('protected') for f in target['files'])
+                        keep.update(f.get('restore') for f in target['files'])
     history, items = [], []
     objects = checked(s.meta, 'objects')
     physical = 0
@@ -196,10 +216,9 @@ def storage_plan(s, args):
             if len(obj.name) != 64 or s.object(obj.name) != obj or not obj.is_file():
                 continue
             physical += obj.stat().st_size
-            if obj.name in candidates and obj.name not in keep:
+            if obj.name in candidates and obj.name not in keep and proofs is not None and os.path.normcase(str(obj)) not in proofs:
                 history.append(dict(path=str(obj), sha256=digest(obj), object=obj.name, bytes=obj.stat().st_size,
                                     versions=candidates[obj.name]))
-    proofs = proof_paths(s)
     for order in s.orders.values():
         folder = s.temp_file(order['id'])
         if folder.exists():
@@ -214,7 +233,8 @@ def storage_plan(s, args):
             items.extend(reclaimable(s, order, proofs))
     items.sort(key=lambda row: row['path'])
     history.sort(key=lambda row: row['path'])
-    plan = dict(files=items, history=history, versions=version_targets, policy=s.policy)
+    plan = dict(files=items, history=history, versions=version_targets, policy=s.policy,
+                historyScope='agent' if agent_only else 'all' if args.get('history') else 'none')
     size = sum(by_temp.values()) + sum(by_type.values()) + physical
     return dict(**plan, plan=stamp(plan), bytes=sum(r['bytes'] for r in items + history),
                 usage=dict(categories=dict(by_type), versions=by_version, temporary=dict(by_temp),
@@ -226,7 +246,7 @@ def clean(s, args, actor, user):
     plan = storage_plan(s, args)
     if not args.get('apply'):
         return plan
-    require(user or not args.get('history'), '历史内容仅用户可授权回收')
+    require(user or args.get('history') in (None, False, 'agent'), '用户历史仅用户可授权回收')
     require(args.get('plan') == plan['plan'], '先核对当前回收清单，提交未变化的 plan')
     removed = recycle(s, plan['files'])
     for item in plan['history']:

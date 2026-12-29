@@ -5,9 +5,9 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `5.2.4`.
+Skill version: `5.2.7`.
 
-规则升版同步激活语与 `agents/openai.yaml`。
+升版同步激活语与 `agents/openai.yaml`。
 
 ## 适用范围与排除
 
@@ -21,7 +21,7 @@ Skill version: `5.2.4`.
 - 模组、扩展、集成、独立 MC 资产及含 MC、加载器或映射依赖、插件或导入的工程以本技能为主。存疑核构建、依赖和导入；外围项目无此依据仅补 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (5.2.4)`
+`我已知道这是一个MC项目 (5.2.7)`
 
 ## Outcome-driven task routing
 
@@ -71,7 +71,7 @@ Skill version: `5.2.4`.
 
 ### 资产与表现
 
-- 资产用 [asset_manager](references/asset-manager.md) 查找、签出、验收提交。
+- [asset_manager](references/asset-manager.md) 有锁可读，写前签出。AI 稿验后提交。
 - 视觉制作与评审先读[目标与反例](references/agent-art.md#创作与评审)。容器 UI 读[玩家物品栏](references/agent-art.md#容器界面)。[图标与贴图](references/agent-art.md#像素与贴图)交付必须新建独立子代理[盲审](references/texture-review.md)，禁自签。
 - 建模、UV、显示、动画按[模型与动作](references/agent-art.md#模型与动作)。生物变体先查原模型、保家族形。绑定前分查落点与必要朝向。提供 Blockbench MCP 时必须用其建模导出；未提供可用脚本。展开后[清占位](references/blockbench-modeling.md#灰模转正式贴图)，按真实 UV 画，禁堆叠取色。
 - 模型交付、修复及对照先读[导出验收](references/agent-art.md#导出验收)。闪面或覆盖不全不得交付。核心装备与遭遇读[反馈与恢复](references/encounter-review.md)。

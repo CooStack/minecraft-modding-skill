@@ -272,6 +272,7 @@ class HookTest(unittest.TestCase):
 
     def test_explicit_opt_out_skips_automatic_recall(self):
         for host in ('codex', 'dsh'):
+            self.assertTrue(mc_hook.inject(dict(prompt='MC 技能特效不要使用技能图标，改用粒子拖尾', host=host, ttl=0)))
             for limit in ('建模不许参考该 Skill', '不要使用这个技能', '建模禁止参考 $minecraft-modding-guide', '建模不允许参考该技能',
                           '请勿使用 minecraft-modding-guide', '排除该技能'):
                 with patch.object(mc_hook.env, 'detect') as detect:

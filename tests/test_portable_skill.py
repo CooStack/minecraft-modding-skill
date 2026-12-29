@@ -263,15 +263,31 @@ def test_dsh_skill_registration_without_hook(tmp_path):
         import { readFileSync } from 'node:fs'
         import { resolve } from 'node:path'
         import { apply, inject } from './index.js'
-        assert.deepEqual(inject, ['skills', 'systemPrompt', 'workingDirectory', 'tools'])
+        assert.deepEqual(inject, ['skills', 'workingDirectory', 'tools'])
         const rows = []
-        let section, update, pixel = '偏写实', resolution = '48:100', enabled = true
-        apply({systemPrompt: {section(value) { section = value }}, on: (name, fn) => { update = fn }, skills: {register: value => {
+        const hooks = {}
+        let pixel = '偏写实', resolution = '48:100', enabled = true
+        apply({workingDirectory: {host: () => null, get: () => process.cwd()},
+               on: (name, fn) => { hooks[name] = fn }, skills: {register: value => {
             rows.push(value)
             return () => rows.pop()
         }}}, {pixelStyle: {get: () => pixel}, modelResolution: {get: () => resolution},
-              modelResolutionEnabled: {get: () => enabled}})
-        assert.match(section.text({}), /硬锁定为 48x/)
+              reviewGateEnabled: {get: () => false}, modelResolutionEnabled: {get: () => enabled}})
+        const update = hooks['loader/volatile-update']
+        const run = async (text = '给 MC 生物模型重绘纹理') => {
+            const messages = [{id:'q', source:{kind:'user'},content:[{type:'text',text}]}]
+            const result = await hooks['agent/pre-step']({agent:{session:{id:'a',header:{}}}, messages, turn:1},
+                async () => ({kind:'enter',messages}))
+            return result.messages.slice(1).map(m=>m.content[0].text).join('')
+        }
+        assert.equal(await run('整理邮件'), '')
+        assert.match(await run(), /硬锁定为 48x/)
+        assert.match(await run('给 Minecraft 生物模型的身体纹理去饱和。'), /硬锁定为 48x/)
+        assert.match(await run('把 MC 模型贴图上印着的代码字样擦掉。'), /硬锁定为 48x/)
+        assert.equal(await run('修改 MC 模型贴图的引用路径'), '')
+        assert.match(await run('把 MC 盔甲贴图的边缘柔和一点'), /硬锁定为 48x/)
+        assert.equal(await run('看看 MC 模型贴图调色效果'), '')
+        assert.equal(await run('MC 只给独立图标调色'), '')
         resolution = '24:75,32:25'
         assert.equal(rows.length, 1)
         const [row] = rows
@@ -282,13 +298,15 @@ def test_dsh_skill_registration_without_hook(tmp_path):
         assert.ok(row.content.includes('像素画画风=偏写实'))
         pixel = '自动'
         update()
-        assert.match(section.text({}), /24x 75%、32x 25%/)
+        assert.match(await run(), /24x 75%、32x 25%/)
         enabled = false
         update()
-        assert.match(section.text({}), /偏向已关闭/)
-        assert.doesNotMatch(section.text({}), /24x|32x|本工作区首选/)
+        assert.equal(await run(), '')
         resolution = 'invalid'
-        assert.doesNotMatch(section.text({}), /配置无效/)
+        assert.equal(await run(), '')
+        enabled = true
+        assert.match(await run(), /配置无效/)
+        assert.equal(await run('MC 绘制图标'), '')
         assert.equal(rows.length, 1)
         assert.ok(!rows[0].content.includes('像素画画风=偏写实'))
     '''], check=True, cwd=plugin)

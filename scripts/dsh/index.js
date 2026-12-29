@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { registerResolution, styleContext } from './styles.js'
-import { registerGate } from './review.js'
+import { styleContext } from './styles.js'
+import { admittedPrompt, registerGate, shouldLookup } from './review.js'
 import { registerAssets } from './assets.js'
 
 export { Config } from './styles.js'
@@ -23,11 +23,10 @@ function lookup(input, signal) {
   })
 }
 
-export const inject = ['workingDirectory', 'systemPrompt', 'tools']
+export const inject = ['workingDirectory', 'tools']
 
 export function apply(ctx, config = {}) {
   registerAssets(ctx, registerGate(ctx, config))
-  registerResolution(ctx, config)
   const lifetime = new AbortController()
   ctx.effect(() => () => lifetime.abort())
   ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
@@ -38,12 +37,12 @@ export function apply(ctx, config = {}) {
       if (!session || session.header.origin === 'subagent' || ctx.workingDirectory.host(session)) return decision
       const admitted = decision.messages
       if (admitted.some(m => m.source.kind === source)) return decision
-      const ids = new Set(messages.filter(m => m.source.kind === 'user').map(m => m.id))
-      const prompt = admitted.filter(m => m.source.kind === 'user' && ids.has(m.id))
-        .flatMap(m => m.content.filter(b => b.type === 'text').map(b => b.text)).join('\n')
+      const prompt = admittedPrompt(messages, admitted)
       if (!prompt.trim()) return decision
+      const cwd = ctx.workingDirectory.get(session)
+      if (!shouldLookup(prompt, cwd)) return decision
       const stop = AbortSignal.any([signal, lifetime.signal])
-      const text = await lookup({ prompt, cwd: ctx.workingDirectory.get(session), host: 'dsh', ttl: 0 }, stop)
+      const text = await lookup({ prompt, cwd, host: 'dsh', ttl: 0 }, stop)
       if (!text || stop.aborted) return decision
       const context = [styleContext(config), text].filter(Boolean).join('\n')
       const recall = {

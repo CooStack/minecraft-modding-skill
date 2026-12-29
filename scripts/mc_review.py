@@ -129,17 +129,25 @@ def snapshot(root, tracked, run_dirs=(), *, private=None):
     return files
 
 
-def binding(state, key, inputs=None):
+def texture_inputs(state, paths):
+    return paths | {p for name in paths for p in state['artInputs'].get(name, ())}
+
+
+def binding(state, key, inputs=None, *, direct_texture=False):
     # Revision protects a write against racing changes. Reuse is a separate,
-    # per-result decision: always include detected risk inputs and shared contracts.
+    # per-result decision: always include detected risk inputs.
     files = state['files']
     group = key.partition('.')[0]
     if inputs:
         paths = set(inputs) | set(state['risks'].get(key, []))
         if group == 'ingame':
             paths.update(state['risks'].get('risk.client', []))
-        paths.update(k for k in files if Path(k).name in SHARED)
-        paths = dependencies(paths, state.get('affected', {}))
+        # 原图盲审只随实际画面输入失效；构建、加载和组合画面仍绑定公共契约。
+        if key == 'risk.texture' and direct_texture:
+            paths = texture_inputs(state, paths)
+        else:
+            paths.update(k for k in files if Path(k).name in SHARED)
+            paths = dependencies(paths, state.get('affected', {}))
         files = {k: files.get(k) for k in paths}
     rule = 'motion' if key in MOTION else 'textureReview' if key == 'risk.texture' else group
     if key == 'risk.texture':
@@ -154,6 +162,10 @@ def binding(state, key, inputs=None):
     if trial:
         basis.append(trial)
     return token(basis)
+
+
+def recorded_binding(state, row):
+    return binding(state, row['id'], row.get('inputs'), direct_texture=row.get('directTexture', False))
 
 
 def intact(proof, hashes, state):
@@ -227,6 +239,9 @@ def refresh(state, catalog, corrections=(), folder=None, initial=False):
     work = review_scope(root, folder, state.get('work'), state['baseline'], files, state['tracked'], state['joint'],
                         since=state['startedAt'])
     state['nativeInputs'] = work.get('nativeInputs', {})
+    state['artInputs'] = work.get('artInputs', {})
+    state['textureApproval'] = work.get('textureApproval', False)
+    state['pendingAssets'] = work.get('pendingAssets', {})
     state['trial'] = work.get('trial')
     changed = project_files(state, files, work, private, digest)
     # sync 后确认了自定义目录，基线中的旧存档和日志没有被删，不能误报为交付变更。
@@ -372,11 +387,13 @@ def refresh(state, catalog, corrections=(), folder=None, initial=False):
         version.append(state['nativeInputs'])
     if state['trial']:
         version.append(state['trial'])
+    if state.get('texturePrompts'):
+        version.append(state['texturePrompts'])
     fingerprint = token(version)
     if state.get('fingerprint') != fingerprint:
         state['revision'] = token([state.get('revision'), fingerprint])
         state['fingerprint'] = fingerprint
-    state['missing'] = sorted(k for k in state['tracked'] if not files.get(k))
+    state['missing'] = sorted({k for k in state['tracked'] if not files.get(k)} | set(work.get('missingPublished', [])))
     state['manifest'] = {k: files.get(k) for k in state['changed']}
 
 
@@ -540,6 +557,62 @@ def texture_receipt(row, paths, folder):
     return dict(textureReview=str(receipt), textureReviewer=data['reviewer'].strip().casefold()), data
 
 
+def texture_links(item, inputs):
+    local = item.get('inputs', [])
+    refs = item.get('references', [])
+    require(isinstance(local, list) and all(isinstance(k, str) and k in inputs for k in local),
+            '逐件 inputs 须同时列入本行 inputs')
+    require(isinstance(refs, list) and all(isinstance(p, str) and p.strip() for p in refs),
+            '逐件 references 须列对照附件路径')
+    return local, refs
+
+
+def texture_context(state, item, common, inputs, proof, folder, shared_refs):
+    """未分件的输入共同生效；组合中作为输入的另一张交付图也须按版本绑定。"""
+    asset = item['asset']
+    local, refs = texture_links(item, inputs)
+    paths = texture_inputs(state, {asset, *common, *local})
+    prompt = state['prompt']
+    if 'texturePrompts' in state:
+        prompt = '\n'.join(text for text, scope in state['texturePrompts'] if not scope or paths.intersection(scope)).strip()
+    context = [state['generation'], state['invalidations'].get('risk.texture', 0), prompt,
+               state['rules']['textureReview'], {k: state['files'].get(k) for k in paths if k != asset}]
+    # 保持无附加依赖的旧版签名格式。引用必须同时绑定路径和当次内容。
+    for field in ('nativeInputs', 'trial'):
+        versions = {k: h for k, h in (state.get(field) or {}).items() if k in paths}
+        if versions:
+            context.append([field, versions])
+    if shared_refs:
+        context.append(shared_refs)
+    for name in refs:
+        path = str(evidence_path(name, folder, state))
+        require(path in proof, '须附本件参照：' + name)
+        context.append([name, proof[path]])
+    return token(context)
+
+
+def texture_recheck(state, items, covered, common):
+    """后续缺证或换人不得清除原件退回；修后仍须覆盖当初的组合与对照。"""
+    for old in reversed(state['history']):
+        if old['id'] != 'risk.texture':
+            continue
+        if old['status'] == 'PASS':
+            break
+        for asset in old.get('unloadedTextures', ()):
+            require(asset in covered and all(i.get('loaded') is True for i in items if i['asset'] == asset),
+                    '原图未加载，恢复后须明确 loaded:true：' + asset)
+        for failed in old.get('textureRejected', ()):
+            asset = failed['asset']
+            if asset in state['reassigned'].get('risk.texture', ()):
+                continue
+            require(asset in covered and set(failed.get('common', ())) <= common and any(i['asset'] == asset and
+                    set(failed['inputs']) <= set(i.get('inputs', ())) and
+                    set(failed['references']) <= set(i.get('references', ())) for i in items),
+                    '须按原退回条件复审：' + asset)
+            require(any(state['files'].get(k) and state['files'][k] != h for k, h in failed['versions'].items()),
+                    '退回作品或组合未修正，不可只换评委：' + asset)
+
+
 def texture_outcome(state, row, paths, proof, folder):
     """核对盲审回执结构和对应版本；真实委派、原话和画面仍须对照会话。"""
     fields, data = texture_receipt(row, paths, folder)
@@ -547,6 +620,14 @@ def texture_outcome(state, row, paths, proof, folder):
     reviewer = fields['textureReviewer']
     authors = row.get('authors')
     items = data.get('items')
+    if isinstance(items, list):
+        unloaded = [i for i in items if isinstance(i, dict) and i.get('loaded', True) is not True]
+        if unloaded:
+            fields['unloadedTextures'] = sorted({i['asset'] for i in unloaded if isinstance(i.get('asset'), str)})
+            if row['status'] != 'FAIL':
+                require(row['status'] == 'BLOCKED' and row.get('textureBlock', 'image') == 'image',
+                        '图片未加载，须记 BLOCKED，恢复取图后再审')
+                fields['textureBlock'] = 'image'
     # 缺证也可登记退回并保留评委名，但不能给不独立或缺证的结果签发复用凭据。
     try:
         require(isinstance(authors, list) and authors and all(isinstance(a, str) and a.strip() for a in authors),
@@ -561,14 +642,27 @@ def texture_outcome(state, row, paths, proof, folder):
     targets = set(state['risks'].get('risk.texture', []))
     inputs = row.get('inputs', [])
     require(isinstance(inputs, list), 'inputs 须为工程路径列表')
-    previous = next((r for r in reversed(state['history']) if r['id'] == row['id']), {})
+    # 未派审的等待记录没有新结论；已有退回、缺图和实际派审仍以最近一轮为准。
+    previous = next((r for r in reversed(state['history']) if r['id'] == row['id'] and
+                     (r.get('textureBlock') != 'dependency' or 'textureReview' in r)), {})
     signed, covered = {}, set()
-    context = token([state['generation'], state['invalidations'].get(row['id'], 0), state['prompt'],
-                     state['rules']['textureReview'], {k: state['files'].get(k) for k in inputs if k not in targets}])
+    assigned = {k for i in items if isinstance(i, dict) and isinstance(i.get('inputs'), list)
+                for k in i['inputs'] if isinstance(k, str)}
+    common = set(inputs or state['files']) - targets - assigned
+    # 旧回执只在 evidence 列对照图，无法分件归属时共同绑定，不能改图后沿用旧判断。
+    linked = set()
+    for item in items:
+        if isinstance(item, dict):
+            refs = item.get('references', [])
+            names = [item.get('view'), *(refs if isinstance(refs, list) else [])]
+            linked.update(str(evidence_path(p, folder, state)) for p in names if isinstance(p, str) and p)
+    shared_refs = {proof_key(state, p): h for p, h in proof.items() if p not in linked and media(Path(p))}
+
     def validate_item(item):
         require(isinstance(item, dict) and all(isinstance(item.get(k), str) and item[k].strip()
                 for k in ('asset', 'sha256', 'view', 'blind', 'reference')), '每件须有版本、匿名视图、首读原答和画风依据')
         asset = item['asset']
+        require(item.get('loaded', True) is True, '图片未加载：' + asset)
         require((asset in targets or asset in inputs) and state['files'].get(asset) == item['sha256'],
                 '盲审与本版纹理不符：' + asset)
         view = evidence_path(item['view'], folder, state)
@@ -583,6 +677,7 @@ def texture_outcome(state, row, paths, proof, folder):
         view_key = proof_key(state, str(view))
         if not Path(view_key).is_absolute():
             signed_item['view'] = view_key
+        context = texture_context(state, item, common, inputs, proof, folder, shared_refs)
         stamp = token([context, signed_item, proof[str(view)]])
         if 'reuse' in item:
             require(item['reuse'] and previous.get('textureSigned', {}).get(stamp) == item['reuse'] and
@@ -590,7 +685,7 @@ def texture_outcome(state, row, paths, proof, folder):
                     '仅可复用上版未变且已通过的逐件原答与画面')
         return asset, stamp
 
-    rejected = set()
+    rejected, failures = set(), []
     for item in items:
         try:
             asset, stamp = validate_item(item)
@@ -598,15 +693,33 @@ def texture_outcome(state, row, paths, proof, folder):
             if passing:
                 raise
             if isinstance(item, dict) and isinstance(item.get('asset'), str):
-                rejected.add(item['asset'])
+                asset = item['asset']
+                rejected.add(asset)
+                failed = any(isinstance(item.get(k), dict) and item[k].get('verdict') == 'FAIL'
+                             for k in ('identity', 'material', 'style'))
+                if failed and asset in targets and item.get('loaded', True) is True:
+                    require(row['status'] == 'FAIL', '实际退回须记 FAIL')
+                    local, refs = texture_links(item, inputs)
+                    shared = sorted(common) if inputs else []
+                    versions = {k: state['files'].get(k) for k in texture_inputs(state, {asset, *local, *shared})}
+                    failures.append(dict(asset=asset, versions=versions, inputs=local, common=shared, references=refs))
             continue
         signed[stamp] = (asset, item.get('reuse', reviewer))
         covered.add(asset)
     # 同一文件只要有一个视图失败，就不能靠复用其他视图跳过它。
     signed = {stamp: name for stamp, (asset, name) in signed.items() if asset not in rejected}
+    require('unloadedTextures' not in fields or row['status'] == 'BLOCKED' or failures,
+            '图片未加载须记 BLOCKED；仅实际退回项记 FAIL')
+    if failures:
+        fields['textureRejected'] = failures
     if passing:
         require(reviewer in signed.values(), '须附本次新评委的实际复审结果')
         require(targets <= covered, '盲审漏项：' + '、'.join(sorted(targets - covered)))
+        texture_recheck(state, items, covered, common)
+        # 部分图片没加载的评委只可为旧轮中成功并完整复用的签名作证。
+        partial = {r['textureReviewer'] for r in state['history'] if r.get('unloadedTextures') and r.get('textureReviewer')}
+        if partial:
+            fields['reusedAfterBlock'] = sorted(partial.intersection(signed.values()))
     return dict(**fields, authors=authors, textureSigned=signed)
 
 
@@ -617,7 +730,7 @@ def outcome(state, row, proof, folder):
     for field in ('expected', 'observed'):
         require(isinstance(row.get(field), str) and row[field].strip(), '风险项须注明 expected 和 observed')
     previous = next((r for r in reversed(state['history']) if r['id'] == key), None)
-    if previous and (previous['status'] != 'PASS' or previous.get('binding') != binding(state, key, previous.get('inputs'))):
+    if previous and (previous['status'] != 'PASS' or previous.get('binding') != recorded_binding(state, previous)):
         require(any(proof[str(p)] not in previous['evidence'].values() for p in paths),
                 '需补充本次受影响部分的独立验证记录，不能仅重复旧证据')
     if key in ('risk.visual', 'risk.audio'):
@@ -733,6 +846,13 @@ def record(state, data, folder, source=None):
             last = next((r for r in reversed(state['history']) if r['id'] == key), None)
             require(not last or last['status'] not in ('FAIL', 'BLOCKED'), '失败或受阻不能改签不适用')
         fields = ingame_record(state, row, proof, folder) if key.startswith('ingame.') else {}
+        if 'textureBlock' in row:
+            require(key == 'risk.texture' and status == 'BLOCKED' and row['textureBlock'] in ('image', 'dependency'),
+                    'textureBlock 仅限纹理 BLOCKED 行，填 image 或 dependency')
+            fields['textureBlock'] = row['textureBlock']
+        if status == 'FAIL' and key in ('risk.visual', 'ingame.run'):
+            # 允许已改图进入原条件复测；同图重签或只改台账不能解锁。
+            fields['failedTextures'] = {k: state['files'].get(k) for k in state['risks'].get('risk.texture', ())}
         if 'permissionBlock' in row:
             fields['permissionBlock'] = permission_block(state, row, proof, folder)
         if key.startswith('risk.') and status == 'PASS':
@@ -754,8 +874,15 @@ def record(state, data, folder, source=None):
                     'inputs 须列实际相关工程路径；整体差异复核不可缩限')
             fields['inputs'] = sorted(set(inputs))
         proof = {proof_key(state, path): sha for path, sha in proof.items()}
-        state['history'].append(dict(id=key, status=status, note=row['note'], evidence=proof, **fields,
-                                      binding=binding(state, key, inputs), revision=state['revision'], time=datetime.now(timezone.utc).isoformat()))
+        if key == 'risk.texture' and inputs and status == 'PASS':
+            fields['directTexture'] = True
+        result = dict(id=key, status=status, note=row['note'], evidence=proof, **fields)
+        result['binding'] = recorded_binding(state, result)
+        if key == 'ingame.prepare' and status == 'PASS':
+            previous = next((r for r in reversed(state['history']) if r['id'] == key), None)
+            if previous and all(previous.get(k) == result.get(k) for k in ('status', 'mode', 'entry', 'inputs', 'evidence', 'binding')):
+                continue  # 重复登记同一预检不能令已有实测作废。
+        state['history'].append(dict(**result, revision=state['revision'], time=datetime.now(timezone.utc).isoformat()))
 
 
 def report(state, *, candidate=False):
@@ -764,7 +891,7 @@ def report(state, *, candidate=False):
     for key, title in state['checks'].items():
         row = state['history'][latest[key]] if key in latest else {}
         status = row.get('status', 'PENDING')
-        if row and (row.get('binding') != binding(state, key, row.get('inputs')) or not intact(row['evidence'], hashes, state)
+        if row and (row.get('binding') != recorded_binding(state, row) or not intact(row['evidence'], hashes, state)
                     or status == 'PASS' and key in state['foreignFailures']):
             status = 'STALE'
         checks[key] = dict(title=title, **{**row, 'status': status})
@@ -776,9 +903,11 @@ def report(state, *, candidate=False):
     counts = Counter(c['status'] for c in checks.values())
     ready = bool(checks and not state['blocked'] and not state['missing'] and counts.keys() <= {'PASS', 'N/A'})
     return {**{k: state[k] for k in ('root','prompt','revision','scope','candidates','risks','corrected','guides','changed','missing','replacements',
-                                     'work','joint','blocked','pending','needsAuthorization','manifest','nativeInputs','allChanged','foreign',
+                                     'work','joint','blocked','pending','needsAuthorization','protectedOverwrites','manifest','nativeInputs','allChanged','foreign',
                                      'foreignFailures','unassigned','affected','owned','managed')},
-            'runDirs': state.get('runDirs', []), 'candidateReady': ready, 'complete': ready and (candidate or not state['pending']),
+             'textureApproval': state.get('textureApproval', False),
+             'pendingAssets': state.get('pendingAssets', {}),
+             'runDirs': state.get('runDirs', []), 'candidateReady': ready, 'complete': ready and (candidate or not state['pending']),
             'counts': dict(counts), 'checks': checks}
 
 
@@ -802,6 +931,8 @@ def main(argv=None):
     parser.add_argument('--workspace', type=Path, help='DSH 交付检查：核对台账工程归属')
     parser.add_argument('--state', type=Path, help='独立任务目录，必须在工程外')
     parser.add_argument('--prompt', default='')
+    parser.add_argument('--texture-scope', action='append', default=[], metavar='PATH',
+                        help='sync 追加局部要求时列全受影响的纹理逻辑路径，可重复；省略按全局处理')
     parser.add_argument('--file', action='append', default=[], help='工程相对路径，追加跟踪原有或生成的交付物')
     parser.add_argument('--work-order', help='绑定资产工作单，绑定后不可切换')
     parser.add_argument('--joint', action='store_true', help='联合验收，纳入其他工作单的正式变化，不能缩回')
@@ -812,6 +943,8 @@ def main(argv=None):
     parser.add_argument('--invalidate', action='store_true', help='外部环境或未落盘动作变化后强制作废')
     parser.add_argument('--input', type=Path, help='逐项记录 JSON；省略从 stdin 读取')
     args = parser.parse_args(argv)
+    require(not args.texture_scope or args.action == 'sync' and args.prompt.strip(),
+            '--texture-scope 仅用于 sync --prompt 追加局部要求')
     require(not args.candidate or args.action == 'gate', '仅提交前 gate 可用 --candidate')
     require(args.action in ('init', 'sync') or args.work_order is None and not args.joint, '绑定工作单和联合验收用 init 或 sync')
     catalog = load_catalog()
@@ -880,6 +1013,14 @@ def main(argv=None):
                     state['baseline'] = snapshot(root, [], state.get('runDirs', []))
                     state['sources'] = {k: info for k in state['baseline'] if (info := source_index(root / k))}
                 if args.prompt.strip():
+                    # 完整委托仍绑定整行和全部其他检查。只有显式限定的追加项才分件适用。
+                    if args.texture_scope or 'texturePrompts' in state:
+                        if args.texture_scope:
+                            require(not re.search(r'全局|全套|全部|所有|每[件张个种]|统统|一律|都(?:改|换|要)|'
+                                                  r'\b(?:all|every|each|entire|global(?:ly)?)\b', args.prompt, re.I),
+                                    '含全局范围的要求不可用 --texture-scope 缩限，请拆分局部和全局要求')
+                        parts = state.setdefault('texturePrompts', [[state['prompt'], []]])
+                        parts.append([args.prompt, sorted(set(args.texture_scope))])
                     state['prompt'] = (state['prompt'] + '\n' + args.prompt).strip()
                 state['generation'] += int(args.invalidate)
                 require('risk' not in groups, '风险按实际结果选择，用 --check risk.…')
@@ -912,6 +1053,8 @@ def main(argv=None):
             else:
                 require(not (args.prompt or args.category or args.file or args.run_dir or args.replace_file or args.add or args.invalidate), '增补范围用 sync')
             refresh(state, catalog, args.correct, folder, args.action == 'init')
+            require(set(args.texture_scope) <= set(state['risks'].get('risk.texture', ())),
+                    '--texture-scope 须为本轮 risk.texture 内的完整逻辑路径；漏检先用 --file')
             for old, _, _ in args.replace_file:
                 key = (root / old).resolve().relative_to(root).as_posix()
                 require(not file_path(state, key).exists(), '仅替换已移走的跟踪文件并注明原因')
@@ -926,7 +1069,7 @@ def main(argv=None):
                 record(state, data, folder, args.input)
             output = report(state, candidate=args.candidate)
             # Derived scan data belongs to the current invocation only.
-            for k in ('files', 'rules', 'titles', 'physical', 'library', 'proofKeys', 'reassigned'):
+            for k in ('files', 'rules', 'titles', 'physical', 'library', 'proofKeys', 'reassigned', 'artInputs'):
                 state.pop(k)
             temp = folder / 'review.tmp'
             state['checksum'] = token(state)

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from .store import Store, digest, require, stamp
+from .ownership import approval_rows
 
 
 _LITERAL_PAIR = re.compile(
@@ -75,7 +76,7 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
     s = Store(root).load()
     from .storage import receipts
     from .catalog import active, graph, groups, identity, refresh_links
-    from .work import file_rows, linked_order, order_for, staged
+    from .work import candidate_file, file_rows, linked_order, order_for, staged
     owned, targets = set(), set()
     for row in receipts(folder, 'writes.jsonl'):
         path = Path(row['path'])
@@ -83,7 +84,7 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
             name = path.relative_to(root).as_posix()
             if name in files or name in baseline:
                 owned.add(name)
-    scope = dict(work=work, staged={}, owned=[], foreign={}, affected={}, blocked=[], pending=[], hidden={}, external={},
+    scope = dict(work=work, staged={}, owned=[], foreign={}, affected={}, blocked=[], pending=[], pendingAssets={}, hidden={}, external={},
                  managed=bool(s.orders or s.assets), library=None if s.library.is_relative_to(root) else str(s.library))
     if not scope['managed']:
         require(not work, '工作单不存在，检查资产库及恢复记录')
@@ -118,9 +119,10 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
                 targets.add(receipt['asset'])
     if order:
         owned.update(order['tracks'])
+        exported = {Path(item['path']) for r in receipts(folder, 'native.jsonl') for item in r.get('files', [])}
         for link in order['links']:
             for item in link['files']:
-                if digest(Path(item['copy'])) != item['sha256']:
+                if digest(Path(item['copy'])) != item['sha256'] or (item.get('slot') and Path(item['slot']).exists()):
                     blocked.append('临时联调版本已变：' + item['path'])
                 targets.add(link['asset'])
     for owner, g in groups(s):
@@ -134,9 +136,13 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
                 blocked.append('本单存在未恢复的工作稿：' + g['id'])
             else:
                 rows = file_rows(s, g)
-                if any(r['base'] and r['changed'] and r['selected'] for r in rows) and g.get('approved') != stamp(rows):
+                manual = approval_rows(s, g, rows)
+                if manual:
                     scope['needsAuthorization'] = work
+                    scope['textureApproval'] = scope.get('textureApproval', True) and g.get('textureApproval', False)
+                    scope.setdefault('protectedOverwrites', []).extend(r['path'] for r in manual)
         for aid, target in g['targets'].items():
+            first_pending = len(scope['pending'])
             new_handle = mine and target.get('native') != s.assets[aid].get('native')
             if mine and (target['explicit'] != s.assets[aid]['explicit'] or any(f.get('added') for f in target['files'])):
                 scope['pending'].append('mapping:' + aid)
@@ -155,16 +161,24 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
                     continue
                 if not f['selected']:
                     continue
-                candidate = staged(s, f)
+                candidate = candidate_file(s, f)
+                if f.get('fresh') and candidate != staged(s, f) and staged(s, f) in exported:
+                    blocked.append('已导出的工作稿缺失，请核对：' + name)
                 sha = digest(candidate)
                 if not sha or f['sha256'] != sha:
                     scope['staged'][name] = str(candidate)
                     scope['pending'].append(name)
                 if digest(s.file(name)) != f.get('observed', f['sha256']):
                     blocked.append('正式文件有外部修改：' + name)
+            for name in scope['pending'][first_pending:]:
+                scope['pendingAssets'][name] = aid
         if mine and active(g) and initial_pending == len(scope['pending']):
             scope['pending'].append('release:' + g['id'])
     own_paths = owned | set(tracked) | set(scope['staged'])
+    # 正式提交后的文件不能因“本轮新建、基线里也没有”而从缺件清单消失。
+    scope['missingPublished'] = [f['path'] for aid in targets for f in s.assets[aid]['files']
+                                 if f['path'] in owned and f['sha256'] and f['path'] not in scope['staged']
+                                 and not files.get(f['path']) and not s.file(f['path']).is_file()]
     foreign = _lineage(changes, baseline, files, work)
     sources = {name for name in baseline.keys() | files.keys() if baseline.get(name) != files.get(name)} - foreign.keys()
     paths = {i: [f['path'] for f in a['files']] for i, a in s.assets.items()}
@@ -183,8 +197,15 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
                 if (refs | tokens).intersection(ids) or any('/' in v and v.partition(':')[2] in tokens for v in ids):
                     related[name].update(paths[aid])
                     targets.add(aid)
+    # 原图只取同件画源和上游依赖；消费者与下游变更由集成项双向追踪。
+    scope['artInputs'] = {}
     for aid in targets:
-        for dep in graph(s, aid) | graph(s, aid, reverse=True):
+        upstream = graph(s, aid)
+        inputs = [f['path'] for f in s.assets[aid]['files'] if f['role'] in ('source', 'native')]
+        inputs.extend(name for dep in upstream for name in paths[dep])
+        for name in paths[aid]:
+            scope['artInputs'][name] = inputs
+        for dep in upstream | graph(s, aid, reverse=True):
             for name in paths[aid]:
                 related[name].update(paths[dep])
     _public_inputs(s, foreign, consumers)

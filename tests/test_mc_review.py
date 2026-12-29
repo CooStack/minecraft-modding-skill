@@ -179,6 +179,11 @@ def test_ingame_preparation_and_rerun(task):
     assert run('gate')[1] == 0
     with pytest.raises(ValueError, match='先单独记录'):
         submit(run, state, current, [result, prep])
+    duplicate = submit(run, state, current, [prep])[0]
+    assert duplicate['checks']['ingame.run']['status'] == 'PASS'
+    assert submit(run, state, current, [dict(prep, note='same preflight, restated')])[0]['checks']['ingame.run']['status'] == 'PASS'
+    assert len([r for r in json.loads((state/'review.json').read_text(encoding='utf8'))['history'] if r['id']=='ingame.prepare']) == 1
+    (state/'preflight.log').write_text('fixture: reviewed a different target')
     submit(run, state, current, [prep])
     assert run('gate')[0]['checks']['ingame.run']['status'] == 'STALE'
     for invalid in (result, dict(result, runId='other')):

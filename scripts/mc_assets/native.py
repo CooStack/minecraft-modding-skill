@@ -46,6 +46,12 @@ def _identifier(namespace, path):
     return ''
 
 
+def game_image(logical):
+    parts = relative(logical).split('/')
+    i = _game_index(parts)
+    return i is not None and parts[i] == 'assets' and logical.endswith(_IMAGE) and bool(resource_id(logical))
+
+
 def resource_id(logical: str) -> str:
     """文件 ID 保留目录、扩展名和元数据后缀；不把同名注册项、客户端和服务端文件合并。"""
     try:

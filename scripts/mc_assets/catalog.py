@@ -7,6 +7,7 @@ import re
 import time
 
 from .native import discover, normalize_native, provides, references, resource_id
+from .ownership import governed, origin
 from .store import checked, digest, key, relative, require, safe_name, stamp, unique
 
 
@@ -78,21 +79,44 @@ def page(items, args):
                 nextOffset=start + size if start + size < len(items) else None)
 
 
+def version_time(asset, version=None):
+    """Unix seconds. A lease or a catalog rename is not a new content version."""
+    if version is None:
+        version = asset['version']
+    return next((row['time'] for row in reversed(asset['history']) if row['version'] == version),
+                asset['created']['time'] if version == 0 else None)
+
+
+def asset_times(asset):
+    return dict(updatedAt=asset['modified']['time'], versionUpdatedAt=version_time(asset))
+
+
+def disk_time(path):
+    try:
+        return path.stat().st_mtime
+    except FileNotFoundError:
+        return None
+
+
 def query(s, action, args):
     if action in ('inspect', 'locate', 'dependencies', 'history'):
         a = resolve(s, args.get('asset') or args.get('query'))
         if action == 'history':
-            return page(list(reversed(a['history'])), args)
-        simple = lambda asset: {k: asset[k] for k in ('id', 'name', 'version', 'status')}
+            result = page(list(reversed(a['history'])), args)
+            result['items'] = [dict(row, updatedAt=row['time']) for row in result['items']]
+            return {**result, **asset_times(a), 'name': a['name'], 'id': a['id']}
+        def simple(asset):
+            return {**{k: asset[k] for k in ('id', 'name', 'version', 'status')}, **asset_times(asset)}
         deps = dict(dependencies=[simple(s.assets[k]) for k in a['dependencies']],
                     referencedBy=[simple(x) for x in s.assets.values() if a['id'] in x['dependencies']])
         if action == 'dependencies':
-            return deps
+            return {**simple(a), **deps}
         result = {k: v for k, v in a.items() if k != 'history'}
-        result.update(deps, working=[public_lock(o, g) for o, g in editing(s, a['id'])])
-        result['files'] = [{**f, 'location': str(s.file(f['path'])),
+        result.update(deps, **asset_times(a), working=[public_lock(o, g) for o, g in editing(s, a['id'])])
+        result['files'] = [{**f, 'location': str(s.file(f['path'])), 'ownership': governed(s, a['id'], f),
                             'externalChange': digest(s.file(f['path'])) != f['sha256']} for f in a['files']]
         for f in result['files']:
+            f['diskUpdatedAt'] = disk_time(Path(f['location']))
             if f['role'] == 'native' and f['externalChange'] and f['sha256'] and s.object(f['sha256']).exists():
                 f['workingOnly'] = True
                 f['formalVersion'] = a['version']
@@ -101,7 +125,7 @@ def query(s, action, args):
         result['exports'] = [f['location'] for f in result['files'] if f['role'] == 'export']
         if not result['originals'] and not a.get('native'):
             result['sourceNotice'] = '仅登记现有文件，未确认独立可编辑原件'
-        result['next'] = 'status / recover' if result['working'] else 'checkout'
+        result['next'] = 'read'
         return result
     needle = key(args.get('query', '').replace('\\', '/'))
     items = []
@@ -117,7 +141,8 @@ def query(s, action, args):
         if args.get('status') and args['status'] not in [a['status'], *(g['state'] for g in locks)]:
             continue
         row = {k: a[k] for k in ('id', 'name', 'nameEn', 'type', 'project', 'resourceId', 'version', 'status')}
-        items.append({**row, 'files': [{'role': f['role'], 'path': f['path']} for f in a['files']], 'working': locks})
+        items.append({**row, **asset_times(a), 'files': [{'role': f['role'], 'path': f['path']} for f in a['files']],
+                      'working': locks})
     items.sort(key=lambda a: (a['type'], key(a['name'])))
     return page(items, args)
 
@@ -137,14 +162,24 @@ def graph(s, aid, *, reverse=False):
     return seen - {aid}
 
 
-def refresh_links(s):
+def refresh_links(s, *, actor=None):
     paths = defaultdict(set)
+    affected = set()
     for aid, a in s.assets.items():
         for rid in identity(a):
             paths[rid].add(aid)
     for aid, a in s.assets.items():
         inferred = {i for rid in a['references'] for i in paths[rid]}
-        a['dependencies'] = sorted((set(a['explicit']) | inferred) - {aid})
+        linked = sorted((set(a['explicit']) | inferred) - {aid})
+        if linked != a['dependencies']:
+            affected.add(aid)
+            affected.update(set(linked) ^ set(a['dependencies']))
+            a['dependencies'] = linked
+    if actor and affected:
+        event = s.event(actor, 'dependencies')
+        for aid in affected:
+            if aid in s.assets:
+                s.assets[aid]['modified'] = event
 
 
 def snapshot(a, event):
@@ -306,7 +341,9 @@ def repair(s, args, actor, report):
             path = s.file(logical)
             sha = digest(path)
             require(sha and sha == (row.get('sha256') or f['sha256']), f'缺件或再次发生外部变更：{path}')
-            files.append({**f, 'path': logical, 'sha256': sha, 'size': path.stat().st_size})
+            # Moves retain authorship; adopting an external edit never inherits the old author.
+            source = origin(s, a, f) if sha == f['sha256'] else 'protected'
+            files.append({**f, 'path': logical, 'sha256': sha, 'size': path.stat().st_size, 'origin': source})
             refs.update(references(path, logical))
             sprites.update(provides(path, logical))
         previous = a['resourceId']
@@ -335,7 +372,7 @@ def repair(s, args, actor, report):
         else:
             require(a['files'][0]['sha256'] == row['sha256'], '扫描后发生变化，请重查')
             imported.append(a['id'])
-    refresh_links(s)
+    refresh_links(s, actor=actor)
     for aid in [*imported, *by_asset]:
         a = s.assets[aid]
         if a['history']:

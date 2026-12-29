@@ -68,7 +68,8 @@ def project_files(state, files, scope, private, digest):
     protected.update(k for row in state['history'] for k in row.get('inputs', ()))
     state.update(work=work, managed=scope['managed'], owned=sorted(owned), affected=affected,
                  pending=sorted(set(scope.get('pending', staged))), blocked=list(scope['blocked']),
-                 physical={}, library=library, needsAuthorization=scope.get('needsAuthorization'))
+                 physical={}, library=library, needsAuthorization=scope.get('needsAuthorization'),
+                 protectedOverwrites=sorted(set(scope.get('protectedOverwrites', []))))
 
     # 不扫描整个外挂库。只读本单实际引用的正式件，避免把库中别的工程算进来。
     referenced = protected | set(scope.get('external', {})) | {k for k in baseline if k.startswith('@library/')}
