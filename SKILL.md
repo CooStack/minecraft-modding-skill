@@ -5,7 +5,7 @@ description: Minecraft（MC、我的世界）客户端操作、观察、调试�
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `5.2.3`.
+Skill version: `5.2.4`.
 
 规则升版同步激活语与 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `5.2.3`.
 - 模组、扩展、集成、独立 MC 资产及含 MC、加载器或映射依赖、插件或导入的工程以本技能为主。存疑核构建、依赖和导入；外围项目无此依据仅补 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (5.2.3)`
+`我已知道这是一个MC项目 (5.2.4)`
 
 ## Outcome-driven task routing
 

@@ -28,6 +28,12 @@ def study(image):
     result = dict(size=image.size,visible=visible,bounds=alpha.getbbox(),
                   colors=sum(c[3]>0 for _,c in image.getcolors(maxcolors=image.width*image.height)),
                   luma=ImageStat.Stat(gray,alpha).extrema[0] if visible else None)
+    if visible:
+        # 保留原画布坐标；外接框只反映占位，不判断主体和设计锚点。
+        left, top, end_x, end_y = result['bounds']
+        right, bottom = image.width-end_x, image.height-end_y
+        result.update(margins_ltrb=(left, top, right, bottom),
+                      bounds_offset=((left-right)/2, (top-bottom)/2))
     if visible and visible<image.width*image.height and max(image.size)<=64:
         # 从透明外圈四向填充，只列出未连到画布外部的全透明格。
         mask = ImageOps.expand(alpha,border=1,fill=0)

@@ -821,7 +821,7 @@ class HookTest(unittest.TestCase):
         with TemporaryDirectory() as empty:
             for host in ('codex', 'dsh'):
                 for prompt in ('Minecraft 想做一个会唱歌的风铃模组',
-                               'Minecraft 画个铜怀表',
+                               'Minecraft 画个铜怀表', 'Minecraft 画一把带流苏的细长竹笛物品图标',
                                'Minecraft 做个轻巧的风筝背包图标，带银杏纹',
                                'Minecraft 只做一张背包图标',
                                'Minecraft 素面的路牌图标',
@@ -830,6 +830,8 @@ class HookTest(unittest.TestCase):
                     text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty), trace)
                     self.assertIn('一句话起稿', text, prompt)
                     self.assertIn('从空白重排', text, prompt)
+                    self.assertIn('附件是否挤掉主体', text, prompt)
+                    self.assertIn('整件落点', text, prompt)
                     self.assertIn('素面不加花', text, prompt)
                     self.assertFalse({'storage', 'item'} & trace['direct'].keys(), prompt)
                 for prompt in ('Minecraft 注册配方序列器', 'Minecraft 调整物品库存但不改图标',
@@ -840,6 +842,7 @@ class HookTest(unittest.TestCase):
                 self.assertIn('指定区域外不动', text)
                 self.assertNotIn('一句话起稿', text)
                 self.assertNotIn('从空白重排', text)
+                self.assertNotIn('附件是否挤掉主体', text)
                 with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):
                     text = mc_hook.inject(dict(prompt='画一把折纸伞，带鹤纹', host=host, cwd=empty))
                     self.assertIn('一句话起稿', text)

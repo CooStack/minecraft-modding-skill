@@ -78,7 +78,7 @@ Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-gu
 
 > 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (5.2.3)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (5.2.4)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
 
 在 DSH 输入 `/mc-assets 资产名` 或 `/mc-assets status` 查原件、游戏文件、版本和编辑状态。智能体用 `asset_manager`，单独使用技能可运行 `python -X utf8 scripts/asset_manager.py scan --root "工程目录"` 只读接入。默认复用项目的 `mod-assets`，不搬迁既有原件。见[工作单、提交与恢复](references/asset-manager.md)和[原生创作工具](references/asset-native.md)。
 
