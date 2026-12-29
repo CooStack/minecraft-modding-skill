@@ -6,16 +6,22 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 from collections import Counter
-from contextlib import contextmanager
 from datetime import datetime, timezone
 
 if __package__:
+    from .mc_assets.scope import private_dirs, review_scope
+    from .mc_assets.store import mutex
     from .mc_review_detect import MOTION, detect, impacts, include_related, source_index
+    from .mc_review_scope import SHARED, dependencies, project_files, proof_key, file_path
     from .mc_prompt_scope import motion_cues
     from .visual_evidence import check_review
 else:
+    from mc_assets.scope import private_dirs, review_scope
+    from mc_assets.store import mutex
     from mc_review_detect import MOTION, detect, impacts, include_related, source_index
+    from mc_review_scope import SHARED, dependencies, project_files, proof_key, file_path
     from mc_prompt_scope import motion_cues
     from visual_evidence import check_review
 
@@ -42,6 +48,27 @@ def digest(path):
 
 def token(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def rule_digest(path):
+    value = digest(path)
+    # 归属、提交和自动续跑说明不改变已核实的 5.1.18 游戏内回归、动作与核销契约。
+    # 按实际章节而非每个发行包整篇的摘要识别这一兼容基线。
+    if path.name == 'delivery-review.md':
+        _, heading, body = path.read_text(encoding='utf8').partition('## 游戏内回归')
+        if not heading or hashlib.sha256(body.encode()).hexdigest() != '8627db2e5db98195a5cf1ca1ae2d1498a2e08381a7e60ef04594f9c8ee282240':
+            return value
+        return '7d4acd31e6f5ad989b8528a415031b70be391c02536f221bc1c92d4497b4b1e6'
+    return value
+
+
+def rule_binding(group, guide):
+    stamp = rule_digest(ROOT / guide.split('#')[0])
+    # 5.1.6 → 5.1.7 只改同文档中的动作专项。仅此版本对的实测契约等价，
+    # 不让已完成的 prepare/run 被迫领取新 runId；动作仍按实际规则和标题绑定。
+    if group == 'ingame' and stamp == 'dfc20f175a8acb8d8f95a78b39db4e72c1cfb7858040dd61604b0c8801fb52b1':
+        stamp = '36eeedec90c1cefb20861238c983d438c2f9085e858d0a57f3f7dd8cf5123d02'
+    return token([guide, stamp])
 
 
 def load_catalog():
@@ -74,16 +101,17 @@ def fail_scan(error):
     raise error
 
 
-def snapshot(root, tracked, run_dirs=()):
+def snapshot(root, tracked, run_dirs=(), *, private=None):
     require(root.is_dir(), '找不到工程')
     files = {}
+    private = private_dirs(root) if private is None else private
     game_dirs = {root / d for d in run_dirs}
     for base, dirs, names in os.walk(root, onerror=fail_scan):
         folder = Path(base)
         under_source = bool(SOURCE_DIRS.intersection(folder.relative_to(root).parts))
         module = not under_source and ('build.gradle' in names or 'build.gradle.kts' in names)
         game = folder != root and not under_source and (folder.name == 'run' or folder.parent.name == 'runs' or folder in game_dirs)
-        dirs[:] = [d for d in dirs if d not in SKIP and not (folder / d).is_symlink()
+        dirs[:] = [d for d in dirs if d not in SKIP and folder / d not in private and not (folder / d).is_symlink()
                    and not (module and d == 'build') and not (game and d in RUN_OUTPUTS)
                    and not (folder == root and d in {'build', 'out', 'run', 'runs', 'target', 'dist'})]
         for name in names:
@@ -93,7 +121,10 @@ def snapshot(root, tracked, run_dirs=()):
             if not path.is_symlink() and path.is_file():
                 files[path.relative_to(root).as_posix()] = digest(path)
     for key in tracked:
+        if key.startswith('@library/'):
+            continue  # 外挂库只在核实项目映射后按件读取。
         path = root / key
+        require(root in path.resolve().parents, '跟踪文件越出工程：' + key)
         files[key] = digest(path) if path.is_file() else None
     return files
 
@@ -107,52 +138,127 @@ def binding(state, key, inputs=None):
         paths = set(inputs) | set(state['risks'].get(key, []))
         if group == 'ingame':
             paths.update(state['risks'].get('risk.client', []))
-        paths.update(k for k in files if Path(k).name in {
-            'build.gradle', 'build.gradle.kts', 'gradle.properties', 'pom.xml', 'libs.versions.toml',
-            'settings.gradle', 'settings.gradle.kts', 'fabric.mod.json', 'mods.toml', 'neoforge.mods.toml'})
+        paths.update(k for k in files if Path(k).name in SHARED)
+        paths = dependencies(paths, state.get('affected', {}))
         files = {k: files.get(k) for k in paths}
-    return token([files, state['generation'], state['invalidations'].get(key, 0),
-                  state['titles'].get(key), state['rules'].get('motion' if key in MOTION else group),
-                  state['prompt'] if not inputs or key in MOTION else None])
+    rule = 'motion' if key in MOTION else 'textureReview' if key == 'risk.texture' else group
+    if key == 'risk.texture':
+        files = [files, state['risks'].get(key, [])]
+    basis = [files, state['generation'], state['invalidations'].get(key, 0),
+             state['titles'].get(key), state['rules'].get(rule),
+             state['prompt'] if not inputs or key in MOTION or key == 'risk.texture' else None]
+    native = {n: h for n, h in state.get('nativeInputs', {}).items() if not inputs or n in paths}
+    if native:
+        basis.append(native)
+    trial = {n: h for n, h in (state.get('trial') or {}).items() if not inputs or n in paths}
+    if trial:
+        basis.append(trial)
+    return token(basis)
 
 
-def intact(proof, hashes):
+def intact(proof, hashes, state):
     for path, expected in proof.items():
         if path not in hashes:
-            hashes[path] = digest(Path(path)) if Path(path).is_file() else None
+            source = file_path(state, path)
+            hashes[path] = digest(source) if source.is_file() else None
         if hashes[path] != expected:
             return False
     return True
 
 
+def active_failures(state, prior_risks):
+    """保留上次通过后的全部失败，不用后来的空记录或缩窄的 inputs 覆盖原范围。"""
+    failures, retained = {}, {}
+    for i in reversed(range(len(state['history']))):
+        row = state['history'][i]
+        key = row['id']
+        if not key.startswith('risk.'):
+            continue
+        if row['status'] == 'PASS':
+            # 本单通过的结果没有重验被剔除的他单件；这些路径仍依赖有效的纠偏依据。
+            excluded = set(row.get('reassigned', ()))
+            retained[key] = retained.get(key, excluded) & excluded
+            continue
+        if row['status'] not in ('FAIL', 'BLOCKED') or key in retained and not retained[key]:
+            continue
+        versions = row.get('riskTargets', state.get('legacyTargets', {}).get(str(i)))
+        if versions is None:
+            # 旧账不改原记录。仅在原始未过滤快照能重现失败时的 binding 时迁移版本。
+            names = row.get('textureTargets') or (prior_risks.get(key) if row.get('revision') == state['revision'] else [])
+            raw = state['files'].copy()
+            for name, owner in state['foreign'].items():
+                if owner['sha256'] is None:
+                    raw.pop(name, None)
+                else:
+                    raw[name] = owner['sha256']
+            old = dict(state, files=raw, risks={**prior_risks, key: names}, affected={})
+            if names and binding(old, key, row.get('inputs')) == row.get('binding'):
+                versions = {name: raw.get(name) for name in names}
+                state.setdefault('legacyTargets', {})[str(i)] = versions
+        if key in retained:
+            versions = {k: v for k, v in (versions or {}).items() if k in retained[key]}
+            if not versions:
+                continue
+        failures.setdefault(key, []).append((i, row, versions or {}))
+    return failures
+
+
+def foreign_claim(state, failures, key, name):
+    owner = state['foreign'].get(name)
+    if not owner or not owner['sha256'] or state['blocked']:
+        return None
+    indices = []
+    for i, row, versions in failures.get(key, []):
+        if name in versions:
+            if (row['status'] != 'FAIL' or name in row.get('ownedTargets', ()) or
+                    versions[name] != owner['sha256']):
+                return None
+            indices.append(i)
+    return dict(owner=owner, failures=indices) if indices else None
+
+
 def refresh(state, catalog, corrections=(), folder=None, initial=False):
     root = Path(state['root'])
-    files = state['baseline'].copy() if initial and not state['tracked'] else snapshot(root, state['tracked'], state.get('runDirs', []))
-    changed = {k for k in state['baseline'].keys() | files.keys() if state['baseline'].get(k) != files.get(k)}
+    private = private_dirs(root)
+    files = state['baseline'].copy() if initial and not state['tracked'] else snapshot(
+        root, state['tracked'], state.get('runDirs', []), private=private)
+    # 旧账缺建账时间，以第一次升级读取为保守下界。相同字节不能证明来源于旧提交。
+    state.setdefault('startedAt', time.time())
+    work = review_scope(root, folder, state.get('work'), state['baseline'], files, state['tracked'], state['joint'],
+                        since=state['startedAt'])
+    state['nativeInputs'] = work.get('nativeInputs', {})
+    state['trial'] = work.get('trial')
+    changed = project_files(state, files, work, private, digest)
     # sync 后确认了自定义目录，基线中的旧存档和日志没有被删，不能误报为交付变更。
     for run in state.get('runDirs', []):
         changed = {k for k in changed if not k.startswith(run + '/') or
                    k[len(run)+1:].split('/', 1)[0] not in RUN_OUTPUTS | RUN_FILES}
     changed.update(state['tracked'])
-    selected_motion = bool(set(MOTION).intersection(state['selected']))
+    changed.update(state['owned'])
+    selected_motion = set(MOTION).intersection(state['selected'])
+    ingame = bool(selected_motion) or 'ingame.run' in state['selected']
+    if motion_cues(state['prompt'], force_only=True):
+        selected_motion.add('risk.force')
     candidates, risks = impacts(root, changed, state.get('sources', {}), state['tracked'],
-                                motion=selected_motion or bool(motion_cues(state['prompt'])),
-                                ingame=selected_motion or 'ingame.run' in state['selected'])
+                                motion=selected_motion, ingame=ingame, physical=state['physical'])
     for group, why in detect(state['prompt'], []).items():
         if group != 'core':
             candidates.setdefault(group, []).extend(why)
+    prior_risks = state.get('risks', {})
     state.update(files=files, candidates=candidates, risks=risks, changed=sorted(changed))
     titles = {**checklist(catalog, catalog), **state['extra']}
     state['titles'] = titles
-    state['rules'] = {g: token([spec['guide'], digest(ROOT / spec['guide'].split('#')[0])])
-                      for g, spec in catalog.items()}
+    state['rules'] = {g: rule_binding(g, spec['guide']) for g, spec in catalog.items()}
     selected = {'core.verify', *state['extra'], *state['selected'], *risks}
     # A previously reported failure cannot disappear through a new classifier.
     latest = {r['id']: r for r in state['history']}
     unresolved = {k for k, row in latest.items() if row['status'] in ('FAIL', 'BLOCKED')}
     selected.update(unresolved)
-    if selected.intersection(MOTION):
-        state['rules']['motion'] = token([digest(ROOT / 'references' / name) for name in
+    reassessed = {key for key, row in latest.items() if row.get('reassigned')}
+    if 'risk.texture' in selected | reassessed:
+        state['rules']['textureReview'] = digest(ROOT / 'references/texture-review.md')
+    if (selected | reassessed).intersection(MOTION):
+        state['rules']['motion'] = token([rule_digest(ROOT / 'references' / name) for name in
                                         ('delivery-review.md', 'visual-evidence.md', 'animation-authoring.md')])
     # risk.client asks whether an actual run is needed. Only this decision
     # can be revisited with fresh scope evidence, never an actual failed run.
@@ -162,27 +268,90 @@ def refresh(state, catalog, corrections=(), folder=None, initial=False):
         unresolved.discard('risk.client')
     for key in selected:
         require(key in titles, '历史检查项缺失，需迁移：' + key)
+    failures = active_failures(state, prior_risks)
+    failed_textures = {name for _, row, targets in failures.get('risk.texture', ())
+                       for name in (targets or row.get('textureTargets', ()))}
     for target, reason, filename in corrections:
+        key, _, name = target.partition(':')
+        if name and key in failures and name in state['foreign']:
+            claim = foreign_claim(state, failures, key, name)
+            require(claim and reason.strip(), '不能通过纠偏丢弃失败或受阻结论：需核实历史版本、归属及影响')
+            proof = evidence([filename], folder, state)
+            paths = independent(state, proof, folder)
+            owner = claim['owner']
+            require(not set(proof.values()) & {owner['sha256'], state['baseline'].get(name)} and
+                    not any(set(proof.values()).intersection(row['evidence'].values())
+                            for i, row, _ in failures[key] if i in claim['failures']), '误挂纠偏须补独立依据')
+            text = paths[0].read_text(encoding='utf-8-sig')
+            if paths[0].suffix.lower() == '.json':
+                text = json.dumps(json.loads(text), ensure_ascii=False)
+            require(all(re.search(r'(?<![\w./@\\-])' + re.escape(ref) + r'(?![\w./@\\-])', text)
+                        for ref in (name, owner['work'], owner['sha256'])),
+                    '误挂证据须定位逻辑路径、他单编号、SHA-256 并说明无影响依据')
+            state['corrections'].append(dict(target=key, foreignPath=name, claim=claim, reason=reason,
+                                             evidence=proof, basis={key: binding(state, key)},
+                                             time=datetime.now(timezone.utc).isoformat()))
+            continue
+        texture = target.removeprefix('risk.texture:') if target.startswith('risk.texture:') else None
+        if texture is not None:
+            require(texture in risks.get('risk.texture', []), '须指明误报图片的工程相对路径')
+            target = 'risk.texture'
+        elif target == 'risk.texture':
+            require(not risks.get(target), '纹理误报须逐件举证：--correct risk.texture:工程相对路径 原因 证据')
         keys = sorted(k for k in selected if k == target or k.startswith(target + '.'))
         require(keys and reason.strip() and target != 'risk' and not target.startswith(('core', 'extra', 'ingame.')),
                 '需指明已选领域或误判项及纠正原因；不可移除核心、自定义或单个实测步骤')
-        require(not unresolved.intersection(keys), '不能通过纠偏丢弃失败或受阻结论，请先核实并补验原问题')
-        proof = evidence([filename], folder)
+        require(not unresolved.intersection(keys) or texture and texture not in failed_textures,
+                '不能通过纠偏丢弃失败或受阻结论，请先核实并补验原问题')
+        proof = evidence([filename], folder, state)
         paths = independent(state, proof, folder)
         if target == 'risk.client' and decision.get('status') == 'BLOCKED':
             require(not set(proof.values()).intersection(decision['evidence'].values()), '需补充本次等效覆盖的独立证据')
-        refs = {Path(k).name for k in risks.get(target, changed)} | {target}
+        refs = {texture} if texture else {Path(k).name for k in risks.get(target, changed)} | {target}
         require(any(any(ref.encode() in line and line.strip() != ref.encode() for ref in refs)
                     for p in paths for line in p.read_bytes().splitlines()),
                 '纠偏证据须可定位：附含改动文件名或目标项标识的差异、引用、策略或测试记录')
-        state['corrections'].append(dict(target=target, reason=reason, evidence=proof,
+        state['corrections'].append(dict(target=target, reason=reason, evidence=proof, texture=texture,
                                          basis={k: binding(state, k) for k in keys},
                                          time=datetime.now(timezone.utc).isoformat()))
-    corrected, hashes = set(), {}
+    corrected, hashes, excluded, reassigned = set(), {}, set(), {}
     for row in state['corrections']:
-        if intact(row['evidence'], hashes):
+        if intact(row['evidence'], hashes, state):
+            if row.get('foreignPath'):
+                key, name = row['target'], row['foreignPath']
+                if (row['claim'] == foreign_claim(state, failures, key, name) and
+                        row['basis'][key] == binding(state, key)):
+                    reassigned.setdefault(key, set()).add(name)
+                    corrected.add(key + ':' + name)
+                continue
+            if row.get('texture'):
+                if ('risk.texture' in selected and row['texture'] not in failed_textures and
+                        row['basis']['risk.texture'] == binding(state, 'risk.texture')):
+                    excluded.add(row['texture'])
+                continue
             corrected.update(k for k, stamp in row['basis'].items() if k in selected and stamp == binding(state, k)
                              and (k != 'risk.client' or row['time'] > decision.get('time', '')))
+    if excluded:
+        risks['risk.texture'] = [k for k in risks['risk.texture'] if k not in excluded]
+        if not risks['risk.texture'] and 'risk.texture' not in state['selected']:
+            corrected.add('risk.texture')
+        corrected.update('risk.texture:' + k for k in excluded)
+    for key, names in reassigned.items():
+        # 只撤销已证实的误挂路径，同类的当前风险与手动选项仍要核销。
+        if key not in risks and key not in state['selected'] and all(
+                versions and versions.keys() <= names for _, _, versions in failures[key]):
+            unresolved.discard(key)
+            corrected.add(key)
+    state['reassigned'] = {k: sorted(names) for k, names in reassigned.items()}
+    state['foreignFailures'] = {}
+    for key, rows in failures.items():
+        names = {name for _, row, versions in rows for name in (versions or row.get('textureTargets', ()))
+                 if name in state['foreign']}
+        pending = names - reassigned.get(key, set())
+        if pending:
+            state['foreignFailures'][key] = sorted(pending)
+            selected.add(key)
+            unresolved.add(key)
     corrected -= unresolved
     selected -= corrected
     if 'ingame.run' in selected:
@@ -190,22 +359,39 @@ def refresh(state, catalog, corrections=(), folder=None, initial=False):
     checks = {k: titles[k] for k in sorted(selected)}
     scope = {k.partition('.')[0]: ['已确认'] for k in checks}
     guides = {g: catalog[g]['guide'] for g in scope if g in catalog}
+    if 'risk.texture' in selected:
+        guides['textureReview'] = 'references/texture-review.md'
     if selected.intersection(MOTION):
         guides['motion'] = 'references/delivery-review.md#游戏内动作专项'
     state.update(scope=scope, checks=checks, corrected=sorted(corrected), guides=guides)
-    fingerprint = token([files, state['generation'], state['prompt'], state['tracked'], state.get('runDirs', []), checks,
-                         state['invalidations'], state['corrections'], {g: state['rules'][g] for g in guides}])
+    version = [files, state['generation'], state['prompt'], state['tracked'], state.get('runDirs', []), checks,
+               state['invalidations'], state['corrections'], {g: state['rules'][g] for g in guides}]
+    if state['work'] or state['joint'] or state['affected'] or state['blocked']:
+        version.extend([state['work'], state['joint'], state['changed'], state['affected'], state['blocked']])
+    if state['nativeInputs']:
+        version.append(state['nativeInputs'])
+    if state['trial']:
+        version.append(state['trial'])
+    fingerprint = token(version)
     if state.get('fingerprint') != fingerprint:
         state['revision'] = token([state.get('revision'), fingerprint])
         state['fingerprint'] = fingerprint
     state['missing'] = sorted(k for k in state['tracked'] if not files.get(k))
+    state['manifest'] = {k: files.get(k) for k in state['changed']}
 
 
-def evidence(paths, folder):
+def evidence_path(name, folder, state):
+    path = (folder / name).resolve()
+    root = Path(state['root'])
+    key = path.relative_to(root).as_posix() if root in path.parents else name
+    return file_path(state, key) if key in state['physical'] or key in state['owned'] and not path.exists() else path
+
+
+def evidence(paths, folder, state):
     require(isinstance(paths, list), 'evidence 必须是文件路径列表')
     result = {}
     for name in paths:
-        path = (folder / name).resolve()
+        path = evidence_path(name, folder, state)
         require(path.is_file() and path.stat().st_size > 0, '证据缺失或为空：' + str(path))
         result[str(path)] = digest(path)
     return result
@@ -273,7 +459,7 @@ def capture_receipts(value):
             yield from capture_receipts(child)
 
 
-def motion_source(media, paths):
+def motion_source(media, paths, *, require_complete=True):
     # 本地原片按内容识别；归档回执按完整标识匹配，clip1 不能命中 clip10。
     marker = re.compile(rb'(?<![\w.-])' + re.escape(media.encode()) + rb'(?![\w.-])')
     found = None
@@ -291,14 +477,15 @@ def motion_source(media, paths):
                     if receipts:
                         for receipt in receipts:
                             if receipt['mediaId'] == media:
-                                require(receipt.get('coverage') != 'incomplete', '原片采集回执覆盖不完整：' + media)
+                                if require_complete:
+                                    require(receipt.get('coverage') != 'incomplete', '流畅性未验证，原片采集回执覆盖不完整：' + media)
                                 found = found or media
                         continue
                 stream.seek(0)
                 for line in stream:
                     if marker.search(line) and line.strip() != media.encode():
                         # 单路原始回执的明确缺口不能被观测表中的 complete 覆盖。
-                        if line.count(b'mediaId') == 1:
+                        if require_complete and line.count(b'mediaId') == 1:
                             require(not re.search(rb'\bcoverage"?\s*[:=]\s*"?incomplete\b', line, re.I),
                                     '原片采集回执覆盖不完整：' + media)
                         found = found or media
@@ -315,19 +502,112 @@ def motion_outcome(state, row, paths, folder, previous):
 
     plan, records = attachment('motionPlan'), attachment('motionRecords')
     review = check_review(plan, records)
-    ids = review['motion_ids']
-    require(ids and review['source'] == 'client', '须有实机 window=full 与 criticalOf 原帧记录')
+    # 已达标的旧 smooth 计划可复用；独立力度行不受其他流畅性行缺证影响。
+    force = row['id'] == 'risk.force'
+    ids = (review['force_ids'] if force else []) or review['motion_ids']
+    require(ids and review['source'] == 'client', '力度须有实机 motion 原帧，流畅性须有 smooth 全段及关键段')
     blocked = [r for r in review['results'] if r['id'] in ids and r['id'] in review['blocking_ids']]
     require(not blocked, '动作原帧未通过：' + '；'.join(
         f"{r['id']} {r['status']} {'，'.join(r['gaps'])}" for r in blocked[:5]))
     # 媒体不能由手填的计划或观测自证。允许本地原片或可定位的采集回执。
     sources = [p for p in paths if p not in (plan, records)]
     media = {r['media'] for r in review['results'] if r['id'] in ids}
-    clips = {motion_source(ref, sources) for ref in media}
+    clips = {motion_source(ref, sources, require_complete=not force) for ref in media}
     if previous and (previous['status'] != 'PASS' or previous['binding'] != binding(state, row['id'], previous.get('inputs'))):
         used = {clip for r in state['history'] if r['id'] == row['id'] for clip in r.get('motionSources', [])}
         require(clips - used, '返修需新原片或新采集标识，不可复用旧记录')
     return dict(motionPlan=str(plan), motionRecords=str(records), motionSources=sorted(clips), motionIds=ids)
+
+
+def media(path, audio=False):
+    with path.open('rb') as stream:
+        header = stream.read(32)
+    if header[4:8] == b'ftyp' or header.startswith(b'\x1aE\xdf\xa3'):
+        return True
+    if audio:
+        return header.startswith((b'OggS', b'fLaC', b'ID3', b'\xff\xfb')) or header[8:12] == b'WAVE'
+    return header.startswith((b'\x89PNG\r\n\x1a\n', b'GIF8', b'\xff\xd8\xff', b'BM')) or header[8:12] == b'WEBP'
+
+
+def texture_receipt(row, paths, folder):
+    name = row.get('textureReview')
+    require(isinstance(name, str) and (folder / name).resolve() in paths,
+            '须在 evidence 中附独立子代理的 textureReview 回执，见 references/texture-review.md')
+    receipt = (folder / name).resolve()
+    data = json.loads(receipt.read_bytes())
+    require(isinstance(data, dict) and data.get('method') == 'subagent', '须新建 subagent 盲审，禁止继承上下文')
+    require(isinstance(data.get('reviewer'), str) and data['reviewer'].strip(), '须注明 reviewer 实际标识')
+    return dict(textureReview=str(receipt), textureReviewer=data['reviewer'].strip().casefold()), data
+
+
+def texture_outcome(state, row, paths, proof, folder):
+    """核对盲审回执结构和对应版本；真实委派、原话和画面仍须对照会话。"""
+    fields, data = texture_receipt(row, paths, folder)
+    passing = row['status'] == 'PASS'
+    reviewer = fields['textureReviewer']
+    authors = row.get('authors')
+    items = data.get('items')
+    # 缺证也可登记退回并保留评委名，但不能给不独立或缺证的结果签发复用凭据。
+    try:
+        require(isinstance(authors, list) and authors and all(isinstance(a, str) and a.strip() for a in authors),
+                '须注明 authors 的实际标识')
+        require(reviewer not in {'lead', 'main', 'self', *(a.strip().casefold() for a in authors)}, '作者不能自审纹理')
+        require(not any(r.get('textureReviewer') == reviewer for r in state['history']), '复审须新建独立子代理')
+        require(isinstance(items, list) and items, '缺少逐件盲审结果 items')
+    except ValueError:
+        if passing:
+            raise
+        return fields
+    targets = set(state['risks'].get('risk.texture', []))
+    inputs = row.get('inputs', [])
+    require(isinstance(inputs, list), 'inputs 须为工程路径列表')
+    previous = next((r for r in reversed(state['history']) if r['id'] == row['id']), {})
+    signed, covered = {}, set()
+    context = token([state['generation'], state['invalidations'].get(row['id'], 0), state['prompt'],
+                     state['rules']['textureReview'], {k: state['files'].get(k) for k in inputs if k not in targets}])
+    def validate_item(item):
+        require(isinstance(item, dict) and all(isinstance(item.get(k), str) and item[k].strip()
+                for k in ('asset', 'sha256', 'view', 'blind', 'reference')), '每件须有版本、匿名视图、首读原答和画风依据')
+        asset = item['asset']
+        require((asset in targets or asset in inputs) and state['files'].get(asset) == item['sha256'],
+                '盲审与本版纹理不符：' + asset)
+        view = evidence_path(item['view'], folder, state)
+        require(str(view) in proof and media(view), '须附实际盲审画面：' + item['view'])
+        for key in ('identity', 'material', 'style'):
+            finding = item.get(key)
+            require(isinstance(finding, dict) and finding.get('verdict') == 'PASS' and
+                    isinstance(finding.get('reason'), str) and finding['reason'].strip(),
+                    f'{asset} 的 {key} 缺证或未通过，不能以其他项抵消')
+        # 同一文件可包含多件或多个状态；原样保留未受影响项的原评委和原答。
+        signed_item = {k: v for k, v in item.items() if k != 'reuse'}
+        view_key = proof_key(state, str(view))
+        if not Path(view_key).is_absolute():
+            signed_item['view'] = view_key
+        stamp = token([context, signed_item, proof[str(view)]])
+        if 'reuse' in item:
+            require(item['reuse'] and previous.get('textureSigned', {}).get(stamp) == item['reuse'] and
+                    item['reuse'] not in {a.strip().casefold() for a in authors},
+                    '仅可复用上版未变且已通过的逐件原答与画面')
+        return asset, stamp
+
+    rejected = set()
+    for item in items:
+        try:
+            asset, stamp = validate_item(item)
+        except ValueError:
+            if passing:
+                raise
+            if isinstance(item, dict) and isinstance(item.get('asset'), str):
+                rejected.add(item['asset'])
+            continue
+        signed[stamp] = (asset, item.get('reuse', reviewer))
+        covered.add(asset)
+    # 同一文件只要有一个视图失败，就不能靠复用其他视图跳过它。
+    signed = {stamp: name for stamp, (asset, name) in signed.items() if asset not in rejected}
+    if passing:
+        require(reviewer in signed.values(), '须附本次新评委的实际复审结果')
+        require(targets <= covered, '盲审漏项：' + '、'.join(sorted(targets - covered)))
+    return dict(**fields, authors=authors, textureSigned=signed)
 
 
 def outcome(state, row, proof, folder):
@@ -341,20 +621,15 @@ def outcome(state, row, proof, folder):
         require(any(proof[str(p)] not in previous['evidence'].values() for p in paths),
                 '需补充本次受影响部分的独立验证记录，不能仅重复旧证据')
     if key in ('risk.visual', 'risk.audio'):
-        def media(path):
-            with path.open('rb') as stream:
-                header = stream.read(32)
-            common = header[4:8] == b'ftyp' or header.startswith(b'\x1aE\xdf\xa3')
-            if key == 'risk.visual':
-                return common or header.startswith((b'\x89PNG\r\n\x1a\n', b'GIF8', b'\xff\xd8\xff', b'BM')) or header[8:12] == b'WEBP'
-            return common or header.startswith((b'OggS', b'fLaC', b'ID3', b'\xff\xfb')) or header[8:12] == b'WAVE'
         ref = row.get('mediaId')
-        require(any(media(Path(p)) for p in proof) or isinstance(ref, str) and ref.strip() and
+        require(any(media(Path(p), audio=key == 'risk.audio') for p in proof) or isinstance(ref, str) and ref.strip() and
                 any(ref.encode() in p.read_bytes() and p.read_bytes().strip() != ref.encode() for p in paths),
                 '须提供实际媒体或含可追溯 mediaId 的采集回执')
     result = {k: row[k] for k in ('expected', 'observed', 'mediaId') if k in row}
     if key in MOTION:
         result.update(motion_outcome(state, row, paths, folder, previous))
+    if key == 'risk.texture':
+        result.update(texture_outcome(state, row, paths, proof, folder))
     return result
 
 
@@ -374,10 +649,13 @@ def ingame_record(state, row, proof, folder):
         entry = row.get('entry')
         root = Path(state['root'])
         require(isinstance(entry, str) and not Path(entry).is_absolute(), 'entry 须为工程相对路径')
-        path = (root / entry).resolve()
-        require(root in path.parents and path.is_file() and usable_artifact(path, entry=True), '需工程内有效回归入口，不能仅给说明或空文件')
+        logical = (root / entry).resolve()
+        require(root in logical.parents, '需工程内有效回归入口')
+        key = logical.relative_to(root).as_posix()
+        path = file_path(state, key)
+        require(not key.startswith('@library/') and path.is_file() and usable_artifact(path, entry=True), '需工程内有效回归入口，不能仅给说明或空文件')
         proof[str(path)] = digest(path)
-        return dict(mode=mode, entry=path.relative_to(root).as_posix())
+        return dict(mode=mode, entry=key)
 
     prep = report(state)['checks']['ingame.prepare']
     require(prep.get('status') == 'PASS', '启动或复用前先单独记录本版 ingame.prepare')
@@ -429,7 +707,7 @@ def permission_block(state, row, proof, folder):
               and 'status' not in receipt and all(isinstance(receipt.get(k), str) and receipt[k].strip()
                                                   for k in ('source', 'scope')))
     require(denied or scoped, '需服务端拒绝回执或对应权限的来源、实际授权范围和未授权结论')
-    return dict(permission=permission, noAlternative=block['noAlternative'].strip(), evidence=str(path))
+    return dict(permission=permission, noAlternative=block['noAlternative'].strip(), evidence=proof_key(state, str(path)))
 
 
 def record(state, data, folder, source=None):
@@ -444,10 +722,11 @@ def record(state, data, folder, source=None):
         require(key in state['checks'] and key not in seen, '未知或重复检查项：' + key)
         seen.add(key)
         require(status in STATES and isinstance(row['note'], str) and row['note'].strip(), '需有效状态和实测结论或原因')
-        proof = evidence(row.get('evidence', []), folder)
+        proof = evidence(row.get('evidence', []), folder, state)
         require(str(folder / 'review.json') not in proof, '审查台账不能自证')
         require(not source or str(source.resolve()) not in proof, '结果输入不能自证')
         if status == 'PASS':
+            require(key not in state['foreignFailures'], '有历史失败路径未复核：请逐件举证纠偏或联合验收原问题')
             require(proof and any(usable_artifact(Path(p), report=True) for p in proof), '通过须提供非空证据文件')
         if status == 'N/A':
             require(not key.startswith(('core.', 'risk.', 'extra.')) and proof, '核心和风险项不可豁免；不适用须提供范围依据文件')
@@ -458,23 +737,35 @@ def record(state, data, folder, source=None):
             fields['permissionBlock'] = permission_block(state, row, proof, folder)
         if key.startswith('risk.') and status == 'PASS':
             fields.update(outcome(state, row, proof, folder))
+            if key in state['reassigned']:
+                fields['reassigned'] = state['reassigned'][key]
+        elif key == 'risk.texture':
+            fields['textureTargets'] = state['risks'].get(key, [])
+            if 'textureReview' in row:
+                fields.update(texture_outcome(state, row, independent(state, proof, folder), proof, folder))
+        if key.startswith('risk.'):
+            fields['riskTargets'] = {k: state['files'].get(k) for k in state['risks'].get(key, ())}
+            if status in ('FAIL', 'BLOCKED'):
+                fields['ownedTargets'] = sorted(fields['riskTargets'].keys() & set(state['owned']))
         inputs = row.get('inputs')
         if inputs is not None:
             require(key != 'core.verify' and isinstance(inputs, list) and inputs and
-                    all(isinstance(k, str) and k in state['files'] for k in inputs),
+                    all(isinstance(k, str) and k in state['files'] and k not in state['foreign'] for k in inputs),
                     'inputs 须列实际相关工程路径；整体差异复核不可缩限')
             fields['inputs'] = sorted(set(inputs))
+        proof = {proof_key(state, path): sha for path, sha in proof.items()}
         state['history'].append(dict(id=key, status=status, note=row['note'], evidence=proof, **fields,
                                       binding=binding(state, key, inputs), revision=state['revision'], time=datetime.now(timezone.utc).isoformat()))
 
 
-def report(state):
+def report(state, *, candidate=False):
     latest = {r['id']: i for i, r in enumerate(state['history'])}
     checks, hashes = {}, {}
     for key, title in state['checks'].items():
         row = state['history'][latest[key]] if key in latest else {}
         status = row.get('status', 'PENDING')
-        if row and (row.get('binding') != binding(state, key, row.get('inputs')) or not intact(row['evidence'], hashes)):
+        if row and (row.get('binding') != binding(state, key, row.get('inputs')) or not intact(row['evidence'], hashes, state)
+                    or status == 'PASS' and key in state['foreignFailures']):
             status = 'STALE'
         checks[key] = dict(title=title, **{**row, 'status': status})
     if 'ingame.run' in checks:
@@ -483,19 +774,17 @@ def report(state):
                 run['status'] == 'PASS' and latest['ingame.prepare'] > latest['ingame.run']):
             run['status'] = 'STALE'
     counts = Counter(c['status'] for c in checks.values())
-    ready = bool(checks and not state['missing'] and counts.keys() <= {'PASS', 'N/A'})
-    return {**{k: state[k] for k in ('root','prompt','revision','scope','candidates','risks','corrected','guides','changed','missing','replacements')},
-            'runDirs': state.get('runDirs', []), 'complete': ready, 'counts': dict(counts), 'checks': checks}
+    ready = bool(checks and not state['blocked'] and not state['missing'] and counts.keys() <= {'PASS', 'N/A'})
+    return {**{k: state[k] for k in ('root','prompt','revision','scope','candidates','risks','corrected','guides','changed','missing','replacements',
+                                     'work','joint','blocked','pending','needsAuthorization','manifest','nativeInputs','allChanged','foreign',
+                                     'foreignFailures','unassigned','affected','owned','managed')},
+            'runDirs': state.get('runDirs', []), 'candidateReady': ready, 'complete': ready and (candidate or not state['pending']),
+            'counts': dict(counts), 'checks': checks}
 
 
-@contextmanager
 def exclusive(folder):
-    lock = folder / 'review.lock'
-    lock.touch(exist_ok=False)
-    try:
-        yield
-    finally:
-        lock.unlink()
+    # 进程退出自动释放，保留同一锁文件，避免删除另一进程已取得的锁。
+    return mutex(folder / 'review.lock')
 
 
 def main(argv=None):
@@ -514,12 +803,17 @@ def main(argv=None):
     parser.add_argument('--state', type=Path, help='独立任务目录，必须在工程外')
     parser.add_argument('--prompt', default='')
     parser.add_argument('--file', action='append', default=[], help='工程相对路径，追加跟踪原有或生成的交付物')
+    parser.add_argument('--work-order', help='绑定资产工作单，绑定后不可切换')
+    parser.add_argument('--joint', action='store_true', help='联合验收，纳入其他工作单的正式变化，不能缩回')
+    parser.add_argument('--candidate', action='store_true', help='仅供 gate 核对提交前候选版本；实际交付使用普通 gate')
     parser.add_argument('--run-dir', action='append', default=[], help='已核实的游戏工作目录（工程相对路径），仅略过已知运行产物')
     parser.add_argument('--replace-file', action='append', nargs=3, default=[], metavar=('OLD','NEW','REASON'), help='留痕替换已更名的交付物')
     parser.add_argument('--add', action='append', default=[], help='自定义项 name=验收要求')
     parser.add_argument('--invalidate', action='store_true', help='外部环境或未落盘动作变化后强制作废')
     parser.add_argument('--input', type=Path, help='逐项记录 JSON；省略从 stdin 读取')
     args = parser.parse_args(argv)
+    require(not args.candidate or args.action == 'gate', '仅提交前 gate 可用 --candidate')
+    require(args.action in ('init', 'sync') or args.work_order is None and not args.joint, '绑定工作单和联合验收用 init 或 sync')
     catalog = load_catalog()
     groups = categories(args.category, catalog)
     if args.action == 'list':
@@ -567,6 +861,11 @@ def main(argv=None):
                     state['selected'].extend(['ingame.prepare', 'ingame.run'])
             state.setdefault('corrections', [])
             state.setdefault('invalidations', {})
+            if args.work_order is not None:
+                order = args.work_order.strip()
+                require(order and state.get('work') in (None, order), '需有效的工作单，不能切换已绑定的工作单')
+                state['work'] = order
+            state['joint'] = state.get('joint', False) or args.joint
             if args.action in ('init', 'sync'):
                 for name in args.run_dir:
                     game_dir = (root / name).resolve()
@@ -577,6 +876,7 @@ def main(argv=None):
                     if key not in state.setdefault('runDirs', []):
                         state['runDirs'].append(key)
                 if args.action == 'init':
+                    state['startedAt'] = time.time()
                     state['baseline'] = snapshot(root, [], state.get('runDirs', []))
                     state['sources'] = {k: info for k in state['baseline'] if (info := source_index(root / k))}
                 if args.prompt.strip():
@@ -585,8 +885,6 @@ def main(argv=None):
                 require('risk' not in groups, '风险按实际结果选择，用 --check risk.…')
                 additions = set(checklist(catalog, groups)) | set(args.check)
                 require(additions <= checklist(catalog, catalog).keys(), '未知检查项')
-                if additions.intersection(MOTION):
-                    additions.update(MOTION)
                 if any(k.startswith(('client.', 'ingame.')) for k in additions):
                     additions.update(('ingame.prepare', 'ingame.run'))
                 state['selected'] = sorted(set(state['selected']) | additions)
@@ -599,13 +897,13 @@ def main(argv=None):
                 for old, new, reason in args.replace_file:
                     old_path = (root / old).resolve()
                     key = old_path.relative_to(root).as_posix()
-                    require(key in state['tracked'] and not old_path.exists() and reason.strip(), '仅替换已移走的跟踪文件并注明原因')
+                    require(key in state['tracked'] and reason.strip(), '仅替换已移走的跟踪文件并注明原因')
                     state['tracked'].remove(key)
                     state['replacements'].append(dict(old=key, new=new, reason=reason, revision=state['revision']))
                     args.file.append(new)
                 for f in args.file:
                     item = (root / f).resolve()
-                    require(item.is_file() and root in item.parents, '需工程内已有产物：' + f)
+                    require(root in item.parents, '需工程内已有产物：' + f)
                     state['tracked'] = sorted(set(state['tracked']) | {item.relative_to(root).as_posix()})
                 for entry in args.add:
                     name, _, title = entry.partition('=')
@@ -614,15 +912,21 @@ def main(argv=None):
             else:
                 require(not (args.prompt or args.category or args.file or args.run_dir or args.replace_file or args.add or args.invalidate), '增补范围用 sync')
             refresh(state, catalog, args.correct, folder, args.action == 'init')
+            for old, _, _ in args.replace_file:
+                key = (root / old).resolve().relative_to(root).as_posix()
+                require(not file_path(state, key).exists(), '仅替换已移走的跟踪文件并注明原因')
+            for f in args.file:
+                key = (root / f).resolve().relative_to(root).as_posix()
+                require(state['files'].get(key), '需工程内已有产物：' + f)
             if args.action == 'record':
                 if args.note:
                     data = dict(revision=args.revision, results=[dict(id='core.verify', status='PASS', note=args.note, evidence=args.evidence)])
                 else:
                     data = json.loads(args.input.read_text(encoding='utf8') if args.input else sys.stdin.buffer.read().decode('utf8'))
                 record(state, data, folder, args.input)
-            output = report(state)
+            output = report(state, candidate=args.candidate)
             # Derived scan data belongs to the current invocation only.
-            for k in ('files', 'rules', 'titles'):
+            for k in ('files', 'rules', 'titles', 'physical', 'library', 'proofKeys', 'reassigned'):
                 state.pop(k)
             temp = folder / 'review.tmp'
             state['checksum'] = token(state)

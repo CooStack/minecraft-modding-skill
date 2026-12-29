@@ -2,6 +2,8 @@
 
 Use this reference when creating or modifying Minecraft models, UVs, textures, or display transforms in Blockbench. These requirements are hard constraints, including for generated examples and assets. They supplement the resource-isolation and entity-texture rules in `SKILL.md` rather than relaxing them.
 
+为项目新建模型前按[模型与动作](agent-art.md#模型与动作)确定目标格式与依赖，再核对可用导出器。编辑器的默认工程格式不决定游戏中的加载方式。
+
 ## Zero flickering faces
 
 Every model must pass the [surface audit](model-audit.md) before delivery. Check the saved project and final exports, including assembled variants and motion. Start read-only, [choose the repair method by environment](#prioritize-the-available-blockbench-mcp) and rescan the exports. For unsupported geometry use [equivalent checks and independent rendering](model-audit.md#等效检查与独立渲染). Do not change topology or thickness to satisfy a scanner. Never sign off on flicker, unresolved risks or missing coverage.
@@ -231,7 +233,7 @@ For every asset with authored motion, use the [animation authoring guide](animat
 ### 动手前：先确定成品在哪里看
 
 - Minecraft 方块按目标游戏资源设计，不能把通用体素摆件当成默认成品。先查项目同类资产、加载方式、占格与动画要求。以 16 模型单位为一格，分别标出静态占地、高度和运动包络；“两格高”只确定高度基准为 32，不自动确定底面积、碰撞或渲染器。
-- 区分静态方块、带骨骼动画的方块和纯展示稿。遇到开关机、持续旋转等独立运动，先核实目标导出链能保留哪些几何、枢轴、轨道、透明与发光效果。GeckoLib 等后端按项目依赖和接入要求选择。独立建模且未定后端时，按造型和动作选择可编辑的方盒、薄面或网格，保留分件和表现层，说明适配未验证；若要求直接接入且缺少决定格式的信息，按 §11 澄清。对 `free` 工程的分组、发光等预览效果，须在目标后端核实运行时支持。
+- 区分静态方块、带骨骼动画的方块和纯展示稿。遇到开关机、持续旋转等独立运动，先核实目标导出链能保留哪些几何、枢轴、轨道、透明与发光效果。项目后端按[模型与动作](agent-art.md#模型与动作)选择。独立建模且未定后端时，按造型和动作选择可编辑的方盒、薄面或网格，保留分件和表现层，说明适配未验证；若要求直接接入且缺少决定格式的信息，按 §11 澄清。对 `free` 工程的分组、发光等预览效果，须在目标后端核实运行时支持。
 - 衔接项目已有画风。按主技能的图集流程各找一个材质或功能相近的原版和社区实例。看实际可用的贴图与模型，提取一条可应用的规律，例如炉口如何由暗槽包住亮面、铜板接缝如何跨面收口。只有路径或槽位时明确缺图，不臆测像素；只借规律，不复制素材。
 - 先在常用玩家视角决定远看轮廓、中看功能焦点、近看材质细节。若核心是视觉重点，检查环带运动中是否持续遮挡它。按设计检查有意揭示的时刻。
 

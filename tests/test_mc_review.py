@@ -432,7 +432,7 @@ def test_correction_cannot_discard_recorded_failure(task, status):
     assert run('gate')[1] == 1
 
 
-def test_project_media_with_inspection_record(task):
+def test_project_media_with_inspection_record_needs_blind_review(task):
     import base64
     root, state, run = task
     f = root/'assets/test/textures/gui/map.png'
@@ -445,7 +445,127 @@ def test_project_media_with_inspection_record(task):
         submit(run,state,r,[row])
     row.update(evidence=[str(f),str(root/'inspection.log')],expected='opaque',observed='opaque at 0,0')
     submit(run,state,r,[row,dict(row,id='core.verify')])
+    pending, code = run('gate')
+    assert code == 1 and pending['checks']['risk.texture']['status'] == 'PENDING'
+    with pytest.raises(ValueError, match='textureReview'):
+        submit(run,state,r,[dict(row,id='risk.texture')])
+    check = dict(row,id='risk.texture',authors=['artist'],textureReview='reader.json',
+                 evidence=[str(f),'reader.json'])
+    item = dict(asset=f.relative_to(root).as_posix(),sha256=review.digest(f),view=str(f),
+                blind='fixture: opaque surface',reference='fixture: flat UI',
+                identity=dict(verdict='PASS',reason='surface visible'),
+                material=dict(verdict='PASS',reason='opaque'),style=dict(verdict='PASS',reason='flat like reference'))
+    receipt = dict(method='subagent',reviewer='reader',items=[item])
+    def sign(payload):
+        (state/'reader.json').write_text(json.dumps(payload))
+        return submit(run,state,r,[check])
+    for bad, message in [(dict(receipt,method='subagent_fork'), '继承'), (dict(receipt,reviewer=' Artist '),'自审'),
+                         (dict(receipt,items=[dict(item,blind=' ')]),'原答'),
+                         (dict(receipt,items=[dict(item,view='reader.json')]),'画面'),
+                         (dict(receipt,items=[dict(item,sha256='old')]),'本版')]:
+        with pytest.raises(ValueError, match=message):
+            sign(bad)
+    for field in ('identity','material','style'):
+        with pytest.raises(ValueError,match=field):
+            sign(dict(receipt,items=[{**item,field:dict(verdict='FAIL',reason='fixture')}]))
+    sign(receipt)
     assert run('gate')[1] == 0
+    f.write_bytes(f.read_bytes()+b'new fixture revision')
+    r, code = run('gate')
+    assert code == 1 and r['checks']['risk.texture']['status'] == 'STALE'
+    item['sha256'] = review.digest(f)
+    with pytest.raises(ValueError,match='新建'):
+        sign(receipt)
+    other = root/'tile.png'
+    other.write_bytes(f.read_bytes())
+    r, _ = run('status')
+    receipt['reviewer'] = 'second'
+    with pytest.raises(ValueError,match='漏项'):
+        sign(receipt)
+    receipt['items'].append(dict(item,asset='tile.png'))
+    assert sign(receipt)[0]['checks']['risk.texture']['status'] == 'PASS'
+    other.write_bytes(other.read_bytes()+b'new')
+    r, _ = run('status')
+    receipt['reviewer'] = 'third'
+    receipt['items'][1]['sha256'] = review.digest(other)
+    receipt['items'][0]['reuse'] = 'reader'
+    with pytest.raises(ValueError,match='复用'):
+        sign(receipt)
+    receipt['items'][0]['reuse'] = 'second'
+    receipt['items'].append(dict(receipt['items'][1],blind='fixture: alternate view'))
+    signed = sign(receipt)[0]['checks']['risk.texture']['textureSigned']
+    assert set(signed.values()) == {'second','third'} and len(signed) == 3
+    (state/'reader.json').write_text('{}')
+    assert run('gate')[0]['checks']['risk.texture']['status'] == 'STALE'
+
+
+@pytest.mark.parametrize('status', ['FAIL', 'BLOCKED'])
+def test_partial_texture_failure_keeps_only_unaffected_signatures(task, status):
+    root, state, run = task
+    for name in ('a.png','b.png'):
+        (root/name).write_bytes(b'\x89PNG\r\n\x1a\nfixture')
+    finding = dict(verdict='PASS',reason='fixture: matches the sample')
+    def item(name):
+        return dict(asset=name,sha256=review.digest(root/name),view=str(root/name),blind='fixture surface',
+                    reference='fixture swatch',identity=finding,material=finding,style=finding)
+    def sign(name, items, result):
+        path = state/(name+'.json')
+        path.write_text(json.dumps(dict(method='subagent',reviewer=name,items=items)))
+        row = risk_row('risk.texture',path.name,textureReview=path.name,authors=['artist'])
+        row['evidence'].extend(str(root/p) for p in ('a.png','b.png'))
+        return submit(run,state,run('status')[0],[dict(row,status=result)])[0]['checks']['risk.texture']
+    a, b = item('a.png'), item('b.png')
+    failed = dict(b,style=dict(verdict=status,reason='fixture: mismatched edge'))
+    first = sign('one',[a,b,failed],status)
+    assert list(first['textureSigned'].values()) == ['one']
+    (root/'b.png').write_bytes((root/'b.png').read_bytes()+b'edited')
+    second = sign('two',[dict(a,reuse='one'),item('b.png')],'PASS')
+    assert set(second['textureSigned'].values()) == {'one','two'}
+
+
+def test_texture_delivery_and_adjacent_cases(task):
+    root, state, run = task
+    (root/'screenshots').mkdir()
+    (root/'screenshots/frame.png').write_bytes(b'capture')
+    (root/'scene.frag').write_text('void main() {}')
+    assert 'risk.texture' not in run('sync','--prompt','仅审查贴图方案')[0]['checks']
+    for asset in ['textures/block/wall.png','pin.webp']:
+        file = root/asset
+        file.parent.mkdir(exist_ok=True,parents=True)
+        file.write_bytes(b'fixture')
+    assert run('status')[0]['risks']['risk.texture'] == ['pin.webp','textures/block/wall.png']
+    assert 'screenshots/frame.png' in run('sync','--file','screenshots/frame.png')[0]['risks']['risk.texture']
+
+
+def test_texture_correction_only_removes_preview(task):
+    root, state, run = task
+    for name in ('item.png','preview.png'):
+        (root/name).write_bytes(b'fixture')
+    (state/'scope.log').write_text('preview.png is not shipped')
+    with pytest.raises(ValueError,match='逐件'):
+        run('sync','--correct','risk.texture','preview','scope.log')
+    run('sync','--correct','risk.texture:preview.png','preview','scope.log')
+    assert run('status')[0]['risks']['risk.texture'] == ['item.png']
+    submit(run,state,run('status')[0],[dict(id='risk.texture',status='FAIL',note='wrong material')])
+    assert run('status')[0]['risks']['risk.texture'] == ['item.png']
+    with pytest.raises(ValueError,match='不能通过纠偏'):
+        run('sync','--correct','risk.texture:item.png','preview','scope.log')
+    (state/'scope.log').write_text('new evidence')
+    assert run('status')[0]['risks']['risk.texture'] == ['item.png','preview.png']
+
+
+@pytest.mark.parametrize('status',['FAIL','BLOCKED'])
+def test_failed_texture_reviewer_must_be_replaced(task,status):
+    root, state, run = task
+    (root/'item.png').write_bytes(b'example')
+    r,_ = run('status')
+    source = state/'failed.json'
+    source.write_text(json.dumps(dict(method='subagent',reviewer='first',items=[])))
+    row = risk_row('risk.texture',source.name,textureReview=source.name,authors=['artist'])
+    submit(run,state,r,[dict(row,status=status)])
+    source.write_text(json.dumps(dict(method='subagent',reviewer='first',items=[{}])))
+    with pytest.raises(ValueError,match='新建'):
+        submit(run,state,r,[row])
 
 
 def test_plain_success_is_not_result_evidence(task):
@@ -467,6 +587,9 @@ def test_motion_contract_cannot_be_signed_as_hit_or_still(task, prompt):
     assert set(r['checks']) == {'core.verify'} and 'animation' in r['candidates']
     (root/'Render.java').write_text('void render(){phase=moveTick()+partialTick;}')
     r, _ = run('status')
+    assert 'risk.continuity' not in r['checks']
+    assert ('risk.force' in r['checks']) == (prompt not in ('修复收绳时的插值回跳','修复游戏内移动动画抖动并补音效'))
+    r, _ = run('sync','--prompt','另验动作力度和流畅性','--check','risk.force','--check','risk.continuity')
     assert set(review.MOTION) <= r['checks'].keys()
     (state/'sample.log').write_text('mediaId=clip07 coverage=incomplete fps=7.017')
     old = [risk_row(k, 'sample.log', mediaId='clip07') for k in ('core.verify', 'risk.result', 'risk.visual')]
@@ -492,6 +615,8 @@ def test_ingame_motion_recheck_and_scoped_evidence(task):
     offline, _ = run('sync', '--prompt', '做猛拉动画')
     assert not set(review.MOTION).intersection(offline['checks'])
     r, _ = run('sync', '--category', 'ingame')
+    assert set(review.MOTION).intersection(r['checks']) == {'risk.force'}
+    r, _ = run('sync','--prompt','另验流畅性','--check','risk.continuity')
     assert set(review.MOTION) <= r['checks'].keys()
     # 模拟归档结构，仅用于台账测试。
     capture = dict(scene='world', trigger='hoist', view='fixed')
@@ -522,7 +647,7 @@ def test_ingame_motion_recheck_and_scoped_evidence(task):
     receipts = [dict(mediaId='clip070', coverage='complete'), dict(mediaId='clip07', coverage='incomplete')]
     (state/'archive.json').write_text(json.dumps(dict(tracks=receipts), indent=2))
     with pytest.raises(ValueError, match='覆盖不完整'):
-        submit(run, state, r, [dict(rows[0], evidence=['plan.json','frames.json','archive.json'])])
+        submit(run, state, r, [dict(rows[1], evidence=['plan.json','frames.json','archive.json'])])
     (state/'clip.log').write_text('{"mediaId":"clip07"}')
     frames[-1]['ms'] = 713
     save()

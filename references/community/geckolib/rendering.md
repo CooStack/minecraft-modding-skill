@@ -22,6 +22,8 @@
 
 ## 两套绘制协议
 
+同一效果跨模型缺层、锁姿或换机位漂移，见[实体附着效果的诊断表与版本对照](entity-overlays.md)。下文的 4、5 仍指[研读快照](index.md)。
+
 4 `GeoRenderer.defaultRender:126` 编排预处理、主体、图层与清理。`actuallyRender:186` → `renderRecursively:268` → `renderCubesOfBone:288`、`renderChildBones:305` → `renderCube:320`、`createVerticesOfQuad:349`。需要附着物时先考虑 `applyRenderLayersForBone:217`；整模附加效果看 `applyRenderLayers:228` 和 `reRender:171`。重复绘制时不要再推进一遍动画，切换材质后检查 `checkAndRefreshBuffer:401`。发光贴图、动态贴图与骨骼采样是不同路径，分别查 `AutoGlowingTexture`、`AnimatableTexture` 和 `TextureManagerMixin`。
 
 5 先提取再提交。`GeoRendererInternals:115–128` 依次收集默认状态、渲染器、模型、图层、编译事件、Molang、控制器状态。提交时 `GeoRenderer.performRenderPass:107–132` 压栈、计算 RenderType、建 RenderPassInfo、收集 bone updater；预事件放行才做缩放、姿态、图层预处理、捕获姿态、主体任务、逐骨任务、图层任务。出栈和 `postRenderPass` 在该条件外。判断主体是否画出，需追踪主体任务的提交和执行。`GeoRendererInternals:148–157` 从票据读取控制器状态并生成骨快照，异常会被记录，故还应查客户端日志。

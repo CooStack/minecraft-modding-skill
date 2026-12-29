@@ -64,7 +64,7 @@ _SOURCES = {
 }
 
 
-def detect(prompt: str, files: list[Path], *, paths_only=False) -> dict[str, list[str]]:
+def detect(prompt: str, files: list[Path], *, paths_only=False, physical=None) -> dict[str, list[str]]:
     """Return ordered domains with short provenance; input paths are caller-scoped."""
     found = {'core': ['通用交付复核']}
 
@@ -79,7 +79,7 @@ def detect(prompt: str, files: list[Path], *, paths_only=False) -> dict[str, lis
                 add(domain, f'{source}：{hit[0]}')
 
     if cues := motion_cues(prompt):
-        add('animation', '需求：' + '、'.join(cues) + '；游戏合成分验 risk.force 和 risk.continuity')
+        add('animation', '需求：' + '、'.join(cues) + '；力度按需验 risk.force；仅用户明确要求验证流畅性时 sync --check risk.continuity')
 
     for clause in re.split(r'[，。；,;\n!?！？]', guide_tasks(prompt)):
         clause = re.split(r'不要|不做|不改|不用|无需|禁止|不需要|别加|\b(?:without|do not|no)\b', clause, flags=re.I)[0]
@@ -118,13 +118,18 @@ def detect(prompt: str, files: list[Path], *, paths_only=False) -> dict[str, lis
         if 'held_animation' not in found and re.search(_REQUESTS['item'], clause, re.I) and re.search(r'发射|施法|蓄力|射击|攻击|砸地|放出|持续放|投掷|开火|抽打|翻地', clause):
             add('held_animation', '需求：角色持用发力')
 
-    for path in files:
-        suffix = path.suffix.lower()
-        name = path.name.lower()
-        # Never embed absolute project roots in reports or match parent directory names.
-        components = [s.lower() for s in path.parts]
-        start = next((i for i in reversed(range(len(components))) if components[i] in {'src', 'resources', 'assets', 'data', 'shaderpacks'}), max(1, len(components) - 3))
-        rel = '/'.join(path.parts[start:]) or path.name
+    for logical in files:
+        # 路径语义、扩展名和输出均按正式名；仅打开文件时使用工作副本。
+        path = (physical or {}).get(logical, logical)
+        suffix = logical.suffix.lower()
+        name = logical.name.lower()
+        rel = logical.as_posix()
+        if logical.is_absolute():
+            # 外部直接调用检测器时，也不能把绝对路径或无关的上级目录当作产物线索。
+            roots = {'src', 'resources', 'assets', 'data', 'shaderpacks'}
+            start = next((i for i in reversed(range(len(logical.parts))) if logical.parts[i].lower() in roots),
+                         max(1, len(logical.parts) - 3))
+            rel = '/'.join(logical.parts[start:]) or logical.name
         key = '/' + rel.lower()
         origin = '产物：' + rel
         if suffix in {'.java', '.kt', '.kts', '.scala', '.groovy', '.gradle', '.jar'} or name in {'pom.xml', 'gradle.properties', 'fabric.mod.json', 'mods.toml', 'neoforge.mods.toml', 'gradle-wrapper.properties'}:
@@ -182,6 +187,7 @@ def detect(prompt: str, files: list[Path], *, paths_only=False) -> dict[str, lis
 
 
 _CODE = {'.java', '.kt', '.kts', '.scala', '.groovy', '.js', '.ts', '.zs', '.glsl', '.vsh', '.fsh', '.frag', '.vert', '.comp', '.gsh', '.csh'}
+PROGRAMS = _CODE | {'.py', '.mcfunction', '.jar'}
 _VISUAL = {'shader', 'vfx', 'animation', 'held_animation', 'texture', 'model', 'ui'}
 _CONTRACT = re.compile(r'\b(?:register\w*|(?:ResourceLocation|ResourceKey|Identifier)(?:\.\w+)?|\w*fieldOf|\w*SerialName|SerializedName|JsonProperty|\w*Codec|\w*(?:tag|nbt|compound|data)\s*\.\s*(?:put|get|contains|remove)\w*)\s*\(|\b(?:\w+_)?(?:ID|KEY|REGISTRY|SAVE|NBT|SERIAL|PACKET|STORAGE)(?:_\w+)?\s*=', re.I)
 _DISPLAY = re.compile(r'\b(?:Component|Text)\.literal\(\s*"(?:\\.|[^"\\\n])*"\s*\)')
@@ -207,9 +213,18 @@ def statements(text):
     yield (''.join(parts) + text[start:]).strip()
 
 
-def source_index(path):
+def source_index(path, *, logical=None):
     """Store only statement fingerprints and signals, never a copy of project source."""
-    if path.suffix.lower() not in _CODE or not path.is_file() or path.stat().st_size > 2**20:
+    suffix = (logical or path).suffix.lower()
+    if suffix == '.bbmodel' and path.is_file():
+        # 单改动作或几何时，已有贴图引用不应触发重新盲审。
+        try:
+            model = json.loads(path.read_bytes())
+        except (ValueError, RecursionError):
+            return None
+        textures = model.get('textures') if isinstance(model, dict) else None
+        return {'textures': hashlib.sha256(json.dumps(textures, sort_keys=True).encode()).hexdigest() if textures else None}
+    if suffix not in _CODE or not path.is_file() or path.stat().st_size > 2**20:
         return None
     try:
         text = path.read_text(encoding='utf-8-sig')
@@ -264,17 +279,23 @@ def source_index(path):
 MOTION = ('risk.force', 'risk.continuity')
 
 
-def impacts(root, changed, baseline, tracked, *, motion=False, ingame=False):
+def impacts(root, changed, baseline, tracked, *, motion=(), ingame=False, physical=None):
     """Return advisory domains separately from outcome risks on the actual delta."""
     candidates, risks = {}, {}
     motion_code = set()
     for name in sorted(changed):
-        path = root / name
-        if path.is_symlink() or root not in path.resolve().parents:
+        logical = Path(name)
+        path = (physical or {}).get(name, root / name)
+        if path.is_symlink() or name not in (physical or {}) and root not in path.resolve().parents:
             continue
-        before, after = baseline.get(name), source_index(path)
+        before, after = baseline.get(name), source_index(path, logical=logical)
         tags = set()
-        if before or after:
+        model = logical.suffix.lower() == '.bbmodel'
+        if model:
+            textures = (after or {}).get('textures')
+            if textures and (name in tracked or textures != (before or {}).get('textures')):
+                tags.update(('texture', 'risk.texture'))
+        elif before or after:
             a, b = (x or {'order': [], 'signals': {}} for x in (before, after))
             if before and after and a.get('shape') and a['shape'] == b['shape'] and name not in tracked:
                 continue
@@ -287,15 +308,18 @@ def impacts(root, changed, baseline, tracked, *, motion=False, ingame=False):
                     tags.update(item['signals'].get(key, ()))
         if motion and tags.intersection({'risk.visual', 'animation', 'held_animation'}):
             motion_code.add(name)
-        domains = detect('', [path], paths_only=path.suffix.lower() != '.bbmodel' or before is not None)
-        parts = {p.lower() for p in Path(name).parts}
-        if 'lang' in parts and path.suffix.lower() == '.json':
+        domains = detect('', [logical], paths_only=not model or before is not None, physical={logical: path})
+        parts = {p.lower() for p in logical.parts}
+        if 'texture' in domains and not model and path.is_file() and (
+                name in tracked or 'textures' in parts or not parts.intersection({'docs', 'screenshots'})):
+            tags.add('risk.texture')
+        if 'lang' in parts and logical.suffix.lower() == '.json':
             domains.pop('data', None)
         if domains.keys() & _VISUAL:
             tags.add('risk.visual')
         if 'sound' in domains:
             tags.add('risk.audio')
-        if 'data' in domains or path.suffix.lower() in _CODE | {'.py', '.mcfunction', '.jar'} and not domains.keys() & _VISUAL:
+        if 'data' in domains or logical.suffix.lower() in PROGRAMS and not domains.keys() & _VISUAL:
             tags.add('risk.result')
         for tag in sorted(tags):
             if tag.startswith('risk.'):
@@ -305,9 +329,9 @@ def impacts(root, changed, baseline, tracked, *, motion=False, ingame=False):
         for tag, reasons in domains.items():
             if tag != 'core':
                 candidates.setdefault(tag, []).extend(reasons)
-    # 只有动态观感诉求与实测或相关代码差异同时存在时，才自动选实机专项。
+    # 只给当前专项绑定相关输入，不因力度、动画或录像缺帧扩验流畅性。
     if motion and (ingame or motion_code):
-        for key in MOTION:
+        for key in motion:
             risks[key] = sorted(motion_code.union(risks.get('risk.visual', [])))
     include_related(candidates)
     return candidates, risks

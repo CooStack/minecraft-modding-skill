@@ -10,7 +10,7 @@ import sys
 from time import perf_counter
 
 import mc_environment as env
-from mc_prompt_scope import EXTERNAL_KEY, guide_tasks, motion_cues, narrow_edit
+from mc_prompt_scope import ASSET_NOUN, EXTERNAL_KEY, guide_tasks, motion_cues, narrow_edit
 
 
 INDEX = Path(__file__).resolve().parents[1] / 'assets/mc_hook.sqlite'
@@ -70,6 +70,7 @@ DOMAINS = {
     'tool_icon': '工具定形',
     'item_variant': '物品派生',
     'render': '渲染 渲染层 渲染顺序 render rendering renderer blockentityrenderer entityrenderer posestack 半透明 深度测试 深度写入 透明排序',
+    'entity_overlay': '实体附着效果 模型附加层 贴面效果 贴合外壳',
     'shader': '着色器测试 着色器 光影 shader shaders iris glsl fsh vsh 后处理 framebuffer opengl 场景采样 渲染夹具 离屏渲染 画面折射 空间扭曲 屏幕空间折射 引力透镜 场景偏折 背景折射 热浪折射 场景形变 半透明遮挡',
     'particle': '特效设计 特效 粒子 视觉效果 光效 particle particles 尾迹 拖尾 光束 冲击波 vfx particleprovider',
     'vfx_light': '光束表现 光束 光柱 激光 能量束 环境取能 地表取能 能量流',
@@ -152,7 +153,7 @@ MEDIA = 'references/experience/media.md'
 MECHANISM_TAGS = {DOMAINS[key].split()[0]: key for key in ASSET_MECHANISMS}
 SCENARIO_TAGS = {DOMAINS[key].split()[0]: key for key in (
     'discovery', 'encounter', 'decoration', 'slope', 'placement', 'provider_api',
-    'passage', 'connections', 'cavity', 'intercept', 'payload', 'payout')}
+    'passage', 'connections', 'cavity', 'intercept', 'payload', 'payout', 'entity_overlay')}
 CHECK_TAGS = {DOMAINS[key].split()[0]: key for key in ('test', 'rename')}
 SCOPE_TAGS = {**SCENARIO_TAGS, **CHECK_TAGS, **{DOMAINS[key].split()[0]: key for key in ('ingame_regression', 'client_setup')}}
 # 单独命中媒介词时只查通则。
@@ -161,7 +162,6 @@ MEDIUM = set('模型 建模 造型 几何 图标 像素画 贴图 纹理 材质 
 GENERAL_CUES = MEDIUM | set('机器 设备 菜单 界面 面板 库存 配方 效果 显示 数量 保留 持续 伤害 判定 生物 行为 注册 创造栏 玩家 客户端 服务端 目标'.split())
 TECHNICAL = re.compile(r'注册|路径|配置|加载器|接口|渲染器|代码|控制器|数据建模|数学建模|\b(?:register|path|loader|renderer|controller)\b', re.I)
 # 否定退化、删减等操作仍在讨论该对象；只有排除委托范围时才移除整段及其并列项。
-ASSET_NOUN = r'(?:模型|建模|动画|贴图|纹理|特效|粒子|着色器|音效|声音|音频|拟音|混音|声效|图标)'
 EXCLUDE = re.compile(
     r'(?:不用|无需|不要|不必|别|禁止|不需要|不)(?:再|自动|主动)?(?:进(?:入)?|启(?:动)?|打开|开|跑|做|用)?(?:游戏内(?:测试|回归|验证|实测)|游戏|测试端|客户端(?:测试|实测|验收)?|实机(?:测试|复测|验证|验收)?|runclient)|'
     rf'(?:禁止|不得|不许|不准)\s*(?:使用|制作|添加|修改|做|改|用)?{ASSET_NOUN}(?:[、和与及]{ASSET_NOUN})*(?=\s*(?:[，。；！？,;!?\n]|$))|'
@@ -753,6 +753,26 @@ SCENE_MEDIA = re.compile(r'图标|贴图|壁画|音效|声音|音频|提示音|�
 SCENE_SPLIT = re.compile(r'[，。；,;！？!?\n]|(?:并且?|同时|以及|和)(?=修复|修改|检查|调整|更新|添加|制作|重做|设计|绘制)')
 
 
+# 粒子和模型可能正是对照证据，不能套用玩法故障的媒介排除。
+def overlay_cues(text):
+    # 去掉无关的对照分句，保留“原版正常，另一类不显示”这类跨分句关系。
+    for sentence in re.split(r'[。；;！？!?\n]', text.casefold()):
+        part = '，'.join(clause for clause in re.split(r'[，,]|(?:同时|另外|并且)(?=修复|检查|修改)', sentence)
+                        if not re.search(r'hud|屏幕边缘|界面|物品栏|菜单|图标|(?:只|仅)(?:做|要|改|调整|制作).{0,20}粒子', clause))
+        if alias := next((cue for cue in DOMAINS['entity_overlay'].split() if cue in part), None):
+            return [alias]
+        for subject, symptom in (
+            (r'附加层|附着层|覆盖层|georenderlayer', r'[没未不](?:有)?(?:走|触发|执行|调用|显示)|缺失|消失|错位|串姿|重复提交'),
+            (r'原版.{0,6}(?:正常|可见|有显示)', r'(?:模组生物|自定义实体|模组实体|geo(?:模型|实体)|geckolib).{0,12}(?:不显示|看不见|没(?:有)?显示|缺层)'),
+            (r'冻住|受冻|冰封|石化|状态生效', r'(?:只[有剩]|仅有|只(?:能)?看[见到])粒子'),
+            (r'冰壳|霜纹|贴面|石化层|贴身护盾|实体外壳|模型外壳|(?:甲片|骨骼|模型|生物|实体|geckolib).{0,8}(?:护盾|铜锈|石化)',
+             r'漂移|错位|串姿|漏面|闪烁|不显示|消失|不跟随|只在部分|缺层|缺失|没(?:有|画出)(?:冰壳|霜纹|外壳|贴面|石化层|护盾)'),
+        ):
+            if (a := re.search(subject, part)) and (b := re.search(symptom, part)):
+                return [a[0], b[0]]
+    return []
+
+
 def result_scenarios(text):
     """把无主语结果短句接回前项；表现正常只是对照，不应遮掉后面的故障。"""
     result = {}
@@ -881,9 +901,11 @@ def analyze(prompt):
     positive = re.sub(r'([构创搭新])建(?=模组|模块)', r'\1建 ', EXCLUDE.sub(' ', prompt))
     text = normalize(positive) + ' ' + positive.casefold().replace('方块实体', 'blockentity')
     direct = matches(SOUND_SYNTHESIS.sub(' ', SYNTHETIC_TONE.sub(' ', text)), DOMAINS)
-    for domain in RESULT_CUES:
+    for domain in (*RESULT_CUES, 'entity_overlay'):
         direct.pop(domain, None)
     direct.update(result_scenarios(positive))
+    if cues := overlay_cues(positive):
+        direct['entity_overlay'] = cues
     direct.update(world_scenarios(positive))
     if SOUND_LOOKUP.fullmatch(positive.strip()) and (impressions := SOUND_IMPRESSION.findall(positive)):
         direct.setdefault('sound', []).extend(impressions)

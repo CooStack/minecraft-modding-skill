@@ -2,13 +2,15 @@
 
 ## 快速开始
 
-先写明用户要求的执行者、允许改变的对象和可观察终态。仅查询已有经验可直接跳到 [GUI 技能表](#gui-技能表)。模组编程的只读预检与实操分开，按[实际影响](agent-development.md#按影响选择验证)和宿主策略判断是否需客户端。实操按下面三步准备，按需读取表中相应章节。
+先写明用户要求的执行者、允许改变的对象和可观察终态。仅查询已有经验可直接跳到 [GUI 技能表](#gui-技能表)。模组编程的只读预检与实操分开，按[实际影响](agent-development.md#按影响选择验证)和宿主策略判断是否需客户端。模组实测先按[宿主调度](minecraft-mcp-recovery.md#启动客户端)确定执行者，依调度取得占用后才能操作。实操按下面三步准备，按需读取表中相应章节。
 
 1. 先用 `session_prepare`。模组实测传 `purpose="mod_test"` 和 `requiredMods`，按当前工程模组 ID 和精确版本匹配 `loadedMods`，指定目标时附加限制而不省略工程核验。建造传 `build`，可跨工作区。非模组实测指定窗口传 `target` 和完整 `windowTitle`。用 `list_instances` 核对候选，唯一匹配且已授权才可直接用，多目标按用户指定 `instanceId`。筛选无结果时复核筛选条件和原目标连接状态。模组验收首次及断线后均按[启动客户端](minecraft-mcp-recovery.md#启动客户端)主动复用或预检启动；仅用户明确指定特定实例才锁定该端，历史自动选择不锁定。
 
    同次 `session_prepare` 用 `requirements` 列必需能力，`describe` 同查最多 12 个方法，读 `methods` 的必填项、参数、示例和结果字段。地形编辑查 `["world.survey","world.draw"]`，同时描述 `["edit_query","edit_preview","edit_run"]`。按需追加供给、取证和清理。旧服务用 `list_instances`、`get_permission_status` 和实际目录。
 2. 查看 `status`、`nextAction`、`checks` 和 `targetRevision`。即使 `allAvailable=true`，`resourceReady=null` 仍要查物品、目标实体、可达性与区块。写入前标出受阻阶段，先验证替代路径也可用。只继续已授权且可独立验收的阶段。遇到陌生能力用 `capability_search(query=…)` 筛选，再用 `method` 查看当前 Schema 和可用示例。
-3. 按 `testPlan.testDisturbance` 执行。组合方式分开核实执行者和窗口。`actorPreference` 为 `auto` 时按目标和授权选择；`player` 用已获授权的客户端玩家，`fakePlayer` 用假玩家、独立菜单和机位，能力不足报告缺项，不自行切换。`minecraftMcpBackground` 控制新端启动，离屏须核实 `backgroundClient=true` 且 `windowVisible=false`。计划确认 `reusingVisibleClient=true` 时可复用已核权的可见端；服务要求专用离屏端时不得替代。
+3. 按 `testPlan.testDisturbance` 执行。组合方式分开核实执行者和窗口。`actorPreference` 为 `auto` 时按目标和授权选择；`player` 用已获授权的客户端玩家，`fakePlayer` 用假玩家、独立菜单和机位。`minecraftMcpBackground` 控制新端启动，离屏须核实 `backgroundClient=true` 且 `windowVisible=false`。计划确认 `reusingVisibleClient=true` 时可复用已核权的可见端；服务要求专用离屏端时不得替代。
+
+假玩家无法覆盖时，先清理自己的后台任务并复核预检。DSH 返回 `actorFallback` 时，在同一自启离屏端自动申请指定租约，获准后操作并释放。用户指定方式、玩家端和私人世界不自动切换；无获准路径则报告缺项，不另开端规避。
 
 模组开发按 `testPlan.visualReview`、`skipGameVisuals` 决定是否取景，优先于 [`deliveryImages`](minecraft-mcp-evidence.md#多机位录像)。`never` 配 `gif` 仍只查逻辑和状态；`always` 或命中 `art` 配 `none` 仍须内部审查实机画面。允许自主判断时，能据状态验清的交互不默认录屏。建造 `build` 按建造任务取证。
 

@@ -9,6 +9,7 @@
 
 ## 从现象进入
 
+- [实体附着效果为何只在部分模型上显示——原版与 GeckoLib 渲染路径](entity-overlays.md)：从粒子可见但缺壳、附加层未执行或随相机漂移追到实际提交。案例单独核对 Fabric 26.4 / GeckoLib 5.6 发行包。
 - [控制器与骨骼轨道逐段对照](tracks.md)列出 Occultism 与 Theurgy 的 139 个片段，点击键名查动画原件，点击调用行查宿主。另见 [Foliot 运输工和 Djinni 的手持物挂点](occultism.md)。
 - [声音、粒子和自定义关键帧](keyframe-events.md)按版本对照数组解析、缺少处理器、跳帧和循环边界的回调行为。
 - [多控制器与姿势恢复](blending.md)对照同骨骼的覆盖、叠加与停播时机。[资源加载与缺失诊断](load-errors.md)区分模型占位、动画查询失败和附着层找不到骨骼。

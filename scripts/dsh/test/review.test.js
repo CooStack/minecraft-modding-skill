@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { join, sep } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const chunks = [
@@ -51,46 +52,47 @@ test('missing ledger withholds replay without claiming a permission denial', asy
   assert.equal((await f.start()).messages.length,2)
   const out=await f.run()
   assert.doesNotMatch(JSON.stringify(out),/已通过/)
-  assert.match(out.find(c=>c.type==='text-delta').text,/正在继续验收/)
+  assert.match(out.find(c=>c.type==='text-delta').text,/正在补验.*未找到/)
   assert.deepEqual(out.find(c=>c.type==='usage'),chunks[3])
   f.stop();assert.equal(f.steers.length,1)
   assert.match(f.writes[0][0].content,/未找到/)
   for (let i=2; i<=6; i++) {
-    assert.match(JSON.stringify(await f.run()),/正在继续验收/)
-    f.stop(); f.stop(); assert.equal(f.steers.length,i)
+    assert.match(JSON.stringify(await f.run()),/停止自动续跑/)
+    f.stop(); f.stop(); assert.equal(f.steers.length,1)
   }
-  assert.equal(f.writes.length,1)
-  assert.equal(f.writes.at(-1)[0].status,'in_progress')
+  assert.equal(f.writes.length,2)
+  assert.equal(f.writes.at(-1)[0].status,'pending')
   assert.match(f.steers.at(-1).content[0].text,/缺账时/)
   assert.doesNotMatch(f.steers.at(-1).content[0].text,/launch:true/)
 })
 
-test('three blocked checks continue on the same ledger, merge native tasks and settle on pass', async () => {
+test('only newly resolved checks continue on the same ledger, preserving other native tasks', async () => {
   const checks = ['extra.artwork', 'ingame.run', 'risk.visual'].map((id,i)=>({id,status:'BLOCKED',title:['核对材质','运行场景','观察画面'][i],note:'等待测试世界\n```text\n'+'证据路径'.repeat(250)}))
   let issue = checks
   const f = fixture(async () => issue)
   const state = (await f.start('Minecraft 验收水面着色器')).messages.at(-1).content[0].text.match(/--state "([^"]+)"/)[1]
   const prior = {content:'完成实现',status:'completed'}
   f.writes.push([prior])
-  for (let i=0; i<3; i++) {
+  {
     const out = await f.run()
     const text = out.find(c => c.type === 'text-delta').text
-    assert.equal(text, '正在继续验收，剩余 3 项。')
+    assert.match(text, /核对材质.*待处理 3 项/)
     assert.equal(out.find(c => c.type === 'block-end').block.text, text)
     f.stop()
-    assert.ok(f.steers[i].content[0].text.includes(state))
+    assert.ok(f.steers[0].content[0].text.includes(state))
     assert.equal(f.writes.at(-1).length,4)
     assert.deepEqual(f.writes.at(-1).slice(1).map(t=>t.status), ['in_progress','pending','pending'])
-    assert.match(f.steers[i].content[0].text,/launch:false.*request_mod.*launch:true.*prepareId/)
+    assert.match(f.steers[0].content[0].text,/launch:false.*request_mod.*launch:true.*prepareId/)
   }
   const other = {content:'保存录像',status:'in_progress'}
   f.writes.push([prior,other])
   issue = checks.slice(1).map(r=>({...r,status:'STALE'}))
   await f.run(); f.stop()
   assert.deepEqual(f.writes.at(-1).map(t=>t.status), ['completed','in_progress','completed','pending','pending'])
-  assert.equal(f.steers.length,4)
+  assert.equal(f.steers.length,2)
   issue = '无法核实台账'
   await f.run(); f.stop()
+  assert.equal(f.steers.length,2)
   assert.equal(f.writes.at(-1).length,6)
   issue = ''
   assert.deepEqual(await f.run(),chunks); f.stop()
@@ -140,8 +142,8 @@ test('no task projection, abort, disposal and disabling do not leak or revive ga
   }
 })
 
-test('reopened checks and pending work keep steering beyond the former retry limit', async () => {
-  const base = {id:'core.verify', status:'FAIL', title:'核对回归'}
+test('reopening the same check, status churn and notes cannot keep the loop alive', async () => {
+  const base = {id:'core.verify', status:'STALE', title:'核对回归'}
   const other = {id:'risk.result', status:'PENDING', title:'核对结果'}
   let issue = [base,other]
   const f = fixture(async()=>issue)
@@ -149,11 +151,77 @@ test('reopened checks and pending work keep steering beyond the former retry lim
   for (let i=0;i<5;i++) {
     issue = i%2 ? [other] : [{...base,note:`第 ${i} 次`},other]
     const result = await f.run(); f.stop()
-    if (i===2) assert.match(f.writes.at(-1)[0].content,/返修/)
-    if (i===4) assert.match(JSON.stringify(result),/正在继续验收/)
+    if (i>=2) assert.match(JSON.stringify(result),/停止自动续跑/)
   }
-  assert.equal(f.steers.length,5)
-  assert.equal(f.writes.at(-1)[0].status,'in_progress')
+  assert.equal(f.steers.length,2)
+  assert.equal(f.writes.at(-1)[0].status,'pending')
+})
+
+test('an unchanged correction stops even with successful tools, timestamps, and reordered rows', async()=>{
+  let issue=['core.verify','risk.visual'].map(id=>({id,title:'复核',status:'PENDING'}))
+  const f=fixture(async()=>issue)
+  const state=(await f.start()).messages.at(-1).content[0].text.match(/--state "([^"]+)"/)[1]
+  await f.run(); f.stop()
+  f.listeners['tools/result']({agent:{id:'a'},name:'pwsh',arguments:{command:'status'}},{isError:false})
+  issue=issue.reverse().map(row=>({...row,status:'BLOCKED',note:'变更说明',time:'later'}))
+  const out=await f.run();f.stop();f.stop()
+  assert.match(JSON.stringify(out),/停止自动续跑/)
+  assert.doesNotMatch(JSON.stringify(out),/已通过|待授权|变更说明/)
+  assert.equal(f.steers.length,1)
+  f.payload.turn++
+  assert.ok((await f.start('继续补验')).messages.at(-1).content[0].text.includes(state))
+  issue='';assert.deepEqual(await f.run(),chunks);f.stop()
+  assert.equal(f.steers.length,1)
+})
+
+test('a rotating diagnostic or path is not progress, but recovering a missing ledger reveals its checks',async()=>{
+  let issue='读取失败'
+  const f=fixture(async()=>issue);await f.start();await f.run();f.stop()
+  issue=[{id:'scope:one',title:'待核实',status:'BLOCKED'},{id:'core.verify',title:'核对',status:'PENDING'}]
+  await f.run();f.stop();assert.equal(f.steers.length,2)
+  issue[0]={...issue[0],id:'scope:two'}
+  const result=await f.run();f.stop();assert.equal(f.steers.length,2)
+  assert.match(JSON.stringify(result),/停止自动续跑/)
+})
+
+test('real progress is not subject to a fixed retry cap', async()=>{
+  const rows=Array.from({length:9},(_,i)=>({id:`extra.task${i}`,title:`项目${i}`,status:'PENDING'}))
+  const f=fixture(async()=>rows.length ? rows.slice() : '')
+  await f.start()
+  while(rows.length){await f.run();f.stop();rows.pop()}
+  assert.equal(f.steers.length,9)
+  assert.deepEqual(await f.run(),chunks);f.stop();assert.equal(f.steers.length,9)
+})
+
+test('a completed negative verdict ends steering, with no false pass or permission claim', async()=>{
+  const failed={id:'risk.texture',status:'FAIL',title:'盲审',note:'不可回显'}
+  for(const issue of [[failed],[failed,{id:'extra.b',title:'操作',status:'BLOCKED',permission:'进入世界'}]]){
+    const f=fixture(async()=>issue);await f.start();const out=await f.run();f.stop()
+    assert.equal(f.steers.length,0);assert.match(JSON.stringify(out),/1 项未通过/)
+    assert.doesNotMatch(JSON.stringify(out),/已通过|不可回显|剩余|正在继续/)
+    assert.equal(f.writes.at(-1)[0].status,'completed');assert.match(f.writes.at(-1)[0].content,/未通过/)
+    if (issue.length===1) assert.doesNotMatch(JSON.stringify(out),/授权/)
+    else assert.equal(f.writes.at(-1)[1].status,'pending')
+  }
+})
+
+test('failure feedback is self-contained without task projection and separates mixed permission states',async()=>{
+  const failed={id:'risk.texture',status:'FAIL',title:'独立盲审；内部提示',permission:'修改原件'}
+  const f=fixture(async()=>[failed]);f.ctx.get=()=>undefined
+  await f.start();const result=await f.run();f.stop()
+  assert.equal(f.steers.length,0)
+  const text=result.find(c=>c.type==='text-delta').text
+  assert.match(text,/1 项未通过：独立盲审.*1 项验收待授权/)
+  assert.doesNotMatch(text,/内部提示|正在补验|已通过/)
+})
+
+test('failed blind verdict is not a request for a new reviewer when other work remains',async()=>{
+  const f=fixture(async()=>[{id:'risk.texture',status:'FAIL',title:'盲审'}, {id:'core.verify',status:'PENDING',title:'核对回归'}])
+  await f.start();const out=await f.run();f.stop()
+  assert.match(out.find(c=>c.type==='text-delta').text,/核对回归.*待处理 1 项/)
+  assert.doesNotMatch(f.steers[0].content[0].text,/新评委|send_message/)
+  const halted=await f.run();f.stop()
+  assert.equal(f.steers.length,1);assert.match(halted.find(c=>c.type==='text-delta').text,/未通过：盲审.*停止自动续跑.*核对回归.*继续补验/)
 })
 
 test('tools, non-loop calls, other sessions, disabled and accepted replies pass unchanged',async()=>{
@@ -244,6 +312,7 @@ test('distinguishes the requested output from its subject and independent commis
   ]) assert.equal((await fixture().start(prompt)).messages.length, 1, prompt)
   for (const prompt of [
     'MC 先列出优化方案，再实现第一个', 'MC 给我个测试方案，然后按方案执行测试',
+    'MC 重绘物品图标', 'MC 画张方块贴图', 'Retexture this Minecraft item',
     'MC 先修复背包同步，再给优化建议', 'MC 帮我验收背包同步，列出改进建议',
     '按上面的方案优化 Minecraft 渲染', 'MC 分析原因并修复存档', 'MC 列出建议，修改冷却',
     'Minecraft 给出方案并实施', 'Suggest a plan for Minecraft, then implement it.',
@@ -287,7 +356,39 @@ async function workspace(t, prompt, initial = {}) {
   return {f, project, hint, state, run}
 }
 
-test('discovery-only receipts keep steering until all remaining checks are permission-bound', async t => {
+test('a verified A completion advances A+B to B+C even when discovery grows the list',async t=>{
+  const {f,state,run}=await workspace(t,'Minecraft 验收物品栏图标')
+  run('sync',['--add','a=核对主体','--add','b=核对边界'])
+  const proof=join(state,'observations.log')
+  writeFileSync(proof,'核对图标在原格内的位置与边缘')
+  const pass=id=>run('record',[],JSON.stringify({revision:run('status').revision,
+    results:[{id,status:'PASS',note:'已实测',evidence:['observations.log']}]}))
+  pass('core.verify')
+  await f.run();f.stop();assert.equal(f.steers.length,1)
+  run('sync',['--add','c=检查新增遮挡'])
+  pass('extra.a')
+  await f.run();f.stop();assert.equal(f.steers.length,2)
+  assert.ok(f.writes.at(-1).some(r=>r.status==='completed' && r.content.includes('extra.a')))
+  run('sync',['--add','d=检查开口','--add','e=检查对称'])
+  pass('extra.b')
+  await f.run();f.stop();assert.equal(f.steers.length,3)
+  const stop=await f.run();f.stop();assert.equal(f.steers.length,3)
+  assert.match(JSON.stringify(stop),/停止自动续跑/)
+})
+
+test('silently dropping a check from the real report does not prove completion',async()=>{
+  const pending={status:'PENDING',title:'复验'}
+  let ids=['a','b']
+  const f=fixture(async(_,signal,checked)=>{
+    checked(Object.fromEntries(ids.map(id=>[id,pending])))
+    return ids.map(id=>({id,...pending}))
+  })
+  await f.start();await f.run();f.stop();ids=['b','c']
+  const out=await f.run();f.stop();assert.equal(f.steers.length,1)
+  assert.match(JSON.stringify(out),/停止自动续跑/)
+})
+
+test('discovery without progress stops, verified permission blocks still resume', async t => {
   const {f,state,run} = await workspace(t,'MC 验收多人交易功能')
   const {revision} = run('sync',['--category','ingame'])
   const record = (...results) => run('record', [], JSON.stringify({revision,results}))
@@ -298,14 +399,14 @@ test('discovery-only receipts keep steering until all remaining checks are permi
   for (let i=0; i<6; i++) {
     const result = await f.run(); f.stop()
     assert.doesNotMatch(JSON.stringify(result),/已通过|暂停|授权|discover|技术日志/)
-    assert.equal(f.steers.length,i+1)
+    assert.equal(f.steers.length,1)
   }
   writeFileSync(join(state,'denied.json'),JSON.stringify({state_after:{status:'server_denied',
     permissions:{status:'denied',serverAuthorized:false}}}))
   const permissionBlock={permission:'交易测试服务端操作',noAlternative:'必须验证服务器同步，模拟端不覆盖',evidence:'denied.json'}
   record({...blocked,permissionBlock,evidence:['denied.json']})
   await f.run(); f.stop()
-  assert.equal(f.steers.length,7)
+  assert.equal(f.steers.length,1)
   assert.ok(f.writes.at(-1).some(t=>t.status==='pending' && t.content.includes('交易测试服务端操作')))
   writeFileSync(join(state,'steps.log'),'fixture: prepared transaction + sync assertions')
   record({id:'ingame.prepare',status:'PASS',mode:'inline',note:'核对入口',evidence:['steps.log']},
@@ -313,14 +414,14 @@ test('discovery-only receipts keep steering until all remaining checks are permi
   const paused = await f.run(); f.stop()
   assert.match(JSON.stringify(paused),/1 项验收待授权/)
   assert.doesNotMatch(JSON.stringify(paused),/discover|技术日志|json|已通过/)
-  assert.equal(f.steers.length,7)
+  assert.equal(f.steers.length,1)
   f.payload.turn++; f.writes.length=0
   const resumed=await f.start('继续补验')
   assert.ok(resumed.messages.some(m=>m.content[0].text.includes(state)))
   writeFileSync(join(state,'denied.json'),JSON.stringify({status:'ready'}))
   await f.run(); f.stop()
-  assert.equal(f.steers.length,8)
-  assert.ok(f.writes.at(-1).some(t=>t.status==='in_progress' && t.content.includes('复验')))
+  assert.equal(f.steers.length,1)
+  assert.ok(f.writes.at(-1).some(t=>t.status==='pending' && t.content.includes('复验')))
   writeFileSync(join(state,'run.log'),'fixture: two server transactions observed')
   record({id:'ingame.run',status:'PASS',runId:'after-grant',note:'确认交易同步',evidence:['run.log']})
   assert.deepEqual(await f.run(),chunks); f.stop()
@@ -332,15 +433,17 @@ test('an inspection-only failure keeps FAIL and never asks to launch a game or r
   const {revision} = run('status')
   const failed = {id:'core.verify',status:'FAIL',note:'译文缺失，诊断日志不进入任务名'}
   run('record',[],JSON.stringify({revision,results:[failed]}))
-  await f.run(); f.stop()
-  assert.match(f.steers[0].content[0].text,/只验收时禁止擅改/)
-  assert.doesNotMatch(f.steers[0].content[0].text,/launch:true/)
+  const verdict = await f.run(); f.stop()
+  assert.match(JSON.stringify(verdict),/验收已结束，1 项未通过/)
+  assert.match(verdict.find(c=>c.type==='text-delta').text,/查看本轮审查记录.*review\.json/)
+  assert.doesNotMatch(JSON.stringify(verdict),/诊断日志|已通过/)
+  assert.equal(f.steers.length,0)
   const permissionBlock = {permission:'修改资源包',noAlternative:'只读验收已完成，修正缺失译文需要写入',evidence:'scope.json'}
   writeFileSync(join(state,'scope.json'),JSON.stringify({permission:permissionBlock.permission,granted:false,source:'fixture: user',scope:'禁止修改'}))
   run('record',[],JSON.stringify({revision,results:[{...failed,permissionBlock,evidence:['scope.json']}]}))
   const output=await f.run(); f.stop()
   assert.equal(run('status').checks['core.verify'].status,'FAIL')
-  assert.equal(f.steers.length,1)
+  assert.equal(f.steers.length,0)
   assert.match(f.writes.at(-1)[0].content,/未通过，待授权：修改资源包/)
   assert.doesNotMatch(JSON.stringify([output,f.writes]),/诊断日志|已通过|scope.json/)
 })
@@ -368,6 +471,87 @@ test('light review accepts one record, then invalidates it after a change', asyn
   assert.deepEqual(await f.run(),chunks); f.stop()
   assert.equal(f.writes.at(-1)[0].status, 'completed')
   assert.equal(f.steers.length,1)
+})
+
+test('texture signoff requires a real fresh named delegation and follow-up in this task', async t => {
+  const {f, project, state, run} = await workspace(t, 'MC 绘制方块纹理')
+  const pixels = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64')
+  const view = join(project,'tile.png')
+  writeFileSync(view, pixels)
+  const finding = {verdict:'PASS', reason:'fixture: matches sample'}
+  const item = {asset:'tile.png', sha256:createHash('sha256').update(pixels).digest('hex'), view,
+    blind:'fixture surface', reference:'fixture swatch', identity:finding, material:finding, style:finding}
+  writeFileSync(join(state,'receipt.json'),JSON.stringify({method:'subagent',reviewer:'reader',items:[item]}))
+  const {revision} = run('status')
+  const results = ['core.verify','risk.visual','risk.texture'].map(id=>({id,status:'PASS',note:'fixture review',
+    expected:'tile', observed:'tile', evidence:[view,'receipt.json'],authors:['lead'],textureReview:'receipt.json'}))
+  assert.equal(run('record',[],JSON.stringify({revision,results})).complete,true)
+  const tool = (name,args,isError=false,id='a') => f.listeners['tools/result']({agent:{id},name,arguments:args},{isError})
+  tool('subagent_fork',{name:'reader'}); tool('send_message',{agent:'reader'})
+  tool('subagent',{name:'reader'},false,'other'); tool('send_message',{agent:'reader'},false,'other')
+  assert.doesNotMatch(JSON.stringify(await f.run()), /已通过/); f.stop()
+  assert.match(f.steers.at(-1).content[0].text,/risk.texture/)
+  tool('subagent',{name:'reader'}); tool('send_message',{agent:'reader'},true)
+  assert.doesNotMatch(JSON.stringify(await f.run()), /已通过/); f.stop()
+  tool('send_message',{agent:'reader'})
+  assert.deepEqual(await f.run(),chunks); f.stop()
+  writeFileSync(join(project,'item.png'),pixels)
+  writeFileSync(join(state,'next.json'),JSON.stringify({method:'subagent',reviewer:'second',
+    items:[{...item,reuse:'reader'},{...item,asset:'item.png'}]}))
+  const next = results.map(row=>({...row,textureReview:'next.json',evidence:[view,'next.json']}))
+  assert.equal(run('record',[],JSON.stringify({revision:run('status').revision,results:next})).complete,true)
+  const reviewers = new Map([['second',true]])
+  assert.equal((await inspectGate({state,cwd:project,reviewers}))[0].status,'STALE')
+  reviewers.set('reader',true)
+  assert.equal(await inspectGate({state,cwd:project,reviewers}),'')
+})
+
+async function missingPair(t) {
+  const w=await workspace(t,'MC 验收附件')
+  const names=['a.txt','b.txt','c.txt']
+  for (const name of names) writeFileSync(join(w.project,name),'本次夹具')
+  w.run('sync',names.flatMap(name=>['--file',name]))
+  const remove=name=>{
+    const file=join(w.project,name)
+    assert.ok(names.includes(name) && file.startsWith(w.project+sep) && readFileSync(file,'utf8')==='本次夹具')
+    rmSync(file)
+  }
+  remove('a.txt');remove('b.txt')
+  return {...w,remove}
+}
+
+test('restoring A while C becomes missing advances B+C only once, with a real manifest', async t=>{
+  const {f,project,run,remove}=await missingPair(t)
+  const a='a.txt', b='b.txt', c='c.txt'
+  const initial=run('status')
+  assert.deepEqual(initial.missing,[a,b]);assert.equal(initial.manifest[a],null)
+  await f.run();f.stop();assert.equal(f.steers.length,1)
+  const file=join(project,a)
+  writeFileSync(file,'附件内容')
+  remove(c)
+  const next=run('status')
+  assert.deepEqual(next.missing,[b,c]);assert.equal(next.manifest[a],createHash('sha256').update('附件内容').digest('hex'))
+  assert.deepEqual(Object.entries(next.checks).map(([id,r])=>[id,r.status]),Object.entries(initial.checks).map(([id,r])=>[id,r.status]))
+  await f.run();f.stop();assert.equal(f.steers.length,2)
+  assert.ok(f.writes.at(-1).some(x=>x.status==='completed' && x.content.includes(a)))
+  assert.ok(file.startsWith(project+sep) && readFileSync(file,'utf8')==='附件内容')
+  rmSync(file)
+  await f.run();f.stop();assert.equal(f.steers.length,2)
+  writeFileSync(file,'再次补齐')
+  const out=await f.run();f.stop();assert.equal(f.steers.length,2)
+  assert.match(JSON.stringify(out),/停止自动续跑/)
+})
+
+test('replacing a missing file path without restoring its original does not restart work',async t=>{
+  const {f,run,remove}=await missingPair(t)
+  await f.run();f.stop()
+  run('sync',['--replace-file','a.txt','c.txt','更换跟踪路径'])
+  remove('c.txt')
+  const next=run('status')
+  assert.deepEqual(next.missing,['b.txt','c.txt']);assert.equal(next.manifest['a.txt'],undefined)
+  const out=await f.run();f.stop();assert.equal(f.steers.length,1)
+  assert.match(JSON.stringify(out),/停止自动续跑/)
+  assert.ok(!f.writes.at(-1).some(x=>x.status==='completed' && x.content.includes('a.txt')))
 })
 
 test('missing artifacts become distinct native tasks without replacing same-name work', async t => {
@@ -428,5 +612,5 @@ test('real shader changes raise a risk but only explicit scope adds the full che
     const result=await f.run(); f.stop()
     assert.doesNotMatch(JSON.stringify(result), /需要进入有云维度|查看审查台账|已暂停/)
   }
-  assert.equal(f.steers.length,4)
+  assert.equal(f.steers.length,1)
 })

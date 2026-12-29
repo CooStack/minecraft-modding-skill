@@ -24,10 +24,11 @@
 
 ## 像素与贴图
 
+- 交付前按[纹理独立盲审](texture-review.md)由新子代理分验首读、材质主次和画风。制作分工模板只给制作者，不能把设计答案和失败提示带进盲审。
 - 指定可见材质先做[材质辨识对照](pixel-art.md#小尺寸材质的复查方法)，误读先返工，不进精修。
 - Minecraft 像素画、物品图标、方块平铺、生物与模型贴图按内置[像素绘制与原版校准](pixel-art.md)制作，无需外部绘画技能。原创或重设计即使只给物品名、检索未命中，也必须先按[一句话起稿](pixel-art.md#一句话起稿)安排身份、体量和主题焦点，自行完成并在目标尺寸复查。局部修改锁定范围，核对同材质各段和已认可特征。平面图直接按目标网格绘制；立体贴图先读回真实展开。
 
-- 原件只换材质先查[原件与派生变体](pixel-art.md#原件与派生变体)。原创或改形按[剪影与同版校准](pixel-art.md#先把主题画进剪影)确认物品状态、投影和占格。有原版同类时优先参考同视图结构，带柄工具逐件验[轴线与接点](pixel-art.md#工具图标的轴线与接点)，再据材质决定边缘和内部色块。批量绘制时并排检查近邻误读与系列一致性。
+- 图标只换材质先查[原件与派生变体](pixel-art.md#原件与派生变体)。原创或改形按[剪影与同版校准](pixel-art.md#先把主题画进剪影)确认物品状态、投影和占格，按[基本形](pixel-art-no-reference.md#先试基本形)分看辨识度和造型美感，均成立再精修。带柄工具逐件验[工作端、轴线与接点](pixel-art.md#工具图标的轴线与接点)。批量绘制时并排检查近邻误读与系列一致性。
 - 平铺材质在实际墙面看四边接续，另看错半格排列、原色和灰阶，分辨应接的砖缝与意外重复的裂纹网或斜带。有半砖、楼梯时贴回对应形态。装备按目标版本实际几何、UV、持握方向和穿戴层核对图标、槽位、饰纹和各底材，不能沿用旧尺寸猜布局。
 
 模型贴图先按[模型 UV 分辨率偏向](styles.md#模型-uv-分辨率偏向)确定密度和锁定条件，再按[相邻面试画](blockbench-modeling.md#材质和交叉图案的试画)核对纹路与接点，透明裁切另验[裁后边缘](blockbench-modeling.md#边缘表达)。原版协调且要表现真实材质时，按[风格化写实像素纹理](blockbench-modeling.md#原版兼容的风格化写实像素纹理)在选定尺度上取舍细节，贴回模型做远近与多面验收。
@@ -51,6 +52,12 @@
 
 ## 模型与动作
 
+**为项目新建模型，先定格式再建模或委派。** 用户明确指定或排除的格式优先。核对目标模块的构建配置、实际解析依赖和运行时加载条件，不能只凭文件名、示例或其他模块的依赖判断。
+
+- 用户未限定格式时，项目已有可用的 GeckoLib 就优先用 GeckoLib，静态模型也一样；没有就做适合该对象的 Java 版原生模型，不新增 GeckoLib。要求动画或原版画风不算指定格式。
+- 用户明确要求项目使用 GeckoLib 模型时，复用已有依赖；缺少时按[项目基线](agent-compat-baseline.md)选与 Minecraft 版本和加载器兼容的 GeckoLib，加入目标模块的构建依赖并补齐加载器依赖声明。遇到版本或授权冲突，说明影响并[确认](agent-decisions.md#11-clarify-decisions-that-change-the-outcome)，不得擅改项目版本或换格式。
+- 仅交付独立资产时按要求导出，不改项目依赖；没有目标项目且未定后端时，按[展示用途](blockbench-modeling.md#动手前先确定成品在哪里看)选择可编辑格式。只修现有模型、贴图或动作时保留原格式，除非用户要求转换。
+
 生物扩展、变种和同族外观先按[原型与家族辨识](blockbench-modeling.md#原型与家族辨识)查实际模型。只给「主题＋已有生物名」也要判断家族关系，不等用户补说「参考原版」。明确只借画风、机制或另创物种时按其范围处理。
 
 建模和返工先判断[形态为什么成立](blockbench-modeling.md#形态为什么成立)。用目标与近邻的差异决定先试哪段整体关系，不从名称直接拆零件开做。委派和验收沿用同一反例。
@@ -67,12 +74,15 @@
 
 For Blockbench resource-only tasks, follow [blockbench-modeling.md](blockbench-modeling.md) instead of running unrelated code-development steps. In mixed code/resource work, apply that workflow to every affected Blockbench asset.
 
+- 游戏内实体动画先按[实体动画实操](entity-animation.md)选驱动和采样时钟，第一段接入就测一刻内多帧、跨刻和同帧重绘，查到实际末端再扩展整套动作。
 - 动画起稿和修订先按[姿态与定拍](animation-authoring.md#姿态与定拍)试演。借鉴检索案例前，先从目标装配和状态变化确认结构、驱动和约束，再[选择运动](animation-authoring.md#按部位和受力阶段选择运动)。主动作和自行添加的次级运动都须[按意图设计曲线](animation-authoring.md#曲线从运动意图选插值)，插值和混合后做[速度与轮廓对照](animation-authoring.md#速度与轮廓对照)，灰模与最终导出都要检查[运动连续性与支撑变化](animation-authoring.md#惯性与承重检查)。
 - 贴图按最终装配在各视角、状态与动作中**可能看见的面**制作，不能只画默认姿态的外表。展开前找出遮挡会变化的区域，按真实 UV 试画，交付前用最新导出逐项做[显露面验收](blockbench-modeling.md#显露面验收)。有动作时结合[完整时域回看](animation-authoring.md#动作清单与完整时域关卡)检查每段、交接和末键后保持区。只修贴图时保留已认可的动作。
 
 立体模型按结构、比例和用途选择检查，不依赖用户逐项点名。有附属形时，样段必须包含[主体与次形的接点](blockbench-modeling.md#附着位置与过渡)，不能只验单件。修薄、改姿态、裁切或合并后重看受影响的接点，保留已认可且不受影响的设计。有活动部件先试行程和交接，按版本区分已认可与已否定的片段。展开后将主面与易漏面贴回试画，样段通过再扩展。
 
 ## 导出验收
+
+接入项目时验证依赖解析和目标对象各显示入口能否实际加载模型。例如[方块与物品分开渲染](community/geckolib/cases.md)时，分别核对放置和背包显示，保留各入口需要的配套资源。
 
 Apply [all seven checks](blockbench-modeling.md#completion-checks) to final model exports. Preserve authored curves. Unsupported interpolation blocks sign-off until equivalent target-backend verification.
 

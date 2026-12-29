@@ -4,7 +4,7 @@
 
 | 要实现 | 1.21.1 起点 | 26.4 起点 | 输入和产物 |
 |---|---|---|---|
-| 世界中的实体附加效果 | `LivingEntityRenderer.render` | `extractRenderState`、`submit` | 实体和帧内进度 → 姿势、材质、光照和几何 |
+| [实体附着效果与渲染路径分叉](../community/geckolib/entity-overlays.md) | 原版活体 `LivingEntityRenderer.render` | 从实际渲染器查 `extractRenderState`、`submit` | 实体和帧内进度 → 姿势、材质、光照和几何 |
 | 手持物、地面物品外观 | `ItemRenderer.renderStatic` | `ItemModelResolver.updateForTopItem` | 栈、展示上下文、持有者、种子 → 当前外观 |
 | 自绘面片 | `MultiBufferSource.getBuffer` | 优先 `SubmitNodeCollector`；独立通道才看 `RenderPass` | 顶点、材质和变换 → 批次或绘制指令 |
 | 动画粒子 | `TextureSheetParticle` | `SingleQuadParticle`、`ParticleResources` | 类型参数 → 实例 → 动画帧和四边形 |

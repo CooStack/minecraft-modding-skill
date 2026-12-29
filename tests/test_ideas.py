@@ -168,6 +168,22 @@ def test_topics():
     assert read_cases('no_match_3adc72bf', '-v', 'topics') == [{'hits':0}]
 
 
+def test_entity_overlay_topic_and_experience():
+    topic = 'geckolib/entity-overlays.md'
+    for query in ('原版正常但模组生物不显示', '冻住了只有粒子', '附加层没走', '换机位冰壳漂移'):
+        hit, = read_cases(query, '-v', 'topics', '--limit', '1')
+        assert hit['doc'] == topic and query in hit['excerpt']
+        for mode in ('guide', 'experience'):
+            card, = read_cases(query, '-v', mode, '--limit', '1')
+            assert topic in card['evidence'] and topic in card['decision']
+    for query in ('铜锈贴面只在部分实体上显示', '甲片上的护盾只有一种模型缺层',
+                  'HUD图标正常，实体身上冰壳不显示', '实体覆盖层串姿', '附加层缺失'):
+        assert topic in read_cases(query, '-v', 'guide', '--limit', '1')[0]['evidence']
+    for query in ('护盾只在屏幕边缘显示受击方向', '只修物品栏附加层不显示', '只做冰壳破裂粒子',
+                  '原版正常但模组生物没有掉落物', '只做冰壳消失的粒子'):
+        assert all(topic not in hit.get('decision', '') for hit in read_cases(query, '-v', 'guide'))
+
+
 def test_experience_routes_by_relationship_not_sample():
     for phrase,domain in [('行囊满仓只接收部分余量','gameplay'),('音效风格 动作衔接','media'),
                           ('升级后可选依赖缺失','engineering'),('UV texel','media')]:
@@ -333,7 +349,7 @@ def test_visual_counterexamples_reach_their_checks():
         ('拉弦时箭头偏转', '装填物与驱动', '实际出射方向'),
         ('半透明遮挡', '着色器试作与效果验证', '按介质分验'),
         ('火灭后余烟瞬间消失', '动画的节奏与爆发力', '有效寿命'),
-        ('原速录像漏帧', '动画的节奏与爆发力', '补采样'),
+        ('原速录像漏帧', '动画的节奏与爆发力', '先查已有原帧'),
         ('紧握时的材质辨识', '在相邻面试画不同材质', '实际尺寸'),
     ):
         hits = read_cases(prompt, '-v', 'guide', '--limit', '4')
@@ -365,11 +381,13 @@ def test_player_and_world_decisions_in_manual_search():
             ('黑洞吸积盘只剩同心圆', '传递路径与介质形态', ('局部物质', '旋流')),
             ('球内画面风格突变，球外正常', '瞬时画风突变与冲击帧设计', ('可见点', '域外参照')),
             ('跨刻插值抽搐', '连续运动', ('位置和展示时间', '移动源')),
-            ('起重臂猛拉吊篮', '游戏内动作专项', ('动作力度、刻间连续性', '恒速不加爆发')),
+            ('起重臂猛拉吊篮', '游戏内动作专项', ('力度独立核对', '仅用户明确要求验证流畅性', '恒速不加爆发')),
         ):
             hits = read_cases(phrase, '-v', mode, '--limit', '4')
-            card = next(h for h in hits if '#' + anchor in h.get('evidence', ''))
-            assert all(c in card['decision'] + card['check'] + card['boundary'] for c in criteria), card
+            # 动作与特效都引用「连续运动」，应在同一张命中卡内核全判据，不依赖二者次序。
+            card = next((h for h in hits if '#' + anchor in h.get('evidence', '') and
+                         all(c in h['decision'] + h['check'] + h['boundary'] for c in criteria)), None)
+            assert card, (phrase, criteria, hits)
             assert all(t in phrase for t in card['matched'])
             assert all('迁移时复原行为' not in h.get('section', '') for h in hits)
         for phrase in ('光束伤害判定', '缠绕技能只改冷却', '手持提灯静态模型', '常驻黑白材质', '弩箭配方', '拉弓音效', '画一张弹弓图标',

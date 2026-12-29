@@ -98,6 +98,7 @@ def test_skill_entry_routes():
         ('API、Yarn', ['agent-lookup-guide.md#精确查询']),
         ('玩法、交互', ['gameplay-review.md#按任务选择']),
         ('代码、资源、行为、契约', ['agent-reuse-impact.md']),
+        ('临时文件', ['委派', '测试', '构建', 'agent-build-init.md']),
         ('Java/Kotlin', ['agent-declarations-docs.md', 'agent-kotlin-rules.md']),
         ('每个新增物品', ['#mandatory-creative-inventory-inclusion']),
         ('建模、UV', ['agent-art.md#模型与动作', '提供 Blockbench MCP 时必须', '未提供可用脚本']),
@@ -109,6 +110,22 @@ def test_skill_entry_routes():
     ]:
         row = next(line for line in routes.splitlines() if trigger in line)
         assert all(target in row for target in targets), row
+
+
+def test_resource_policy_reachable_before_use_and_at_handoff():
+    refs = root / 'references'
+    policy = 'agent-build-init.md'
+    section = '协作与回收'
+    activation = (root / 'agents/openai.yaml').read_text(encoding='utf8')
+    assert f'references/{policy}「{section}」' in activation
+    for name, start in [('agent-development.md', '#### 快速回归入口'),
+                        ('agent-client.md', '## 启动测试端'),
+                        ('delivery-review.md', '## 从需求到交付')]:
+        portion = (refs / name).read_text(encoding='utf8').split(start, 1)[1].split('\n##', 1)[0]
+        assert f']({policy}#{section})' in portion, name
+    rules = (refs / policy).read_text(encoding='utf8').split(f'#### {section}\n')[1].split('\n#### ', 1)[0]
+    for boundary in ('同一任务树', '跨会话', '冷热构建对照', '测试世界', '受管世界', '无人依赖'):
+        assert boundary in rules
 
 
 def test_architecture_and_review_reach_same_rules():
@@ -208,6 +225,7 @@ def test_skill_route_links():
                    root / 'references/spatial-composition.md', root / 'references/shader-compatibility.md',
                    root / 'references/vfx-review.md', root / 'references/workflow.md',
                    root / 'references/visual-evidence.md', root / 'references/minecraft-mcp-evidence.md',
+                   root / 'references/animation-authoring.md', root / 'references/entity-animation.md',
                    root / 'assets/templates/shader-spatial-plan.md']:
         text = source.read_text(encoding='utf8')
         for link in re.findall(r'\]\(((?!https?://)(?:[^()\s#]+\.md(?:#[^()\s]+)?|#[^()\s]+))\)', text):
@@ -245,7 +263,7 @@ def test_dsh_skill_registration_without_hook(tmp_path):
         import { readFileSync } from 'node:fs'
         import { resolve } from 'node:path'
         import { apply, inject } from './index.js'
-        assert.deepEqual(inject, ['skills', 'systemPrompt', 'workingDirectory'])
+        assert.deepEqual(inject, ['skills', 'systemPrompt', 'workingDirectory', 'tools'])
         const rows = []
         let section, update, pixel = '偏写实', resolution = '48:100', enabled = true
         apply({systemPrompt: {section(value) { section = value }}, on: (name, fn) => { update = fn }, skills: {register: value => {

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerResolution, styleContext } from './styles.js'
 import { registerGate } from './review.js'
+import { registerAssets } from './assets.js'
 
 export { Config } from './styles.js'
 
@@ -22,10 +23,10 @@ function lookup(input, signal) {
   })
 }
 
-export const inject = ['workingDirectory', 'systemPrompt']
+export const inject = ['workingDirectory', 'systemPrompt', 'tools']
 
 export function apply(ctx, config = {}) {
-  registerGate(ctx, config)
+  registerAssets(ctx, registerGate(ctx, config))
   registerResolution(ctx, config)
   const lifetime = new AbortController()
   ctx.effect(() => () => lifetime.abort())

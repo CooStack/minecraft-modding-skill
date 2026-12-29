@@ -1,12 +1,12 @@
 {
   "name": "minecraft-modding-guide",
-  "version": "5.1.6",
+  "version": "5.2.3",
   "description": "Minecraft Java 模组开发、社区案例检索与代码规范向导",
   "license": "AGPL-3.0-only",
   "type": "module",
   "private": true,
   "keywords": ["dsh-plugin", "codex-plugin", "agent-skills", "minecraft", "modding", "fabric", "neoforge", "blockbench"],
-  "engines": { "dsh": "^0.3.0-rc.2" },
+  "engines": { "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.1" },
   "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./skills/minecraft-modding-guide/scripts/dsh/icon.svg" },
   "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "skills", ".codex-plugin/plugin.json"],
   "dsh": {

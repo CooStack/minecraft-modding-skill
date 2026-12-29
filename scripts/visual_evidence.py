@@ -364,7 +364,7 @@ def check_segment(case, frames, gaps):
         else:
             summary['turn'] = number(headings[-1]-headings[0], '累计转角')
             if any(abs(b-a) >= 180 for a, b in zip(headings, headings[1:])):
-                gaps.append('相邻帧 yaw 相差至少 180°，请核对航向展开或补采中间帧')
+                gaps.append('相邻帧 yaw 相差至少 180°，请核对航向展开；缺中间帧时转向待验')
             if (summary['turn'] < turn if turn > 0 else summary['turn'] > turn):
                 gaps.append(f"实测累计转角 {summary['turn']}° 未覆盖目标 turn={turn}°")
     if mode == 'still':
@@ -378,13 +378,16 @@ def check_segment(case, frames, gaps):
         else:
             a, b = max(pairs, key=lambda pair: pair[1][2]-pair[0][2])
             summary['longest'] = dict(indices=[a[0], b[0]], ms=number(b[2]-a[2], '间隔'))
-            fps = number(1000 * (len(stamps)-1) / number(stamps[-1][2]-stamps[0][2], '时长'), 'fps')
+            start, end = stamps[0][2], stamps[-1][2]
+            elapsed = number(end-start, '时长')
+            fps = number(1000 * (len(stamps)-1) / elapsed, 'fps')
             summary['fps'] = fps
-            if mode == 'smooth' and fps < 24:
-                gaps.append(f'实采帧率 {fps} FPS，低于流畅性检查所需的 24 FPS，请补采')
+            # 以两个时间戳的浮点精度比较时长，避免非零起点放大相减误差。
+            if mode == 'smooth' and elapsed - 1000 * (len(stamps)-1) / 24 > math.ulp(start) + math.ulp(end):
+                gaps.append(f'流畅性未验证：实采 {fps} FPS 低于 24 FPS；保留已证结果，不重跑功能')
         # 归档索引与渲染帧号不同：抽样时后者本来就可能跳号。
         if any(b[0] != a[0]+1 for a, b in pairs):
-            gaps.append('原片区间的 index 跳号，请补齐连续归档帧')
+            gaps.append('原片区间的 index 跳号；仅核对已有归档，无法覆盖的片段待验')
     return summary
 
 
@@ -505,16 +508,20 @@ def motion_windows(cases, rows, results):
             continue
         ids.append(key)
         row, case, gaps = rows.get(key, {}), cases[key], result['gaps']
-        if result['source'] != 'client' or case['mode'] != 'smooth':
-            gaps.append('游戏动作专项需 client 实机 smooth 原帧')
-        if row.get('original') is not True or row.get('coverage') != 'complete':
-            gaps.append('需确认原速新渲染帧 original=true 且 coverage=complete')
+        if result['source'] != 'client' or case['mode'] not in ('motion', 'smooth'):
+            gaps.append('游戏动作专项需 client 实机 motion 或 smooth 原帧')
+        if row.get('original') is not True:
+            gaps.append('需确认原速新渲染帧 original=true')
+        if case['mode'] == 'smooth' and row.get('coverage') != 'complete':
+            gaps.append('流畅性未验证：需确认 coverage=complete')
         if key in full:
-            if key not in parents.values():
+            if case['mode'] == 'smooth' and key not in parents.values():
                 gaps.append('缺全段对应的关键段 criticalOf')
             if not filled(row.get('blind')):
                 gaps.append('缺独立原速盲看记录 blind')
         else:
+            if case['mode'] != cases[parents[key]]['mode']:
+                raise ValueError('关键段与全段须用相同的运动检查模式')
             parent = rows.get(parents[key], {})
             def stamps(record):
                 return [(f['index'], f.get('render'), f.get('ms')) for f in record.get('frames', [])]
@@ -621,7 +628,9 @@ def check_review(plan_path, evidence_path):
         results.append(result)
     motion_ids = motion_windows(cases, rows, results)
     status = next(s for s in ('退回', '缺证', '待复核', '复核记录齐全') if any(r['status'] == s for r in results))
-    return dict(source=evidence['source'], build=build, plan_sha256=digest, status=status, motion_ids=motion_ids,
+    return dict(source=evidence['source'], build=build, plan_sha256=digest, status=status,
+                motion_ids=[k for k in motion_ids if cases[k]['mode'] == 'smooth'],
+                force_ids=[k for k in motion_ids if cases[k]['mode'] == 'motion'],
                 blocking_ids=[r['id'] for r in results if r['status'] != '复核记录齐全'],
                 missing=sum(bool(r['gaps']) for r in results),
                 flagged=sum(r['status'] in ('退回', '待复核') for r in results), results=results)

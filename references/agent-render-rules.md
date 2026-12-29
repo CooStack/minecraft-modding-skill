@@ -2,6 +2,8 @@
 
 This skill also covers shader, framebuffer, render-pass, and RenderEntity workflows in Minecraft-adjacent JVM projects.
 
+实体运动、程序骨或动画接入先按[实体动画实操](entity-animation.md)核对本帧时间、插值端点与最终姿态。实体表面附着效果缺失、错位或串姿时，先按[原版与 GeckoLib 渲染路径](community/geckolib/entity-overlays.md)核对实际渲染器、状态提取、姿态消费与延迟绘制。仅按工程已有路径选入口。
+
 涉及世界定位或观察者反馈，选渲染方案前按[世界锚定与观察者反馈](vfx-review.md#世界锚定与观察者反馈)区分坐标参照、局部可见性与事件影响。把对应反例作为测试输入：固定事件并改变相机或深度，分别核对世界参照的投影位置和反馈触发条件。整屏亮度只作辅助读数。
 
 ### OpenGL and Iris compatibility
@@ -35,6 +37,6 @@ For Minecraft `26.3`, apply the backend and Iris notes in [references/minecraft-
 1. **画面兑现了用户的哪些要求？** 逐项回读原话、指定参考与返工意见。各找出能区分目标和最容易误认的普通效果的画面证据，指出哪处形态、光影、层次、运动或环境响应让差别成立。在预期使用尺度比较最关键的一刻和前后变化。若只能描述采用了什么算法、出现了哪些元素，或目标靠命名和讲解才能成立，退回设计。用户认可的表现退步也要修。特效另按[目标与试作](vfx-review.md#判断目标与完成度)和[实机与逐项验收](vfx-review.md#实机与逐项验收)执行。
 2. **哪一处最可能穿帮？** 主动寻找最不利的正常使用条件，记录实际挑战的镜位、背景或输入。按原分辨率沿主体外侧留白、完整轮廓、连接处、前后层交界和画面边缘复查，再在运动中检查出现、遮挡、切换和消失。留意意外露出的绘制边界、重复纹理、接缝、错误透视、残色、闪断和拖影。对照开关或只换一个条件，判断异常是否随载体、屏幕或采样边界移动。明确设计的硬边与刻意抽帧按目标核对。不能只看中心或用远景、暗底、裁图掩掉反例。
 
-两项各给出具体画面位置或帧段、观察和结论。穿帮按[多机位审查与修复](vfx-review.md#实机与逐项验收)执行，判断流畅性须核实原速录像实采至少 24 FPS。可见穿帮或需求落空即失败，修后复看原失败条件和普通玩法。缺少必要画面先补采，受阻标未验证。两个结论都通过才可称画面验收通过。
+两项各给出具体画面位置或帧段、观察和结论。穿帮按[多机位审查与修复](vfx-review.md#实机与逐项验收)执行。可见穿帮或需求落空即失败，修后复看原失败条件和关联玩法。缺少必要画面标未验证；低采样和漏采按[连续运动](visual-evidence.md#连续运动)处理。两个结论都通过才可称画面验收通过。
 
 For brightness, emissive layers, combat cues or visual comparisons, follow [同条件画面与预警核对](visual-evidence.md). Isolate builds, match the camera and check the fallback against authoritative gameplay. Without [client testing permission](../SKILL.md#verification-scope), use existing evidence and offline fixtures only; record missing observations.

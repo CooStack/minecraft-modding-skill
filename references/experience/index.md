@@ -20,6 +20,7 @@
 | 持物动作是否真正驱动玩家双手 | [手持动作与切换](../encounter-review.md#手持动作与切换) | 对照正式轨道和两视角真手，单改一侧转动，检查另一手与握点、袖层、切槽恢复 |
 | 装填时谁驱动、弹药何时出现 | [装填与持物复核](../model-audit.md#装填与持物复核) | 对照空载、最大行程、离弦和取消，查接触、刚性尺寸和残留 |
 | 场景变化被遮盖，规模或作用读错 | [特效目标与试作](../vfx-review.md#判断目标与完成度) | 让前缘扫过同一地标，分开与合成看每次重音及界外对照，换远景与主画面复查 |
+| 实体已受影响，只有部分模型显示附加层 | [实体附着效果：原版与 GeckoLib 渲染路径](../community/geckolib/entity-overlays.md) | 同框对照不同渲染路径与同模型未受影响个体，换机位查轮廓和串姿 |
 | 何处扩展，为什么只在特定环境失效 | [工程与验证](engineering.md) | 换一个支持范围内的消费者、环境或负载，找第一次偏离契约的位置 |
 | 怎样判断验证已经充分 | [按受影响的结果选证据](engineering.md#按受影响的结果选证据)、[名称变化是否影响外部契约](engineering.md#名称变化是否影响外部契约) | 假设本次差异引入了具体错误，检查现有证据能否揭露；足够就停，缺口按风险补验 |
 
@@ -46,6 +47,7 @@ python -X utf8 scripts/mc_community.py symbol "<callee>" -v <mc> -m <mod> --sha 
 ```text
 python -X utf8 scripts/mc_ideas.py "<几句话描述需求、行为和例外>" -v guide --limit 4
 python -X utf8 scripts/mc_ideas.py "输出 堵塞" -v experience --limit 2
+python -X utf8 scripts/mc_ideas.py "附加层没走" -v topics --limit 1
 python -X utf8 scripts/mc_ideas.py -v coverage --json
 ```
 

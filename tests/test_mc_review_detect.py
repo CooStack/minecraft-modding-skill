@@ -3,6 +3,15 @@ from pathlib import Path
 from scripts.mc_review_detect import detect, impacts, source_index
 
 
+def test_excluded_assets_do_not_expand_a_text_edit():
+    for scope in ('不调整动画和音效', '音效、动画都不调整', '不调整动作和音效'):
+        assert set(detect('只改物品显示名，' + scope, [])) == {'core'}
+        assert set(detect('Minecraft ' + scope + '，只改物品显示名', [])) == {'core'}
+    for condition in ('不调整动画就会跳帧', '不调整动画，就会跳帧'):
+        assert 'animation' in detect(condition + '，请排查', [])
+    assert 'sound' in detect('不调整动画，另验收音效', [])
+
+
 def test_candidates_are_not_client_requirements(tmp_path):
     files = {'buildSrc/src/main/Build.java', 'src/test/Foo.kt', 'scripts/mock.json',
              'src/main/resources/assets/example/lang/en_us.json', 'src/client/Screen.kt',
@@ -100,6 +109,17 @@ def test_arm_markers_and_actor_boundary(tmp_path, monkeypatch):
     assert {'model', 'animation', 'held_animation', 'texture'} <= detect('', [model]).keys()
     monkeypatch.setattr(Path, 'read_text', lambda p, **kw: '{"animations":[],"name":"right_arm"}')
     assert detect('', [model]).keys() == {'core', 'model'}
+
+
+def test_embedded_texture_delta_ignores_motion_only(tmp_path, monkeypatch):
+    model = tmp_path / 'case.bbmodel'
+    monkeypatch.setattr(Path, 'is_file', lambda p: True)
+    monkeypatch.setattr(Path, 'read_bytes', lambda p: b'{"textures":[{"source":"a"}]}')
+    before = {model.name: source_index(model)}
+    monkeypatch.setattr(Path, 'read_bytes', lambda p: b'{"textures":[{"source":"a"}],"animations":[{}]}')
+    assert 'risk.texture' not in impacts(tmp_path,[model.name],before,[])[1]
+    monkeypatch.setattr(Path, 'read_bytes', lambda p: b'{"textures":[{"source":"b"}],"animations":[{}]}')
+    assert impacts(tmp_path,[model.name],before,[])[1]['risk.texture'] == [model.name]
 
 
 def test_deleted_files_path_only(tmp_path, monkeypatch):

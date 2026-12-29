@@ -15,14 +15,44 @@ import mc_index
 
 
 class HookTest(unittest.TestCase):
+    def test_entity_overlay_diagnosis(self):
+        for host in ('codex', 'dsh'):
+            for query in ('原版正常但模组生物不显示', '冻住了只有粒子', '附加层没走', '换机位冰壳漂移',
+                          '石化层跟着关节错位', '甲片上的护盾只有一种模型缺层', '实体覆盖层串姿',
+                          '附加层缺失', 'HUD图标正常，实体身上冰壳不显示'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + query), trace)
+                self.assertIn('geckolib/entity-overlays.md', text, (host, query, trace))
+            for query in ('护盾只在屏幕边缘显示受击方向', '只修物品栏附加层不显示', '冻住时只做粒子',
+                          'GeckoLib 生物播放待机动画', '原版正常但模组生物不寻路',
+                          '原版正常但模组生物没有掉落物', '只做冰壳消失的粒子'):
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + query), {})
+                self.assertNotIn('geckolib/entity-overlays.md', text, (host, query))
+
     def test_in_game_motion_quality(self):
         for host in ('codex', 'dsh'):
             for phrase in ('修复牵引像平移，触手移动时抽搐', '修复收绳时的插值回跳', '验收起重臂猛拉吊篮',
                            '修好游戏内重锤挥击动画，打击感太软', '修复游戏内移动动画抖动并补音效', '游戏内牵引动画需要有传力感'):
                 trace = {}
                 text = mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
-                self.assertIn('动作力度、刻间连续性', text, (host, phrase, trace))
+                self.assertIn('力度独立核对', text, (host, phrase, trace))
+                self.assertIn('仅用户明确要求验证流畅性', text, (host, phrase, trace))
             for phrase in ('静态展品', '输送带按设计恒速移动', '只改猛拉技能的伤害判定', '只改冲击动作的贴图'):
+                trace = {}
+                mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertNotIn('motion_review', trace['direct'], phrase)
+
+    def test_entity_animation_sampling(self):
+        for host in ('codex', 'dsh'):
+            for phrase in ('高帧率下实体动画抽搐', '岩羊走路，帧率越高越抖', '怪物在144 FPS时转身一卡一卡',
+                           '机器人的骨骼一抽一抽', '网络抖动时实体动画回跳', '飞龙飞行时翅膀一抽一抽',
+                           '实体动画，帧率越高，抽搐越明显', '矿车过弯一顿一顿'):
+                trace = {}
+                text = mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
+                self.assertIn('motion_review', trace['direct'], phrase)
+                self.assertIn('references/entity-animation.md', text, phrase)
+            for phrase in ('实体播放动画时帧率抖动', '人物移动时网络抖动', '走路时镜头抖动', '只改转向动画的图标',
+                           '实体转身时镜头剧烈抖动', '实体移动时 FPS 频繁卡顿'):
                 trace = {}
                 mc_hook.inject(dict(host=host, prompt='MC ' + phrase), trace)
                 self.assertNotIn('motion_review', trace['direct'], phrase)
@@ -313,6 +343,16 @@ class HookTest(unittest.TestCase):
             domains = {c['domain'] for c in trace['selected']}
             self.assertIn(required, domains, phrase)
             self.assertNotIn(unrelated, domains, phrase)
+
+    def test_excluded_assets_do_not_expand_a_text_edit(self):
+        for host in ('codex', 'dsh'):
+            for scope in ('不调整动画和音效', '音效、动画都不调整', '不调整动作和音效'):
+                self.assertFalse(mc_hook.inject(dict(host=host, prompt='Minecraft 只改物品显示名，' + scope)))
+        _, trace = self.run_prompt('MC 不调整音效，制作挥击动画')
+        self.assertIn('animation', trace['direct'])
+        self.assertNotIn('sound', trace['direct'])
+        _, trace = self.run_prompt('MC 不调整动画，就会跳帧，请排查')
+        self.assertIn('animation', trace['direct'])
 
     def test_postposed_exclusions_distinguish_preservation_from_no_edit(self):
         for suffix in ('动画不要动', '动画先别改', '动画禁止修改', '模型和动画都不用调整'):
@@ -789,6 +829,7 @@ class HookTest(unittest.TestCase):
                     trace = {}
                     text = mc_hook.inject(dict(prompt=prompt, host=host, cwd=empty), trace)
                     self.assertIn('一句话起稿', text, prompt)
+                    self.assertIn('从空白重排', text, prompt)
                     self.assertIn('素面不加花', text, prompt)
                     self.assertFalse({'storage', 'item'} & trace['direct'].keys(), prompt)
                 for prompt in ('Minecraft 注册配方序列器', 'Minecraft 调整物品库存但不改图标',
@@ -798,6 +839,7 @@ class HookTest(unittest.TestCase):
                 text = mc_hook.inject(dict(prompt='Minecraft 物品图标只换色，保留轮廓', host=host, cwd=empty))
                 self.assertIn('指定区域外不动', text)
                 self.assertNotIn('一句话起稿', text)
+                self.assertNotIn('从空白重排', text)
                 with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=True, versions=[], loaders=[])):
                     text = mc_hook.inject(dict(prompt='画一把折纸伞，带鹤纹', host=host, cwd=empty))
                     self.assertIn('一句话起稿', text)

@@ -100,6 +100,22 @@ def test_old_service_and_visibility():
     check(verify, 'backgroundClient=true', 'windowVisible=false', 'windowVisible=true', '停止实操', '不切换真人窗口')
 
 
+def test_managed_queue_precedes_native_launch():
+    dispatch = project.split('### 找到工程和原目标')[0]
+    check(dispatch, '准备前', '独立子智能体', '不代跑', 'minecraft_mcp_test_prepare', '不得绕过队列',
+          '`queued` 结束本轮等唤醒', '`pending` 直接续查', '仅传原 `prepareId`',
+          '持有者', 'test_prepare({release:true})', '`task_stop` 仅停任务')
+    assert launch.index('无统一调度') < launch.index('`runClient`')
+
+
+def test_reuse_does_not_grant_creation_or_player_control():
+    quick = next(line for line in project.splitlines() if 'quick:true' in line)
+    check(quick, 'joinOnly:true', '缺档先停', '获准')
+    control = (refs / 'minecraft-mcp-control.md').read_text(encoding='utf8')
+    fallback = next(line for line in control.splitlines() if 'actorFallback' in line)
+    check(fallback, '同一自启离屏端', '获准后操作并释放', '用户指定方式、玩家端和私人世界不自动切换')
+
+
 def test_launch_once_verify_and_release():
     check(launch, 'readyToRun=true', '再次确认离线', '没有同目标启动任务', '系统 `gradle`', 'runClient',
           'testPlan.minecraftMcpBackground', '-PminecraftMcpBackground=<返回值>')

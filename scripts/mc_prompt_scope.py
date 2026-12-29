@@ -2,6 +2,13 @@
 import re
 
 
+ASSET_NOUN = r'(?:模型|建模|动画|动作|贴图|纹理|特效|粒子|着色器|音效|声音|音频|拟音|混音|声效|图标)'
+_ASSETS = rf'{ASSET_NOUN}(?:\s*(?:[、和与及]|以及)\s*{ASSET_NOUN})*'
+# 仅排除独立的范围声明，保留“不调整动画就会跳帧”等问题描述和另行委托的验收。
+_NO_ADJUST = re.compile(
+    r'(^(?:\s*(?:minecraft|mc|我的世界)(?:\s*模组)?[:：]?)?|(?<=[，。；,;!?！？\n]))[ \t]*'
+    rf'(?:不调整\s*{_ASSETS}|{_ASSETS}\s*都?不调整)[ \t]*'
+    r'(?=[，。；,;!?！？\n]|$)(?![，,]\s*(?:就|则|会|导致|仍然|还是))', re.I)
 _GUIDE = (r'minecraft[- ]modding[- ]guide|我的世界模组开发向导|(?<![a-z0-9_])(?:skill|guide)(?![a-z0-9_])|技能文档|'
           r'(?:建模|模型|动画|特效|贴图|音效(?:设计)?|声音设计|模组开发|mc\s*开发)\s*(?:相关的?)?(?:向导|指导|指南(?!针)|参考|规范|教程)|'
           r'(?:自动)?(?:检索|召回|推荐|注入)(?:代码|逻辑|机制|规则|脚本)')
@@ -13,6 +20,7 @@ _GAME_TASK = (r'制作|绘制|实现|新增|添加|建模|做一|做个|(?:做|�
 
 def guide_tasks(prompt: str) -> str:
     """维护指南时只保留另行委托的开发任务；按指南制作仍是开发。"""
+    prompt = _NO_ADJUST.sub(r'\1', prompt)
     if not re.search(rf'(?:{_MAINTAIN})[^，。；,;\n]{{0,32}}(?:{_GUIDE})|'
                      rf'(?:{_GUIDE})[\s\S]{{0,80}}?(?:误导|污染|有问题|混入|进行(?:审查|审计|检查)|是否合理|'
                      rf'(?:需要|应该|应当|必须|要|请|帮我)(?:{_MAINTAIN})|(?:测试|验证|验收|检索|注入|审查)(?:策略|流程|范围|规则|逻辑|机制))', prompt, re.I):
@@ -58,7 +66,7 @@ def narrow_edit(clause: str) -> str:
     return ''
 
 
-def motion_cues(prompt: str) -> list[str]:
+def motion_cues(prompt: str, *, force_only=False) -> list[str]:
     """找出受托的动态观感，是否要验游戏合成另由交付环境决定。"""
     previous = None
     for part in re.split(r'[，,]|(?=[。；;\n!?！？])|(?:并且?|同时|另外|以及|还要)(?=补|加|做|改|修|调|验)', guide_tasks(prompt)):
@@ -69,11 +77,18 @@ def motion_cues(prompt: str) -> list[str]:
             previous = None
             continue
         part = re.split(r'不要改|不做|不改|不用验|无需|禁止|别改|\b(?:without|do not)\b', part, flags=re.I)[0]
-        motion = re.search(r'动画|动作|移动|运动|位移|插值|跨刻|牵引|拉过|拽|挥击|挥砍|砸地|扑击|冲刺|回收|'
+        # “高帧率下动作抽搐”描述采样条件；“播放动作时帧率抖动”描述性能。
+        if previous and re.fullmatch(r'\s*(?:帧率越高|高帧率下?|\d+\s*fps(?:下|时)?)\s*', part, re.I):
+            continue
+        stutter = r'抽搐|抽动|抖动|回跳|跳变|卡顿|一抽一抽|一抖一抖|一卡一卡|一顿一顿|在抽(?!取|样|奖)|\bjitter\w*\b'
+        part = re.sub(r'(?:网络|镜头|相机|帧率|帧时间|延迟|fps)(?:的|有时|出现|明显|不时|会|在|很|严重|剧烈|频繁|偶尔|一直|\s)*'
+                      rf'(?:{stutter}|不平滑|不流畅|不稳定|波动)', '', part, flags=re.I)
+        motion = re.search(r'动画|动作|移动|运动|位移|插值|跨刻|转身|转头|转向|过弯|步态|走动|走路|行走|奔跑|跑起来|飞行|游动|骨骼|牵引|拉过|拽|挥击|挥砍|砸地|扑击|冲刺|回收|'
                            r'\b(?:animation|movement|motion|interpolation|swing)\b', part, re.I)
-        quality = re.search(r'像.{0,4}平移|太软|软滑|发飘|没(?:有)?力|传力|力度|力量感|重量感|打击感|冲击(?!波)|爆发力|流畅|平滑|'
-                            r'抽搐|抖动|回跳|跳变|卡顿|刻间连续|\b(?:smooth\w*|jitter\w*|jerky|impact|weightless)\b', part, re.I)
-        if quality and (motion or previous) and not re.search(r'网络抖动|镜头抖动|帧率|延迟', part[:quality.end()]):
+        force = r'像.{0,4}平移|太软|软滑|发飘|没(?:有)?力|传力|力度|力量感|重量感|打击感|冲击(?!波)|爆发力|\b(?:impact|weightless)\b'
+        timing = stutter + r'|流畅|平滑|刻间连续|越抖|越抽|走走停停|\b(?:smooth\w*|jerky)\b'
+        quality = re.search(force if force_only else force + '|' + timing, part, re.I)
+        if quality and (motion or previous):
             return [(motion or previous)[0], quality[0]]
         if pull := re.search(r'猛(?:拉|拽)|突然(?:拉走|拽走)|绷紧.{0,10}(?:拉|拽|带走)', part):
             return [pull[0]]

@@ -1,0 +1,376 @@
+"""Journalled promotion of a reviewed candidate set. File replacement is never blind."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+
+from .catalog import check_unique, graph, identity, refresh_links, resolve, snapshot, strings
+from .native import discover, provides, references, resource_id, validate_file
+from .storage import preserve, proof_paths, receipts, reclaimable, recycle, state_info, storage_plan
+from .store import checked, digest, flush_dir, mutex, require, stamp, unique, write_json
+from .work import dirty, file_rows, lease, mark_duplicates, order_for, person, staged
+
+
+def gate(s, order, folder, reviewers):
+    if __package__.startswith('scripts.'):
+        from .. import mc_review
+    else:
+        import mc_review
+    require(folder and str(folder) in order['reviews'], '提交前须绑定本工作单的 Guide 台账')
+    state_info(s.root, folder)
+    report, code = mc_review.main(['gate', '--candidate', '--workspace', str(s.root), '--state', str(folder)])
+    require(report.get('work') == order['id'], '台账工作单不符')
+    missing = [k for k, row in report['checks'].items() if row['status'] not in ('PASS', 'N/A')]
+    require(code == 0 and report['complete'] and not report.get('blocked'),
+            '验收未完成，保留工作稿：' + '；'.join(missing + report.get('blocked', []) + report.get('missing', [])))
+    texture = report['checks'].get('risk.texture')
+    if reviewers is not None and texture:
+        required = {texture.get('textureReviewer'), *texture.get('textureSigned', {}).values()}
+        require(required <= set(reviewers), '未核实独立纹理委派和二次对照')
+    return report
+
+
+def _same_review(s, order, folder, report):
+    ledger = state_info(s.root, folder)
+    latest = {r['id']: r for r in ledger['history'] if r['id'] in report['checks']}
+    require(ledger['revision'] == report['revision'] and (ledger.get('trial') or {}) == order.get('trialInputs', {}) and
+            all(report['checks'][key].get('time') == row['time'] for key, row in latest.items()),
+            '核销结果已变化，请重新核对本轮 gate')
+    for row in report['checks'].values():
+        for path, sha in row.get('evidence', {}).items():
+            if Path(path).is_absolute():
+                require(digest(Path(path)) == sha, '验收证据已变化，请重新核销')
+    return ledger
+
+
+def _record_writes(s, order, folder, report, actor):
+    """Attest actual non-asset deltas only after acceptance, never on a naked path claim."""
+    ledger = state_info(s.root, folder)
+    observed = {Path(r['path']): r for r in receipts(folder, 'writes.jsonl')}
+    managed = {f['path'] for a in s.assets.values() for f in a['files']}
+    event = s.event(actor, 'finish')
+    written = []
+    for name in set(report['owned']) - managed:
+        before, after = ledger['baseline'].get(name), report['manifest'].get(name)
+        if before == after or name.startswith('@library/'):
+            continue
+        path = s.file(name)
+        row = observed.get(path)
+        declared = order['tracks'].get(name)
+        if not (row and row['sha256'] == after or declared and declared['sha256'] == before):
+            continue
+        require(digest(path) == after, '写入归属核对时发现外改：' + name)
+        last = next((r for r in reversed(s.db['changes']) if r['path'] == name), None)
+        if last and last['work'] == order['id'] and last['sha256'] == after:
+            continue
+        s.db['changes'].append(dict(work=order['id'], asset='file', path=name, before=before,
+                                    sha256=after, time=event['time'], revision=report['revision']))
+        written.append(name)
+    if written:
+        order['events'].append({**event, 'files': sorted(written)})
+    return sorted(written)
+
+
+def finish_tracking(s, args, actor, folder, reviewers):
+    order = order_for(s.load(), args['work'])
+    require(person(order['owner']) == person(actor), '仅工作单所有者可核销工程文件')
+    report = gate(s, order, folder, reviewers)
+    require(not report['pending'], '请先提交已验资产')
+    with mutex(folder / 'review.lock'), s.edit():
+        order = order_for(s, args['work'])
+        require(person(order['owner']) == person(actor), '工作单归属已变')
+        ledger = _same_review(s, order, folder, report)
+        accepted = []
+        for ref in strings(args.get('assets', [])):
+            a = resolve(s, ref)
+            require(a['version'] and a['status'] != 'archived', '请先完成正式资产的登记或恢复')
+            for f in a['files']:
+                name = f['path']
+                require(name in ledger['tracked'] and report['manifest'].get(name) == f['sha256'] == digest(s.file(name)),
+                        '原件复验请逐件 sync --file，且不得有待处理的外改：' + name)
+                validate_file(s.file(name), name, f['role'])
+            evidence = {p: h for row in report['checks'].values() for p, h in row.get('evidence', {}).items()}
+            a['acceptance'] = dict(status='PASS', revision=report['revision'], evidence=evidence)
+            a['status'] = 'published'
+            a['history'][-1]['acceptance'] = a['acceptance']
+            order['events'].append(s.event(actor, 'accept', asset=a['id'], version=a['version']))
+            accepted.append(a['id'])
+        return dict(work=order['id'], verified=_record_writes(s, order, folder, report, actor), accepted=accepted)
+
+
+def _validate_links(s, g, order, report, baseline):
+    require(not order['links'], '临时联调不能直接发布；改用已确认的正式依赖并解除临时引用')
+    for aid, old in g['dependencies'].items():
+        dep = s.assets[aid]
+        require(dep['version'] and dep['status'] != 'archived', '依赖没有可用的正式版：' + dep['name'])
+        for f in dep['files']:
+            require(digest(s.file(f['path'])) == f['sha256'], '依赖在外部发生变化：' + f['path'])
+            require(report['manifest'].get(f['path'], baseline.get(f['path'])) == f['sha256'],
+                    '发布前依赖版本已变，先完成关联复验或成组提交：' + f['path'])
+        if old != dep['version']:
+            require(any(f['path'] in report['affected'] or any(f['path'] in v for v in report['affected'].values())
+                        for f in dep['files']), '依赖基准已变，需复验：' + dep['name'])
+
+
+def _validate_native(s, target, rows, folder, host):
+    n = target['native']
+    if not n:
+        require(not any(r['role'] == 'native' and r['changed'] for r in rows), '原生源变化，须先登记实际工具版本')
+        return
+    if not host or n['tool'] not in ('pixel_bench', 'blockbench'):
+        return
+    observed = [r for r in receipts(folder, 'native.jsonl') if r['tool'] == n['tool'] and r['project'] == n['project']]
+    require(observed and observed[-1]['revision'] == n['revision'], '原生工程版本与本轮回执不符，请重新核对')
+    outputs = {(str(Path(f['path'])), f['sha256']) for r in observed if r['revision'] == n['revision']
+               for f in r.get('files', [])}
+    for row in rows:
+        if row['changed'] and (row['role'] == 'export' or n['tool'] == 'pixel_bench' and row['role'] == 'source'):
+            require((row['copy'], row['sha256']) in outputs, '缺少这一版本的原生导出回执：' + row['path'])
+
+
+def validate(s, g, order, args, report, folder, host):
+    rows = file_rows(s, g)
+    require(dirty(s, g, rows), '没有实际修改，使用 release')
+    ledger = _same_review(s, order, folder, report)
+    _validate_links(s, g, order, report, ledger['baseline'])
+    candidates = {}
+    for aid, target in g['targets'].items():
+        a = s.assets[aid]
+        require(a['version'] == target['version'], '正式版本已变化：' + a['name'])
+        own = [r for r in rows if r['asset'] == aid]
+        _validate_native(s, target, own, folder, host)
+        changed_source = any(r['changed'] and r['role'] in ('source', 'native') for r in own) or target['native'] != a.get('native')
+        files, refs, sprites = [], set(), set()
+        for f, row in zip(target['files'], own, strict=True):
+            path, source = f['path'], staged(s, f)
+            require(row['current'] == f.get('observed', f['sha256']), '发现外部修改，双方成果已保留：' + path)
+            require(row['sha256'] and (f['selected'] or not row['changed']), '缺失或越过所选文件：' + path)
+            validate_file(source, path, f['role'])
+            if target['native'] != a.get('native'):
+                require(report['nativeInputs'].get(path) == stamp(target['native']), '原生工程验收版本已变化')
+            if row['changed']:
+                require(report['manifest'].get(path) == row['sha256'], '候选字节未通过同版验收：' + path)
+            if changed_source and f['role'] == 'export' and not row['changed']:
+                reason = args.get('unchanged', {}).get(path)
+                require(isinstance(reason, str) and reason.strip(), '请同步导出或逐文件说明原版仍适用：' + path)
+            refs.update(references(source, path))
+            sprites.update(provides(source, path))
+            files.append(dict(path=path, role=f['role'], sha256=row['sha256'], size=source.stat().st_size))
+        if (any(r['changed'] for r in own) or a.get('native') != target['native'] or a['explicit'] != target['explicit']
+                or any(f.get('added') for f in target['files'])):
+            candidates[aid] = dict(files=files, native=target['native'], explicit=target['explicit'],
+                                   references=sorted(refs), provides=sorted(sprites))
+    if any(r['changed'] and r['base'] for r in rows):
+        require(g.get('approved') == stamp(rows), '覆盖正式版需用户核对 plan 并 authorize；工作稿变化后须重新确认')
+    available = {rid for aid in g['targets'] for rid in identity({**s.assets[aid], **candidates.get(aid, {})})}
+    discovered = None
+    for aid, update in candidates.items():
+        for ref in update['references']:
+            if ref in available:
+                continue
+            matches = [a for a in s.assets.values() if a['id'] not in candidates and ref in identity(a)]
+            if matches:
+                require(any(a['version'] and a['status'] != 'archived' and
+                            all(digest(s.file(f['path'])) == f['sha256'] for f in a['files']) for a in matches),
+                        '引用了缺失或变更中的正式文件：' + ref)
+                continue
+            namespace = ref.partition(':')[0]
+            if namespace != 'minecraft' and any(resource_id(f['path']).partition(':')[0] == namespace for f in update['files']):
+                if discovered is None:
+                    discovered = set()
+                    for item in discover(s.root, s.library):
+                        if item['role'] == 'export' and s.logical(item['path']) not in report['pending']:
+                            discovered.add(item['resourceId'])
+                            discovered.update(provides(Path(item['path']), s.logical(item['path'])))
+                require(ref in discovered, '本命名空间引用尚未登记或缺件：' + ref)
+    return rows, candidates
+
+
+def _swap(s, journal, item, suffix):
+    # Staging is on the target volume, always outside game resource roots.
+    where = s.library if item['path'].startswith('@library/') else s.root
+    base = s.temp if s.temp.stat().st_dev == where.stat().st_dev else where
+    require(re.fullmatch('publish-[0-9a-f]{16}', journal['id']), '无效事务编号')
+    return checked(base, '.' + journal['id'] + '/' + stamp(item['path']) + suffix)
+
+
+def _prepare(s, journal, rows):
+    outputs = [r for r in rows if r['changed'] and r['role'] != 'native']
+    journal['files'] = [dict(path=r['path'], before=r['base'], sha256=r['sha256']) for r in outputs]
+    write_json(s.pending, {**journal, 'checksum': stamp(journal)})
+    for row, item in zip(outputs, journal['files'], strict=True):
+        staged_file = _swap(s, journal, item, '.new')
+        staged_file.parent.mkdir(parents=True, exist_ok=True)
+        with Path(row['copy']).open('rb') as src, staged_file.open('xb') as dest:
+            shutil.copyfileobj(src, dest)
+            dest.flush()
+            os.fsync(dest.fileno())
+        require(digest(staged_file) == row['sha256'], '准备发布时工作副本有变化')
+
+
+def _install(s, journal, item):
+    target = s.file(item['path'])
+    before = item['before']
+    old, new = (_swap(s, journal, item, ext) for ext in ('.old', '.new'))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    require(not old.exists() and digest(target) == before, '切换前发现外部修改：' + item['path'])
+    if before:
+        target.rename(old)
+        require(digest(old) == before, '切换期间发现外部修改：' + item['path'])
+    # Exclusive create, including if another editor recreated the name after the rename.
+    os.link(new, target)
+    flush_dir(target.parent)
+
+
+def _finish(s, journal, committed):
+    conflicts, parents = [], set()
+    for item in reversed(journal['files']):
+        target = s.file(item['path'])
+        old, new = (_swap(s, journal, item, ext) for ext in ('.old', '.new'))
+        parents.add(new.parent)
+        if not committed:
+            if new.is_file() and target.exists() and target.samefile(new):
+                if digest(target) != item['sha256']:
+                    conflicts.append(str(target))
+                    continue
+                target.unlink()
+            if old.exists() and not target.exists():
+                os.link(old, target)
+            if old.exists() and not old.samefile(target):
+                conflicts.append(str(target))
+                continue
+        elif old.exists() and digest(old) != item['before']:
+            conflicts.append(str(old))
+            continue
+        for path in (old, new):
+            if path.is_file():
+                path.unlink()
+    for folder in parents:
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+    require(not conflicts, '发布期间有外部写入，保留双方，请核对冲突后 recover：' + '、'.join(conflicts))
+    if s.pending.exists():
+        s.pending.unlink()
+        flush_dir(s.meta)
+
+
+def recover_publication(s):
+    with mutex(s.lock):
+        s.load()
+        if not s.pending.is_file():
+            return {'recovered': False, 'next': 'status'}
+        journal = json.loads(s.pending.read_bytes())
+        require(journal.pop('checksum') == stamp(journal) and journal['project'] == s.project, '请从原工程核对事务记录')
+        order = s.orders[journal['work']]
+        group = order['groups'][journal['group']]
+        committed = group.get('published') == journal['id']
+        if committed:
+            s.save()
+        _finish(s, journal, committed)
+        if not committed:
+            group.update(state='interrupted', expires=0)
+            s.save()
+        return dict(recovered=True, committed=committed, work=order['id'])
+
+
+def _keep_versions(s, candidates):
+    for aid in candidates:
+        a = s.assets[aid]
+        past = [h for h in a['history'][:-1] if h.get('stored') and not h.get('pruned') and not h.get('keep')]
+        previous = a['history'][-1] if a['history'] else None
+        if previous and (previous.get('keep') or len(past) < s.policy['historyLimit']):
+            for old in previous['files']:
+                if old['role'] != 'native':
+                    preserve(s, s.file(old['path']), old['sha256'])
+            previous['stored'] = True
+
+
+def _publish(s, g, order, args, actor, report, rows, candidates):
+    journal = dict(id=unique('publish-'), project=s.project, work=order['id'], group=g['id'], files=[])
+    if s.policy['maxBytes']:
+        before = storage_plan(s, {})['usage']['total']
+        require(before <= s.policy['maxBytes'], '工作稿已超过存储上限，请先预览 cleanup 或请用户调整限额')
+    _keep_versions(s, candidates)
+    if s.policy['maxBytes']:
+        used = storage_plan(s, {})['usage']['total']
+        growth = sum(sum(f['size'] for f in update['files']) - sum(f['size'] for f in s.assets[aid]['files'])
+                     for aid, update in candidates.items())
+        require(used + max(0, growth) <= s.policy['maxBytes'], '发布和历史保留会超过空间上限，保留现有工作稿')
+    event = s.event(actor, 'commit', work=order['id'], summary=args['summary'], unchanged=args.get('unchanged', {}))
+    evidence = {p: h for row in report['checks'].values() for p, h in row.get('evidence', {}).items()}
+    order['evidence'] = sorted(set(order.get('evidence', ())) | set(evidence))
+    for aid, update in candidates.items():
+        a = s.assets[aid]
+        if a['native'] != update['native']:
+            order.setdefault('nativeInputs', {}).update({f['path']: stamp(update['native']) for f in update['files']})
+        a.update(update, version=a['version']+1, status='published',
+                 acceptance=dict(status='PASS', revision=report['revision'], evidence=evidence))
+        check_unique(s, a)
+    refresh_links(s)
+    for aid in candidates:
+        snapshot(s.assets[aid], event)
+    for row in rows:
+        if row['changed']:
+            s.db['changes'].append(dict(work=order['id'], asset=row['asset'], path=row['path'],
+                                        before=row['base'], sha256=row['sha256'], time=event['time']))
+    try:
+        _prepare(s, journal, rows)
+        require(rows == file_rows(s, g), '候选或正式文件已变化，请核对双方')
+        lease(order, actor, args['token'])
+        for item in journal['files']:
+            _install(s, journal, item)
+        require(all(digest(s.file(r['path'])) == r['sha256'] for r in rows), '发布期间检测到外部变更')
+        lease(order, actor, args['token'])
+        mark_duplicates(s, order, g)
+        g.update(state='committed', expires=0, key=None, resume=None, published=journal['id'])
+        order['events'].append(event)
+        s.save()
+    except BaseException:
+        s.load()
+        if s.orders[journal['work']]['groups'][journal['group']].get('published') != journal['id']:
+            _finish(s, journal, False)
+        raise
+    _finish(s, journal, True)
+    return dict(work=order['id'], published={aid: s.assets[aid]['version'] for aid in candidates},
+                affected=sorted({i for aid in candidates for i in graph(s, aid, reverse=True)} - candidates.keys()),
+                revision=report['revision'])
+
+
+def commit(s, args, actor, folder, reviewers):
+    require(isinstance(args.get('summary'), str) and args['summary'].strip(), '请填写本次修改摘要')
+    order = order_for(s.load(), args['work'])
+    lease(order, actor, args.get('token'))
+    try:
+        # The potentially expensive full-project scan never runs inside a catalog write transaction.
+        report = gate(s, order, folder, reviewers)
+        with mutex(folder / 'review.lock'), mutex(s.lock):
+            s.load()
+            require(not s.warning and not s.pending.exists(), '请先恢复索引或中断发布')
+            order = order_for(s, args['work'])
+            g = lease(order, actor, args['token'])
+            rows, candidates = validate(s, g, order, args, report, folder, reviewers is not None)
+            _record_writes(s, order, folder, report, actor)
+            result = _publish(s, g, order, args, actor, report, rows, candidates)
+    except (OSError, ValueError) as exc:
+        with mutex(s.lock):
+            s.load()
+            if not s.pending.exists() and not s.warning:
+                try:
+                    failed = lease(s.orders[args['work']], actor, args['token'])
+                except ValueError:
+                    pass
+                else:
+                    failed.update(state='rework', reason=str(exc))
+                    s.save()
+        raise
+    try:
+        if s.policy['autoClean']:
+            with s.edit():
+                items = reclaimable(s, s.orders[args['work']], proof_paths(s))
+                result['reclaimed'] = recycle(s, items)
+    except (OSError, ValueError) as exc:
+        result['cleanupWarning'] = str(exc)
+    return result

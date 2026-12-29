@@ -78,7 +78,7 @@ const ctx = {{
   effect(setup) {{ dispose = setup() }},
   on(name, fn, options) {{
     if (name === 'agent/pre-step') {{ if (options?.prepend) listener = fn }}
-    else if (['agent/disposed','agent/turn-stopping','llm/stream','loader/volatile-update'].includes(name)) return
+    else if (['agent/disposed','agent/turn-stopping','llm/stream','loader/volatile-update','tools/result'].includes(name)) return
     else assert.fail(`unexpected event: ${{name}}`)
   }},
   workingDirectory: {{
@@ -135,7 +135,7 @@ assert.match((await run(glide)).messages[1].content[0].text, /固定翼滑翔/)
 const server = msg('Minecraft 修复服务端跑步速度同步')
 assert.doesNotMatch((await run(server)).messages[1].content[0].text, /支撑足相对身体后移/)
 const pull = msg('Minecraft 修复游戏内牵引像平移，移动时抽搐')
-assert.match((await run(pull)).messages[1].content[0].text, /动作力度、刻间连续性/)
+assert.match((await run(pull)).messages[1].content[0].text, /力度独立核对。仅用户明确要求验证流畅性/)
 const unrelated = msg('Python csv')
 assert.deepEqual((await run(unrelated)).messages, [unrelated])
 for (const task of ['优化 Minecraft Guide 的测试规则，游戏内验证按需要选', 'MC 仅补充着色器和动画的注释']) {{

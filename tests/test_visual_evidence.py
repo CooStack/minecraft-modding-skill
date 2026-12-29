@@ -23,6 +23,17 @@ def write_json(path, value):
     return path
 
 
+@pytest.mark.parametrize('start', [0, 999.4])
+def test_exact_rate_is_independent_of_clock_origin(start):
+    gaps = []
+    frames = [dict(index=i,render=i,ms=start+t) for i,t in enumerate([0,41.667,83.333,125])]
+    visual_evidence.check_segment({'mode':'smooth'},frames,gaps)
+    assert not gaps
+    frames[-1]['ms'] += 0.001
+    visual_evidence.check_segment({'mode':'smooth'},frames,gaps)
+    assert any('24 FPS' in gap for gap in gaps)
+
+
 def test_palette_final_composite_and_regions(tmp_path):
     Image = pytest.importorskip('PIL.Image')
     pytest.importorskip('numpy')
