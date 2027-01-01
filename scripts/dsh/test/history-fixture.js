@@ -18,7 +18,7 @@ export function reviewEvents(session, cwd, marker) {
   }
   return {
     events,
-    spawn:()=>call('subagent',{name:'reader'},'started subagent reader',{kind:'activation',name:'reader'}),
+    spawn:(name='reader')=>call('subagent',{name},`started subagent ${name}`,{kind:'activation',name}),
     follow:()=>call('send_message',{agent:'reader',message:'请对照画风'},'message delivered to agent reader'),
     answer:answer=>receive({role:'user',source:{kind:'agent-message',form:'relay',senderSessionId:'child'},
       content:[text('Agent reader sent a message: '),text(answer)]}),

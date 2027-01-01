@@ -75,7 +75,7 @@ def _read_sources(s, files, staged, paths):
 def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=None):
     s = Store(root).load()
     from .storage import receipts
-    from .catalog import active, graph, groups, identity, refresh_links
+    from .catalog import AssetLinks, active, groups, providers, refresh_links
     from .work import candidate_file, file_rows, linked_order, order_for, staged
     owned, targets = set(), set()
     for row in receipts(folder, 'writes.jsonl'):
@@ -125,6 +125,7 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
                 if digest(Path(item['copy'])) != item['sha256'] or (item.get('slot') and Path(item['slot']).exists()):
                     blocked.append('临时联调版本已变：' + item['path'])
                 targets.add(link['asset'])
+    remapped = False
     for owner, g in groups(s):
         if g['state'] in ('released', 'committed'):
             continue
@@ -148,7 +149,7 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
                 scope['pending'].append('mapping:' + aid)
                 # Project candidate relationships in memory; all other readers still see the published graph.
                 s.assets[aid] = {**s.assets[aid], 'explicit': target['explicit'], 'files': target['files']}
-                refresh_links(s)
+                remapped = True
             if new_handle:
                 scope['nativeInputs'].update({f['path']: stamp(target['native']) for f in target['files']})
                 scope['pending'].append('native:' + aid)
@@ -174,6 +175,8 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
                 scope['pendingAssets'][name] = aid
         if mine and active(g) and initial_pending == len(scope['pending']):
             scope['pending'].append('release:' + g['id'])
+    if remapped:
+        refresh_links(s)
     own_paths = owned | set(tracked) | set(scope['staged'])
     # 正式提交后的文件不能因“本轮新建、基线里也没有”而从缺件清单消失。
     scope['missingPublished'] = [f['path'] for aid in targets for f in s.assets[aid]['files']
@@ -182,30 +185,35 @@ def review_scope(root, folder, work, baseline, files, tracked, joint, *, since=N
     foreign = _lineage(changes, baseline, files, work)
     sources = {name for name in baseline.keys() | files.keys() if baseline.get(name) != files.get(name)} - foreign.keys()
     paths = {i: [f['path'] for f in a['files']] for i, a in s.assets.items()}
+    # 只用实际登记的类型；物品目录也可能包含模型展开图或覆盖层。
+    scope['icons'] = {name for aid, a in s.assets.items() if a['type'] == 'icon' and not a.get('typeInferred')
+                      for name in paths[aid]}
     pertinent = own_paths | scope.get('nativeInputs', {}).keys() | scope.get('trial', {}).keys()
     targets.update(i for i, names in paths.items() if pertinent.intersection(names))
     # References in an unregistered consumer are still real. Confirm whole IDs or paths, not names.
     related = defaultdict(set)
     consumers = set()
     if sources or own_paths:
-        lookup = {aid: identity(a) for aid, a in s.assets.items()}
+        lookup = None
         for name, text, refs in _read_sources(s, files, scope['staged'], sources | own_paths):
+            if lookup is None:
+                lookup = providers(s.assets, paths=True)
             consumers.update(re.findall(r'\b\w+\b', text))
             text = _LITERAL_PAIR.sub(r'"\1:\2"', text)
             tokens = set(re.findall(r'(?<![\w./:-])(?:[a-z0-9_.-]+:)?[a-z0-9_.-]+(?:/[a-z0-9_.-]+)*(?![\w./:-])', text))
-            for aid, ids in lookup.items():
-                if (refs | tokens).intersection(ids) or any('/' in v and v.partition(':')[2] in tokens for v in ids):
-                    related[name].update(paths[aid])
-                    targets.add(aid)
+            for aid in {i for ref in refs | tokens for i in lookup.get(ref, ())}:
+                related[name].update(paths[aid])
+                targets.add(aid)
     # 原图只取同件画源和上游依赖；消费者与下游变更由集成项双向追踪。
     scope['artInputs'] = {}
+    links = AssetLinks(s.assets)
     for aid in targets:
-        upstream = graph(s, aid)
+        upstream = links.reachable([aid]) - {aid}
         inputs = [f['path'] for f in s.assets[aid]['files'] if f['role'] in ('source', 'native')]
-        inputs.extend(name for dep in upstream for name in paths[dep])
+        inputs.extend(name for dep in sorted(upstream) for name in paths[dep])
         for name in paths[aid]:
             scope['artInputs'][name] = inputs
-        for dep in upstream | graph(s, aid, reverse=True):
+        for dep in (upstream | links.reachable([aid], reverse=True)) - {aid}:
             for name in paths[aid]:
                 related[name].update(paths[dep])
     _public_inputs(s, foreign, consumers)

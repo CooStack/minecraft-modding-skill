@@ -77,9 +77,17 @@ test('Asset row shows the public summary, including for old calls; details never
     status:'draft',files:[{path:'cedar.png'}],token:'private-legacy',resumeKey:'private-resume'})}]}})
   assert.match(JSON.stringify(legacy),/松木.*cedar.png/)
   assert.doesNotMatch(JSON.stringify([closed,open,legacy]),/private-|resumeKey|token=/)
-  assert.match(JSON.stringify(fn({...props,phase:'preparing',block:{}}).children[0]),/正在处理/)
-  assert.match(JSON.stringify(fn({...props,block:{isError:true,content:[{type:'text',text:'无此版本'}]}}).children[0]),/操作失败.*无此版本/)
-  assert.match(JSON.stringify(fn({...props,block:{isError:true,content:[],error:{code:'interrupted'}}}).children[0]),/已停止/)
+  const running = fn({...props,phase:'preparing',block:{}})
+  assertToolRow(running)
+  assert.match(JSON.stringify(running.children[0]),/正在处理/)
+  const failure = fn({...props,block:{isError:true,content:[{type:'text',text:'无此版本'}]}})
+  assertToolRow(failure)
+  const failed = failure.children[0]
+  assert.equal(failed.children[1].children[0],'操作失败 · 项目资产 · 无此版本')
+  const stopped = fn({...props,block:{isError:true,content:[],error:{code:'interrupted'}}}).children[0]
+  assert.equal(stopped.type,'div')
+  assert.equal(stopped.children[1].children[0],'已停止 · 项目资产')
+  assert.equal(stopped.children[1].props.style.whiteSpace,'normal')
 })
 
 function association(id, { action='native', project, args={}, ...result } = {}) {
@@ -180,8 +188,8 @@ test('Single native rows keep long names, full and historical receipts without d
     native:{tool:'blockbench',project:'project-id',revision:'3',token:'private-legacy'},resumeKey:'private-resume'})}]}
   const {render} = await assetRows([association(1,{args:{asset:title}}),association(2,{args:{detail:'full'},work:'w-2'}),legacy])
   const button = render(0).children[0]
-  assert.equal(button.children[2].children[0],`· ${title}`)
-  assert.equal(button.children[2].props.style.textOverflow,'ellipsis')
+  assert.equal(button.children[1].children[0],`已关联像素画板工程 · ${title}`)
+  assert.equal(button.children[1].props.style.textOverflow,'ellipsis')
   assert.match(JSON.stringify(render(1,false)),/Linked Pixel Bench project/)
   assert.match(JSON.stringify(render(2)),/Blockbench.*松树/)
   render(1).children[0].props.onClick()
@@ -210,7 +218,7 @@ test('Prefer a readable board or source name without falling back to opaque IDs'
 test('Other operations have the same disclosure but do not become native calls based on their body', async () => {
   const {render} = await assetRows(['checkout','read','link'].map((action,i)=>{
     const block = association(i)
-    return {...block,args:{text:()=>action},content:[{type:'text',text:`原摘要\n${block.content[0].text}`}]}
+    return {...block,args:{text:key=>key === 'action' ? action : undefined},content:[{type:'text',text:`原摘要\n${block.content[0].text}`}]}
   }))
   for (const [i,title] of ['签出编辑','读取资产','关联工作稿'].entries()) {
     const button = render(i).children[0]
@@ -228,14 +236,100 @@ function result(id,action,value,args={},historical=false) {
     meta:historical ? undefined : assetMeta(input,value)}
 }
 
+function assertToolPreview({props:{style}}) {
+  assert.match(style.font, /^var\(--dsw-font-markdown-code-block[,)]/)
+  assert.match(style.background, /^var\(--dsw-alias-markdown-code-block[,)]/)
+  assert.equal(style.color, 'var(--dsw-alias-label-primary)')
+  assert.equal(style.whiteSpace, 'pre-wrap')
+  assert.equal(style.overflowWrap, 'anywhere')
+}
+
+function assertToolRow({props:{style}}) {
+  assert.equal(style.fontSize,'var(--dsh-content-font-size-secondary, 13px)')
+  assert.match(style.lineHeight,/--dsh-content-font-delta-secondary/)
+  assert.equal(style.fontWeight,400)
+  assert.equal(style.color,'var(--dsw-alias-label-secondary)')
+  assert.equal(style.overflowWrap,'anywhere')
+}
+
+test('Persistent notices share the tool row type scale before and after opening details', async () => {
+  const warning = `请检查文件：${'long-path/'.repeat(36)}leaf.png`
+  const status = {items:[{title:'风铃',groups:[{files:[{role:'export',path:'leaf.png',unverified:true}]}]}]}
+  for (const historical of [false,true]) {
+    const {render} = await assetRows([
+      result(0,'status',status,{},historical),
+      result(1,'plan',{work:'w-123',protectedOverwrites:['leaf.png']},{},historical),
+      result(2,'read',{id:'a-123',name:'风铃',version:1,view:'disk',changed:true,size:4,content:'leaf'},{disk:true},historical),
+      result(3,'commit',{work:'w-123',published:{},cleanupWarning:warning},{},historical),
+      result(4,'status',{items:[],interruptedPublication:true},{},historical),
+    ])
+    for (const [i,expected] of ['有待核对事项，请查看详情','受保护文件待核对','磁盘内容与登记版不同',warning,'发布事务尚未完成'].entries()) {
+      for (const expanded of [false,true]) {
+        const row = render(i)
+        assertToolRow(row)
+        const [button,alert,detail] = row.children
+        assert.equal(button.props['aria-expanded'],expanded)
+        assert.equal(button.props.style.font,'inherit')
+        assert.equal(button.props.style.color,'inherit')
+        assert.equal(alert?.props?.role,'alert',`${historical ? '历史' : '当前'}回执：${expected}`)
+        assert.ok(alert.children[0].includes(expected))
+        assert.equal(alert.props.style.fontSize ?? row.props.style.fontSize,row.props.style.fontSize)
+        assert.equal(alert.props.style.fontWeight ?? row.props.style.fontWeight,row.props.style.fontWeight)
+        assert.equal(alert.props.style.whiteSpace,'pre-wrap')
+        if (expanded) assertToolPreview(detail)
+        button.props.onClick()
+      }
+    }
+    assert.equal(render(0,false).children[1].children[0],'Review the details before continuing')
+  }
+})
+
+test('Expanded work orders use file preview typography without truncating long output paths', async () => {
+  const path = `temp/${'long-folder/'.repeat(32)}风铃.png`
+  const status = result(0,'status',{items:[{title:'风铃',work:'w-123',groups:[{
+    state:'parked',dirty:true,files:[{role:'export',path:'out.png',copy:path}],
+  }]}]})
+  const {render} = await assetRows([status])
+  const [button,,closed] = render(0).children
+  assert.equal(closed,false)
+  assert.equal(button.props.style.background,'transparent')
+  button.props.onClick()
+  const detail = render(0).children[2]
+  assertToolPreview(detail)
+  assert.ok(detail.children[0][0].children.at(-1).includes(`\n导出：${path}`))
+})
+
+test('Asset headers give the full space between icons to one shrinkable line, with or without detail', async () => {
+  const name = 'pine_'.repeat(80)
+  const {render} = await assetRows([
+    result(0,'checkout',{work:'w-123',token:'private-editor'},{asset:'a-12'}),
+    result(1,'search',{items:[]},{query:name}),
+  ])
+  for (const [i,zh,expected] of [[0,true,'签出编辑'],[0,false,'Check out asset'],[1,true,`查找资产 · ${name} · 0 条`]]) {
+    const button = render(i,zh).children[0]
+    const [icon,caption,arrow] = button.children
+    assert.equal(caption.children[0],expected)
+    assert.equal(caption.props.style.maxWidth,undefined)
+    assert.equal(caption.props.style.minWidth,0)
+    assert.equal(caption.props.style.whiteSpace,'nowrap')
+    assert.equal(caption.props.style.overflow,'hidden')
+    assert.equal(caption.props.style.textOverflow,'ellipsis')
+    assert.equal(icon.props.style.flexShrink,0)
+    assert.equal(arrow.props.style.flexShrink,0)
+    button.props.onClick()
+    assert.equal(render(i,zh).children[0].children[1].children[0],expected)
+    assert.equal(render(i,zh).children[2].props.style.whiteSpace,'pre-wrap')
+    render(i,zh).children[0].props.onClick()
+  }
+})
+
 test('Five mixed registrations: one summary, localized counts, full paths only on demand, old and new events', async () => {
   const files = ['carrot.pixel.json','magnetite.pixel.json','magnetite.png','carrot.png','motor.png']
   const blocks = files.map((file,i)=>result(i,'scratch',{work:'w-123',kind:i<2?'creation':'evidence',
     path:`temp\\w-123\\scratch\\review 3\\${file}`},{},i<3))
   const {render} = await assetRows(blocks)
   const button = render(0).children[0]
-  assert.equal(button.children[1].children[0],'已登记 5 个文件')
-  assert.equal(button.children[2].children[0],'· 2 个创作文件、3 个验收证据')
+  assert.equal(button.children[1].children[0],'已登记 5 个文件 · 2 个创作文件、3 个验收证据')
   assert.doesNotMatch(JSON.stringify(render(0)),/creation|review|w-123|carrot|展开/)
   for (let i=1;i<5;i++) assert.equal(render(i),null)
   button.props.onClick()
@@ -257,8 +351,8 @@ test('All registration kinds, long filenames, legacy JSON, and work-order bounda
   const {render} = await assetRows(blocks)
   for (const [i,label] of ['缓存文件','测试文件','预览文件','创作文件','验收证据'].entries()) {
     const button = render(i).children[0]
-    assert.equal(button.children[1].children[0],`已登记${label}`)
-    assert.equal(button.children[2].props.style.textOverflow,'ellipsis')
+    assert.equal(button.children[1].children[0],`已登记${label} · ${'松'.repeat(180)}${i}.png`)
+    assert.equal(button.children[1].props.style.textOverflow,'ellipsis')
     assert.match(JSON.stringify(button),/松{180}/)
     assert.doesNotMatch(JSON.stringify(button),/scratch|w-\d|folder|private-/)
     button.props.onClick()
@@ -280,7 +374,9 @@ test('Asset actions use a common glyph, accessible disclosure, and public detail
   const blocks = Object.entries(cases).map(([action,value],i)=>result(i,action,value,{asset:'a-12'}))
   const {render} = await assetRows(blocks)
   for (const [i,action] of Object.keys(cases).entries()) {
-    const button = render(i).children[0]
+    const row = render(i)
+    assertToolRow(row)
+    const button = row.children[0]
     assert.equal(button.type,'button',action)
     assert.equal(button.props['aria-expanded'],false,action)
     assert.equal(button.children[0].type,'svg',action)
@@ -289,6 +385,7 @@ test('Asset actions use a common glyph, accessible disclosure, and public detail
     assert.doesNotMatch(JSON.stringify(render(i,false).children[0]),/Project assets|展开|private-/,action)
     button.props.onClick()
     assert.equal(render(i).children[0].props['aria-expanded'],true,action)
+    assertToolPreview(render(i).children[2])
     assert.doesNotMatch(JSON.stringify([render(i),blocks[i].meta]),/private-|resumeKey|token=/,action)
     if (action !== 'scratch') assert.equal(render(i).children[2].children[0][0].children.at(-1),blocks[i].content[0].text,action)
   }
@@ -320,7 +417,7 @@ test('Pinned revision differs from the latest revision, in current and historica
     const pin = result(0,'pin',value,{detail},historical)
     const {render} = await assetRows([pin,result(1,'inspect',value,{},historical)])
     assert.match(JSON.stringify(render(0)),/雪松.*v2/)
-    assert.equal(render(0).children[0].children[2].children[0],'· {雪松} · v2')
+    assert.equal(render(0).children[0].children[1].children[0],'固定版本 · {雪松} · v2')
     for (const i of [0,1]) {
       const button = render(i).children[0]
       assert.match(JSON.stringify(button),/\{雪松\}/)
@@ -364,7 +461,7 @@ test('Reads distinguish disk, draft and history; changed disk data never claims 
       assert.equal(render(i).children[1]?.props?.role,i===2?'alert':undefined)
     }
     assert.match(JSON.stringify(render(2)),/磁盘内容与登记版不同/)
-    assert.equal(render(2).children[0].children[2].children[0],'· {雪松}')
+    assert.equal(render(2).children[0].children[1].children[0],'读取磁盘现状 · {雪松}')
   }
 })
 
@@ -396,13 +493,14 @@ test('Guide rejections start collapsed and show the original report as wrapping 
   for (const streaming of [true, false]) {
     const notice = fn({ ...props, streaming })
     assert.equal(notice.type, 'details')
+    assertToolRow(notice)
     assert.ok(!notice.props.open)
     const [summary, body] = notice.children
     assert.equal(summary.type, 'summary')
+    assert.equal(summary.props.style.font,'inherit')
     assert.equal(summary.children[0], '交付驳回')
     assert.equal(body.children[0], code)
-    assert.equal(body.props.style.whiteSpace, 'pre-wrap')
-    assert.equal(body.props.style.overflowWrap, 'anywhere')
+    assertToolPreview(body)
   }
   assert.equal(fn({ ...props, code: '普通示例：交付未通过' }), props.children)
 })

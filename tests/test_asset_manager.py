@@ -52,6 +52,9 @@ class Session:
                 items = [dict(asset=p, sha256=report['manifest'][p], view='one.png', blind='synthetic',
                               reference='fixture', identity=criterion, material=criterion, style=criterion)
                          for p in report['risks'][name]]
+                for entry in items:
+                    if entry['asset'] in report['iconTargets']:
+                        entry.update(kind='icon', scores=dict(form=4, beauty=4, material=4, style=4))
                 receipt = self.state / 'texture.json'
                 receipt.write_text(json.dumps(dict(method='subagent', reviewer='fixture-reader', items=items)), encoding='utf8')
                 row.update(authors=['fixture-owner'], textureReview=receipt.name)
@@ -471,6 +474,29 @@ def test_foreign_texture_commit_does_not_reopen_verified_gui_but_joint_does(proj
     (project / icon).write_bytes(b'external')
     external = b.review('gate')
     assert not external['complete'] and icon in external['changed']
+
+
+@pytest.mark.parametrize('legacy', [False, True])
+def test_implicit_edge_survives_explicit_removal_and_rechecks_transitive_version(project, legacy):
+    shared = existing(project, 'shared')
+    owner = Session(project, 'overlap')
+    for name, body, dep in [('parent', {}, 'shared'), ('leaf', {'parent': 'demo:parent'}, 'parent')]:
+        path = project / f'src/main/resources/assets/demo/models/{name}.json'
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_text(json.dumps(body), encoding='utf8')
+        owner.call('create', name=name, type='project', register=True,
+                   exports=[path.relative_to(project).as_posix()], dependencies=[dep])
+    ticket = owner.call('checkout', asset='leaf', dependencies=[])
+    with Store(project).edit() as store:
+        group, = store.orders[ticket['work']]['groups'].values()
+        assert {store.assets[i]['name'] for i in group['dependencies']} == {'parent', 'shared'}
+        if legacy:
+            group['dependencies'] = {}
+    edit(ticket, b'{"parent":"demo:parent", "display":{}}')
+    shared.write_bytes(b'external')
+    with pytest.raises(ValueError, match='依赖在外部发生变化'):
+        owner.commit(ticket)
+    assert owner.call('inspect', asset='leaf')['version'] == 1
 
 
 def test_shared_chain_and_unmanaged_code_are_rechecked(project):
@@ -932,8 +958,8 @@ def test_legacy_ledger_cannot_claim_prebaseline_publication(project):
     file.write_bytes(b'original')
     b = Session(project, 'legacy')
     path = b.state/'review.json'
-    data = json.loads(path.read_bytes())
-    data.pop('checksum')
+    data = mc_review.ledger.read(b.state)
+    (b.state/'review.sqlite').rename(b.state/'fixture.sqlite')
     data.pop('startedAt')
     data['checksum'] = mc_review.token(data)
     path.write_text(json.dumps(data), encoding='utf8')
@@ -1201,6 +1227,17 @@ def test_pre_catalog_image_uses_prior_project_and_frozen_delivery_not_the_curren
     (earlier/'review.json').write_text(json.dumps({**start,'checksum':mc_review.token(start)},ensure_ascii=False),encoding='utf8')
     save(baseline={name:first})
     assert not a.review()['needsAuthorization']
+    # 旧单首次升级补时间下界后，仍须按原冻结清单校验迁移前已经签发的交付。
+    save(baseline={name:first}, prompt='既有交付', scope={}, extra={}, checks={}, generation=0,
+         replacements=[], selected=[], sources={})
+    assert not a.call('plan', work=t['work'])['protectedOverwrites']
+    mc_review.main(['status', '--state', str(folder)])
+    assert 'startedAt' in mc_review.ledger.read(folder)
+    assert not a.call('plan', work=t['work'])['protectedOverwrites']
+    frozen = manifest.read_bytes()
+    manifest.write_bytes(b'{}')
+    assert a.call('plan', work=t['work'])['protectedOverwrites'] == [name]
+    manifest.write_bytes(frozen)
     with pytest.raises(ValueError,match='验收'):
         a.commit(t,auto=False)
     assert file.read_bytes()==PNG
@@ -1450,7 +1487,7 @@ def test_another_reader_uses_no_lease_or_ledger_and_never_touches_the_writer(pro
     def files():
         return {p: (digest(p),p.stat().st_mtime_ns) for p in project.rglob('*') if p.is_file()}
     prior = files()
-    state = digest(a.state/'review.json')
+    state = digest(a.state/'review.sqlite')
     # A metadata writer or an editorial lease must not force an editorial checkout for a reader.
     with mutex(s.lock):
         cmd = [sys.executable,'-B','-X','utf8',CLI,'read','--root',project,'--asset','招牌','--session','unrelated']
@@ -1462,7 +1499,7 @@ def test_another_reader_uses_no_lease_or_ledger_and_never_touches_the_writer(pro
         assert reader.call('read',asset='招牌',version=1)['content']=='正式文字'
         for result in (saved,trial,reader.call('inspect',asset='招牌'), reader.call('status',work=second['work'])):
             assert second['token'] not in str(result) and second['resumeKey'] not in str(result)
-    assert not reader.state.exists() and prior==files() and state==digest(a.state/'review.json')
+    assert not reader.state.exists() and prior==files() and state==digest(a.state/'review.sqlite')
     with pytest.raises(ValueError,match='编辑'):
         asset_manager.execute(project,'checkout',dict(asset='招牌'),actor=reader.actor)
     with pytest.raises(ValueError,match='凭证'):

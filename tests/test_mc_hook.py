@@ -180,7 +180,7 @@ class HookTest(unittest.TestCase):
             result = mc_hook.inject(dict(prompt='Minecraft ' + prompt, host='dsh'))
             self.assertEqual('预充能' in result, charged, result)
 
-    def test_player_inventory_ui_needs_both_region_and_screen(self):
+    def test_player_inventory_ui_protects_visible_player_regions(self):
         for prompt, expected in [
             ('MC 容器UI 设计审查：终端的玩家背包、快捷栏改成了深色风格，材质包会跟随吗', True),
             ('Minecraft 给炼金台做一个界面，右边显示玩家物品栏和快捷栏，左边是配方', True),
@@ -192,6 +192,14 @@ class HookTest(unittest.TestCase):
             ('MC 容器界面显示玩家背包的槽位和物品数量', True),
             ('Minecraft 设计玩家背包界面贴图', True),
             ('Minecraft design a container screen with the player inventory', True),
+            ('MC 更换 HUD 快捷栏底板', True),
+            ('MC 改造玩家物品栏', True),
+            ('Minecraft change hotbar texture', True),
+            ('MC 行旅日志界面显示玩家的护甲槽', True),
+            ('MC 图鉴中展示只读的玩家副手槽', True),
+            ('MC 制作一个仓库物品栏界面', False),
+            ('MC 设计坐骑装备槽界面', False),
+            ('MC 教程书页脚只显示玩家背包里铜锭的总数', False),
             ('Minecraft 给炼金台做一个界面，右边只显示配方预览和材料图标', False),
             ('Minecraft 容器界面不包含玩家背包，只画机器槽位', False),
             ('MC 在容器界面里显示玩家背包中材料总数，不显示实际槽位', False),
@@ -207,6 +215,42 @@ class HookTest(unittest.TestCase):
                 text, trace = self.run_prompt(prompt)
                 self.assertNotIn('error', trace)
                 self.assertEqual('容器 UI 中玩家区' in text, expected, text)
+                if expected:
+                    self.assertIn('必须使用原版 GUI', text)
+                    self.assertIn('禁止仿画', text)
+
+    def test_gui_style_requires_a_visual_task_and_respects_ownership(self):
+        for host in ('codex', 'dsh'):
+            for prompt, inventory, style in [
+                ('教程书排版和配色', False, True), ('做多个设置项的配色表', False, True),
+                ('设置界面不要蓝紫渐变', False, True), ('配置页背景颜色', False, True),
+                ('设计选择界面，让玩家从背包里选择装备', True, True),
+                ('设计港口的班次查询界面，不涉及背包', False, True),
+                ('设计港口的班次查询界面，不涉及玩家背包', False, True),
+                ('设计自定义 HUD，不涉及快捷栏', False, True),
+                ('设计 HUD，快捷栏旁的倒计时', False, True),
+                ('设计 HUD，只显示玩家背包内材料汇总', False, True),
+                ('制作一个宠物背包界面', False, True),
+                ('设计传送界面，玩家快捷栏保留，目的地列表重新配色', True, True),
+                ('设计展示玩家的副手栏的图鉴', True, True),
+                ('设计一个金属面板方块的配色', False, False),
+                ('调试 HUD 重新设计布局', False, True), ('设计神龛的配置页，只显示材料总数', False, True),
+                ('重新设计教程书排版，同时展示玩家副手槽', True, True),
+                ('design a settings screen with compact layout', False, True),
+                ('改玩家背包界面的配色', True, False), ('修改配置文件里的颜色值', False, False),
+                ('制作教程书的物品图标', False, False), ('修复交易界面同步', False, False),
+                ('制作指南书的封面贴图', False, False), ('设计机械面板的纹理和配色', False, False),
+                ('设计机身面板接缝和机翼配色', False, False), ('只改教程书的译文', False, False),
+            ]:
+                with self.subTest(host=host, prompt=prompt):
+                    text = mc_hook.inject(dict(prompt='MC ' + prompt, host=host, ttl=0))
+                    self.assertEqual('必须使用原版 GUI' in text, inventory, text)
+                    self.assertEqual('references/gui-palettes.md' in text, style, text)
+
+        for minecraft in (False, True):
+            with patch.object(mc_hook.env, 'detect', return_value=dict(minecraft=minecraft, versions=[], loaders=[])):
+                text = mc_hook.inject(dict(prompt='设计设置页的布局', cwd=str(ROOT), host='dsh', ttl=0))
+                self.assertEqual('gui-palettes.md' in text, minecraft, text)
 
     def test_inventory_ui_in_local_dsh_project(self):
         for minecraft in (False, True):

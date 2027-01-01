@@ -4,11 +4,14 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { recoverReview } from '../review-history.js'
+import { reviewEvents } from './history-fixture.js'
 
 const cwd = process.cwd()
 const newState = () => join(homedir(), '.cache', 'minecraft-guide', randomUUID())
 const text = value => ({ type: 'text', text: value })
 const user = (source, ...blocks) => ({ id: randomUUID(), role: 'user', source, content: blocks.map(text) })
+const takeover = (sessionId, state = newState()) =>
+  user({kind:'minecraft-delivery-review', form:'recall', state, cwd, sessionId}, '交付接管')
 const relay = (senderSessionId = 'child', answer = '左边的羽片最亮') =>
   user({ kind: 'agent-message', form: 'relay', senderSessionId }, 'Agent reader sent a message: ', answer)
 function settled(answer, stopReason = 'completed') {
@@ -27,7 +30,7 @@ function fixture() {
   const receive = data => add('user/message', data, {surfaceOp:'append'})
   const state = newState()
   function marker(value = state) {
-    receive(user({kind:'minecraft-delivery-review', form:'recall', state:value, cwd, sessionId:session.id}, '交付接管'))
+    receive(takeover(session.id,value))
   }
   function next() {
     add('turn/end',{turn, reason:{kind:'completed'}})
@@ -61,6 +64,111 @@ test('进度回信不能充当答复；部分缺图仅保留可追溯的已审�
   f.receive(relay('child','A PASS，B 图片未加载，无法判断。'))
   const result=await f.recover()
   assert.equal(result.stages.get('reader'),'partial');assert.equal(result.reviewers.get('reader'),false)
+})
+
+test('宿主中继只有进度时不能揭题；匿名短答和无判词的对照仍可核对两轮回信',async()=>{
+  for (const [first,second,expected] of [
+    ['收到，马上看一下这批图。','我正在对照两张原图，还没看完。','blocked'],
+    ['匿名首读','我正在对照两张原图，还没看完。','compare'],
+    ['收到，我先检查一下。','样本边缘更窄。','blocked'],
+    ['匿名首读','我已经拿到图了，正在逐张审查。','compare'],
+    ['匿名首读','I am reviewing the images, not done yet.','compare'],
+    ['匿名首读','画风对照','done'],
+    ['我先看到细长的暗影，像一枚钩。','与样本的曲率相近。','done'],
+    ['我在暗面看见一道缺口。','我会把它读成一片碎玻璃。','done'],
+  ]) {
+    const session={id:'parent',header:{}}
+    const h=reviewEvents(session,cwd,takeover(session.id))
+    h.spawn();h.answer(first);h.follow();h.answer(second)
+    const result=await recoverReview(session,1,cwd)
+    assert.equal(result.stages.get('reader'),expected,first+' / '+second)
+    assert.equal(result.reviewers.get('reader'),expected==='done')
+  }
+})
+
+test('进度跨轮不消耗待回；同一阶段可继续交原答，预览和冷恢复一致',async()=>{
+  const f=fixture(); f.spawn()
+  f.receive(relay('child','收到，马上看一下这批图。'))
+  for (const [turn,phase,progress,answer,next] of [
+    [2,'blind','我正在按编号逐个核实，尚未完成。',relay('child','两段暗边通过一条细线相接。'),'follow'],
+    [3,'compare','我把图都收到了，现在还在核对。',settled('换到相同底色，窄边仍比参照亮。'),'done'],
+  ]) {
+    const pending=await f.recover()
+    assert.equal(pending.stages.get('reader'),phase)
+    assert.deepEqual([...pending.waiting],['child'])
+    f.next(); f.receive(relay('child',progress))
+    assert.equal((await f.recover([answer])).stages.get('reader'),next)
+    for (const view of [await f.recover(),await recoverReview({...f.session},turn,cwd)]) {
+      assert.equal(view.stages.get('reader'),phase)
+      assert.deepEqual([...view.waiting],['child'])
+    }
+    f.receive(answer)
+    assert.equal((await f.recover()).stages.get('reader'),next)
+    if (next==='follow') f.follow()
+  }
+})
+
+test('缺图与实际首读并存时保留观察，词序、介词及二次判词不决定整批状态',async()=>{
+  for (const [first,second] of [
+    ['A 有青蓝背鳍，B 图片未加载。','A PASS，B 图片未加载。'],
+    ['A 的两处结构通过蓝色带连接，B 图片未加载。','A PASS，B 图片未加载。'],
+    ['右图加载失败；左图像碎裂的薄冰。','左图的纹路比样本粗。'],
+    ['收到。银边围住空心圆环。','第二件图片未加载。第一件 FAIL：边缘比样本厚。'],
+  ]) {
+    const f=fixture(); f.spawn(); f.receive(relay('child',first))
+    assert.equal((await f.recover()).stages.get('reader'),'follow',first)
+    f.follow(); f.next(); f.receive(settled(second))
+    for (const view of [await f.recover(),await recoverReview({...f.session},2,cwd)]) {
+      assert.equal(view.stages.get('reader'),'partial',first+' / '+second)
+      assert.equal(view.reviewers.get('reader'),false)
+      assert.equal(view.waiting.size,0)
+    }
+  }
+})
+
+test('仅有判词、缺图说明或结束时仍是工作计划，都没有封存首读',async()=>{
+  for (const first of [relay('child','A PASS，B 图片未加载。'),relay('child','图片未加载，无法通过文字判断。'),
+    relay('child','图片未加载，不能认定 PASS。'),relay('child','A 图片未加载，B 无法判断。'),
+    settled('我正在看这两张图，还没看完。'),settled('收到，稍后再核对。')]) {
+    const f=fixture(); f.spawn(); f.receive(first)
+    const stopped=await f.recover()
+    assert.equal(stopped.stages.get('reader'),'blocked',first.content.at(-1).text)
+    assert.equal(stopped.waiting.size,0)
+    f.follow(); f.receive(relay())
+    assert.equal((await f.recover()).reviewers.get('reader'),false)
+  }
+})
+
+test('省略终答通知只结清本阶段确实发过的进度，迟到通知不代替新一轮回信',async()=>{
+  const omitted=settled(); omitted.content[1]=text('It sent you a message just before finishing, so its closing message is omitted.')
+  const f=fixture(); f.spawn(); f.receive(relay()); f.follow(); f.receive(omitted)
+  assert.equal((await f.recover()).stages.get('reader'),'compare')
+  const progress=relay('child','我正在比对，稍后汇报。')
+  assert.equal((await f.recover([progress,omitted])).stages.get('reader'),'blocked')
+  assert.equal((await f.recover([omitted])).stages.get('reader'),'compare')
+  f.receive(progress); f.receive(omitted)
+  const stopped=await f.recover()
+  assert.equal(stopped.stages.get('reader'),'blocked'); assert.equal(stopped.waiting.size,0)
+})
+
+test('未送达的跟进和重复投递的首读都不能算二次回答，可按原阶段接续',async()=>{
+  const f=fixture(), first=relay(); f.spawn(); f.receive(first)
+  f.follow().data.message.content=[text('delivery pending')]
+  f.receive(relay('child','补充：尾端有一道裂隙。'))
+  const unsent=await f.recover()
+  assert.equal(unsent.stages.get('reader'),'follow'); assert.equal(unsent.waiting.size,0)
+  f.follow(); f.receive(first)
+  const pending=await f.recover()
+  assert.equal(pending.stages.get('reader'),'compare'); assert.deepEqual([...pending.waiting],['child'])
+  f.receive(relay()) // 内容可以相同，宿主消息是另一次投递。
+  assert.equal((await f.recover()).reviewers.get('reader'),true)
+})
+
+test('发起揭题时尚未首读，不能靠工具结果之前插入的首读补正时序',async()=>{
+  const f=fixture(); f.spawn(); f.follow()
+  const result=f.events.pop()
+  f.receive(relay()); f.events.push({...result,seq:f.events.length}); f.receive(relay())
+  assert.equal((await f.recover()).stages.get('reader'),'blocked')
 })
 
 test('冷恢复同一 state；只送达不通过；当步回信预览不污染已提交进度，增量只读新增区间', async()=>{
@@ -225,6 +333,21 @@ test('仅待回的同一子代理可自动跨轮唤醒；新单、工作区改�
   assert.equal((await f.recover()).reviewers.size,0)
   f.add('workspace-root/change',{cwd:join(cwd,'other')}); f.add('workspace-root/change',{cwd})
   assert.equal(await f.recover(),undefined)
+})
+
+test('冷恢复只接续同一会话同一工作区的待授权任务，不从一般说明恢复',async()=>{
+  for (const answer of ['1 项验收待授权。授权后回复「继续补验」。',
+    '1 件待提交。1 项待授权。受保护或来源未确认的原件（file.png）待核对。仅在决定修改这些原件时使用 /mc-assets authorize w-a，确认后回复「继续补验」。',
+    '例如：1 项验收待授权。授权后回复「继续补验」。']) {
+    const f=fixture()
+    f.add('assistant/message',{turn:1,message:{role:'assistant',content:[text(answer)]}},{surfaceOp:'append'})
+    f.next()
+    const next = [user({kind:'user'},'继续补验')]
+    assert.equal((await f.recover(next,true))?.state,answer.startsWith('例如') ? undefined : f.state)
+    assert.equal(await f.recover(next,false),undefined)
+    f.add('workspace-root/change',{cwd:join(cwd,'other')})
+    assert.equal(await f.recover(next,true),undefined)
+  }
 })
 
 test('明确暂停或中断后可续，原接管标记在新一轮保留首读，正常完成不得复活',async()=>{

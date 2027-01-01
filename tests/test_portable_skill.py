@@ -217,7 +217,7 @@ def test_spatial_review_routes():
 
 def test_skill_route_links():
     for source in [root / 'SKILL.md', *(root / 'references').glob('agent-*.md'),
-                   root / 'references/gameplay-review.md', root / 'references/one-sentence.md',
+                   root / 'references/gameplay-review.md', root / 'references/one-sentence.md', root / 'references/gui-palettes.md',
                    root / 'references/encounter-review.md', root / 'references/pixel-art.md',
                    root / 'references/sound-design.md', root / 'references/sound-review.md',
                    root / 'references/experience/gameplay.md', root / 'references/experience/media.md', root / 'references/experience/index.md',
@@ -235,6 +235,19 @@ def test_skill_route_links():
             if anchor:
                 titles = re.findall(r'^#+ (.+)$', target.read_text(encoding='utf8'), re.M)
                 assert anchor in {re.sub(r'[^\w -]', '', title.lower()).replace(' ', '-') for title in titles}, (source, link)
+
+
+def test_gui_palette_reference():
+    guide = (root/'references/gui-palettes.md').read_text(encoding='utf8')
+    assert '](gui-palettes.png)' in guide
+    assert (root/'references/gui-palettes.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+    roles = guide.split('## 角色色表')[1].split('\n## ')[0]
+    rows = [line.split('|')[1:-1] for line in roles.splitlines() if line.startswith('|')]
+    assert len(rows) > 3
+    for name, *colors in rows[2:]:
+        assert name.strip() in guide.split('## 角色色表')[0]
+        assert len(colors) == len(rows[0])-1
+        assert all(re.fullmatch(r'`#[0-9A-Fa-f]{6}`', c.strip()) for c in colors)
 
 
 @pytest.mark.parametrize('suffix', ['.zip', '.zip.sha256'])

@@ -92,7 +92,7 @@ def test_auto_order_binding_unknown_changes_and_blocker(project):
     proof.write_text('fixture: verified', encoding='utf8')
     run.submit(report, passed('core.verify', proof))
     assert run.calls[-1] == ('first', False)
-    assert run.since == json.loads((ledger / 'review.json').read_bytes())['startedAt']
+    assert run.since == review.ledger.read(ledger)['startedAt']
     scope['needsAuthorization'] = 'first'
     waiting = run('gate')[0]
     assert waiting['needsAuthorization'] == 'first' and waiting['revision'] == report['revision']
@@ -284,20 +284,19 @@ def test_per_file_failure_correction_preserves_original_history_and_rechecks_cla
     name = 'item.png'
     file = put(name)
     run.submit(run('status')[0], dict(id='risk.texture', status='FAIL', note='fixture'))
-    path = ledger / 'review.json'
-    state = json.loads(path.read_bytes())
+    state = review.ledger.read(ledger)
     if legacy:
+        (ledger / 'review.sqlite').rename(ledger / 'fixture.sqlite')
         state.pop('startedAt')
         for field in ('riskTargets', 'ownedTargets'):
             state['history'][0].pop(field)
-        state.pop('checksum')
         state['checksum'] = review.token(state)
-        path.write_text(json.dumps(state), encoding='utf8')
+        (ledger / 'review.json').write_text(json.dumps(state), encoding='utf8')
     owner = other(file)
     scope['foreign'][name] = owner
     pending = run('gate')[0]
     # 升级后为旧台账记录保守下界；另以真实提交回执验证旧摘要不会被错误重认。
-    assert run.since == json.loads(path.read_bytes())['startedAt']
+    assert run.since == review.ledger.read(ledger)['startedAt']
     assert legacy or run.since == state['startedAt']
     assert pending['foreignFailures']['risk.texture'] == [name]
     with pytest.raises(ValueError, match='逐件'):
@@ -309,7 +308,7 @@ def test_per_file_failure_correction_preserves_original_history_and_rechecks_cla
     correction = claim(ledger, name, owner)
     fixed = run('sync', *correction)[0]
     assert 'risk.texture:' + name in fixed['corrected'] and set(fixed['checks']) == {'core.verify'}
-    assert json.loads(path.read_bytes())['history'] == state['history']
+    assert review.ledger.read(ledger)['history'] == state['history']
     run.submit(fixed, passed('core.verify', ledger / 'ownership.json'))
     assert run('gate')[1] == 0
     (ledger / 'ownership.json').write_bytes(b'{}')

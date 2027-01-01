@@ -78,6 +78,19 @@ CASES = {
 }
 
 
+def retrieval_digest(scripts):
+    """入口兼容旧报告；另记会影响这条采样路径的全部代码和相对规则。"""
+    paths = [scripts / name for name in ('mc_hook.py', 'mc_prompt_scope.py', 'mc_environment.py',
+                                         'dsh/project-markers.json', 'dsh/task-contract.json')]
+    paths.extend(p for p in (scripts / 'mc_recall').glob('*') if p.suffix in ('.py', '.json'))
+    digest = hashlib.sha256()
+    for path in sorted(paths):
+        if path.is_file():
+            digest.update(path.relative_to(scripts).as_posix().encode() + b'\0')
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skill-root', type=Path, default=Path(__file__).resolve().parents[1])
@@ -107,9 +120,10 @@ def main():
                     raise RuntimeError('测试工程未被识别为 Minecraft 模组')
                 rows.append(dict(workspace=workspace, case=name, prompt=prompt, context=context,
                                  environment_checked=bool(environment),
-                                 **{key: trace.get(key) for key in ('direct', 'inferred', 'exclusions', 'selected', 'scope', 'budget', 'tokens', 'error')}))
+                                 **{key: trace.get(key) for key in ('direct', 'inferred', 'exclusions', 'selected', 'scope', 'tasks', 'budget', 'tokens', 'error')}))
     report = dict(version=version[1] if version else None, host='dsh', fixture={k: fixture[k] for k in ('minecraft','loaders','versions')},
                   hook_sha256=hashlib.sha256(Path(mc_hook.__file__).read_bytes()).hexdigest(),
+                  retrieval_sha256=retrieval_digest(root / 'scripts'),
                   index_sha256=hashlib.sha256(mc_hook.INDEX.read_bytes()).hexdigest(), rows=rows)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     print(f"{len(rows)} 次采样，{sum(bool(r['error']) for r in rows)} 次异常。请逐题审阅实际注入内容。")

@@ -1,11 +1,11 @@
 ---
 name: minecraft-modding-guide
-description: Minecraft（MC、我的世界）客户端操作、观察、调试或验证必须触发，含开发测试、游戏内建造与验收、指令核对、菜单与容器、联机同步、截图录像、渲染与性能排查。按意图判断，无需“测试”或“MCP”字样、模组源码或构建文件。含容器 UI 设计审查、MC GUI 技能表、界面学习与“梦”大纲离线检索、粒子与技能特效设计、截图打分和录像审查。Mandatory for Minecraft mod development and asset creation, including standalone Blockbench models and GeckoLib animations. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，只说生物名也按设计选用制作经验。一句话模组创作、原画、音效设计与验收、拟音、混音、本地化、构建验证；Java 26.4/1.21.1 源码、API 与映射、迁移、Mixin、Java/Kotlin、UV、OpenGL/Iris 着色器开发与效果测试。
+description: Minecraft（MC、我的世界）客户端操作、观察、调试或验证必须触发，含开发测试、游戏内建造与验收、指令核对、菜单与容器、联机同步、截图录像、渲染与性能排查。按意图判断，无需“测试”或“MCP”字样、模组源码或构建文件。含 GUI 设计配色与审查、GUI 技能表、界面学习与“梦”大纲离线检索、粒子与技能特效设计、截图打分和录像审查。Mandatory for MC modding and assets, including standalone Blockbench models and GeckoLib animations. 生物建模、贴图、全套动作、成年与幼体、蛋与孵化，只说生物名也按设计选用制作经验。一句话模组创作、原画、音效设计与验收、拟音、混音、本地化、构建验证；Java 26.4/1.21.1 源码、API 与映射、迁移、Mixin、Java/Kotlin、UV、OpenGL/Iris 着色器开发与效果测试。
 ---
 
 # Minecraft-Modding-Guide · 我的世界模组开发向导
 
-Skill version: `5.2.7`.
+Skill version: `5.3.0`.
 
 升版同步激活语与 `agents/openai.yaml`。
 
@@ -21,7 +21,7 @@ Skill version: `5.2.7`.
 - 模组、扩展、集成、独立 MC 资产及含 MC、加载器或映射依赖、插件或导入的工程以本技能为主。存疑核构建、依赖和导入；外围项目无此依据仅补 MC 约束。
 - 确认 MC 项目即原样回复一次，不等确认：
 
-`我已知道这是一个MC项目 (5.2.7)`
+`我已知道这是一个MC项目 (5.3.0)`
 
 ## Outcome-driven task routing
 
@@ -72,7 +72,8 @@ Skill version: `5.2.7`.
 ### 资产与表现
 
 - [asset_manager](references/asset-manager.md) 有锁可读，写前签出。AI 稿验后提交。
-- 视觉制作与评审先读[目标与反例](references/agent-art.md#创作与评审)。容器 UI 读[玩家物品栏](references/agent-art.md#容器界面)。[图标与贴图](references/agent-art.md#像素与贴图)交付必须新建独立子代理[盲审](references/texture-review.md)，禁自签。
+- 视觉制作与评审先读[目标与反例](references/agent-art.md#创作与评审)。[图标与贴图](references/agent-art.md#像素与贴图)须新建独立子代理[盲审](references/texture-review.md)，禁自签。
+- GUI/容器 UI [分区配色](references/agent-art.md#容器界面)，玩家物品栏必用原版。
 - 建模、UV、显示、动画按[模型与动作](references/agent-art.md#模型与动作)。生物变体先查原模型、保家族形。绑定前分查落点与必要朝向。提供 Blockbench MCP 时必须用其建模导出；未提供可用脚本。展开后[清占位](references/blockbench-modeling.md#灰模转正式贴图)，按真实 UV 画，禁堆叠取色。
 - 模型交付、修复及对照先读[导出验收](references/agent-art.md#导出验收)。闪面或覆盖不全不得交付。核心装备与遭遇读[反馈与恢复](references/encounter-review.md)。
 - 弓弩装填、玩家持物、射击、多段伤害读[装备与伤害](references/agent-art.md#装备与伤害)。手拉弓用双手，弹药按状态显示。先校握姿再打键，映射臂导出留灰模，实机画真手。

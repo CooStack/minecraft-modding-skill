@@ -1,0 +1,87 @@
+{
+  "limits": { "bytes": 65536, "depth": 32, "modules": 32, "entries": 1024 },
+  "boundary": ".git",
+  "modelSuffix": ".bbmodel",
+  "settings": ["settings.gradle", "settings.gradle.kts"],
+  "build": {
+    "build.gradle": "gradle",
+    "build.gradle.kts": "gradle",
+    "gradle.properties": "properties",
+    "gradle/libs.versions.toml": "catalog",
+    "pom.xml": "maven"
+  },
+  "resources": ["src/main/resources", "src/main/templates"],
+  "metadata": {
+    "fabric.mod.json": "fabric",
+    "quilt.mod.json": "quilt",
+    "META-INF/neoforge.mods.toml": "neoforge",
+    "META-INF/mods.toml": "forge"
+  },
+  "comments": "\"\"\"[\\s\\S]*?(?:\"\"\"|$)|'''[\\s\\S]*?(?:'''|$)|(\"[^'\"\\\\\\r\\n]*\"|'[^'\"\\\\\\r\\n]*')|\"(?:\\\\.|[^\"\\\\\\r\\n])*(?:\"|$)|'(?:\\\\.|[^'\\\\\\r\\n])*(?:'|$)|(?<!:)//[^\\r\\n]*|#[^\\r\\n]*|/\\*[\\s\\S]*?(?:\\*/|$)|<!--[\\s\\S]*?(?:-->|$)",
+  "include": "(?:^|[;{}])[ \\t]*(?:settings\\.)?include(?:[ \\t]*\\(([^()]*)\\)|[ \\t]+([^;\\r\\n]+))",
+  "module": "(?:^|,)\\s*[\"']:?([^\"'\\\\/<>|?*$\\x00-\\x1f]+)[\"']\\s*(?=,|$)",
+  "mavenModules": "<modules>((?:[^<]|</?module>)*)</modules>",
+  "mavenModule": "<module>([^:\"'\\\\<>|?*$\\x00-\\x1f]+)</module>",
+  "catalogSection": "^[ \\t]*\\[([^\\[\\]\\r\\n]+)\\][ \\t]*\\r?$",
+  "field": "(?:^|,)\\s*[\"']?([a-z0-9_.-]+)[\"']?\\s*[:=]\\s*[\"']([^\"'\\r\\n]*)[\"']",
+  "tokens": {
+    "configuration": "\\b(?:[a-z0-9_]*(?:implementation|compile(?:only)?|runtime(?:only)?|api)|minecraft|mappings|classpath|deobf)\\s*(?:\\(\\s*)?",
+    "table": "{alias}\\{((?:[^{}\"']|{literal}|\\{[^{}]*\\})*)\\}",
+    "alias": "^[ \\t]*(?:[a-z0-9_.-]+|{literal})[ \\t]*=[ \\t]*",
+    "literal": "(?:\"[^\"\\r\\n]*\"|'[^'\\r\\n]*')"
+  },
+  "version": "(?:1\\.\\d{1,2}|2[6-9]\\.\\d{1,2})(?:\\.\\d{1,2})?(?:-(?:pre|rc|snapshot)-?\\d+)?(?![\\d.])",
+  "declarations": {
+    "plugin": {
+      "syntax": [
+        [["gradle"], "\\b(?:id(?:\\s*\\()?|apply\\s*(?:\\(\\s*)?plugin\\s*[:=])\\s*[\"']([a-z0-9_.-]+)[\"']"],
+        [["catalog.plugins"], "{table}", ["id"]]
+      ],
+      "recognize": {
+        "fabric": "(?:net\\.fabricmc\\.)?fabric-loom(?:-remap)?",
+        "neoforge": "net\\.neoforged\\.(?:moddev(?:\\.legacyforge)?|gradle(?:\\.[a-z0-9_-]+)*)",
+        "forge": "net\\.minecraftforge\\.gradle(?:\\.[a-z0-9_-]+)*",
+        "quilt": "org\\.quiltmc\\.(?:gradle\\.)?loom",
+        "minecraft": "dev\\.architectury\\.loom|architectury-plugin|org\\.spongepowered\\.gradle\\.vanilla"
+      }
+    },
+    "dependency": {
+      "syntax": [
+        [["gradle"], "{configuration}[\"']([a-z0-9_.-]+):([a-z0-9_.-]+)(?::([^\"'\\s]*))?[\"']"],
+        [["gradle"], "{configuration}((?=[a-z0-9_.-]+\\s*[:=])(?:{literal}|[^\"',;(){}\\r\\n])+(?:,\\s*(?:{literal}|[^\"',;(){}\\r\\n])+)*)", ["group", "name"]],
+        [["catalog.libraries"], "{alias}[\"']([a-z0-9_.-]+):([a-z0-9_.-]+)(?::([^\"'\\s]*))?[\"']"],
+        [["catalog.libraries"], "{table}", ["module"]],
+        [["catalog.libraries"], "{table}", ["group", "name"]],
+        [["maven"], "<groupId>\\s*([^<\\s]+)\\s*</groupId>\\s*<artifactId>\\s*([^<\\s]+)\\s*</artifactId>(?:\\s*<version>\\s*([^<\\s]+)\\s*</version>)?"]
+      ],
+      "recognize": {
+        "fabric": "net\\.fabricmc:(?:fabric-loader|fabric-loom)",
+        "neoforge": "net\\.neoforged:neoforge|net\\.neoforged\\.gradle:userdev",
+        "forge": "net\\.minecraftforge:forge|net\\.minecraftforge\\.gradle:forgegradle",
+        "quilt": "org\\.quiltmc:(?:quilt-loader|quilt-loom)",
+        "minecraft": "com\\.mojang:minecraft|net\\.fabricmc:(?:yarn|intermediary)|net\\.fabricmc\\.fabric-api:fabric-api(?:-[a-z0-9_.-]+)?|org\\.quiltmc:quilt-mappings|org\\.parchmentmc\\.data:parchment-[a-z0-9_.-]+"
+      },
+      "versioned": "com\\.mojang:minecraft|net\\.minecraftforge:forge"
+    },
+    "mapping": {
+      "syntax": [
+        [["gradle"], "\\b(?:loom\\.)?([a-z]+mappings)\\s*\\(\\s*\\)"]
+      ],
+      "recognize": { "mojmap": "officialmojangmappings" }
+    },
+    "property": {
+      "syntax": [
+        [["gradle", "catalog.versions", "properties"], "^[ \\t]*(?:(?:val|var|def)[ \\t]+)?([a-z0-9_.-]+)[ \\t]*=[ \\t]*[\"']?([0-9][a-z0-9_.+-]*)[\"']?[ \\t]*(?:;[ \\t]*)?\\r?$"],
+        [["maven"], "<(m(?:inecraft|c)[._-]?version)>\\s*([^<\\s]+)\\s*</\\1>"]
+      ],
+      "recognize": {
+        "version": "(?:minecraft|mc)(?:[._-]?version)?:{version}",
+        "mappingVersion": "yarn[._-]?mappings:{version}\\+build\\.\\d+",
+        "forge": "forge[._-]?version:[0-9][a-z0-9_.+-]*",
+        "neoforge": "neo(?:[._-]?forge)?[._-]?version:[0-9][a-z0-9_.+-]*",
+        "fabric": "fabric[._-]?loader[._-]?version:[0-9][a-z0-9_.+-]*",
+        "quilt": "quilt[._-]?loader[._-]?version:[0-9][a-z0-9_.+-]*"
+      }
+    }
+  }
+}

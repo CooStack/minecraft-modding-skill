@@ -1,19 +1,51 @@
 """Bounded static project detection and atomic per-session hook delivery."""
 from contextlib import closing, contextmanager
 import hashlib
+from functools import cache
+from itertools import chain, islice
 import json
 import os
 from pathlib import Path
 import re
 import sqlite3
+from stat import FILE_ATTRIBUTE_REPARSE_POINT, S_IFDIR, S_IFMT, S_IFREG
 import time
 
 
-SETTINGS = ('settings.gradle', 'settings.gradle.kts')
-BUILD = ('build.gradle', 'build.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'pom.xml')
-METADATA = {'fabric.mod.json': 'fabric', 'quilt.mod.json': 'quilt',
-            'META-INF/neoforge.mods.toml': 'neoforge', 'META-INF/mods.toml': 'forge'}
-VERSION = r'(?:1\.\d{1,2}|2[6-9]\.\d{1,2})(?:\.\d{1,2})?(?:-(?:pre|rc|snapshot)-?\d+)?(?![\d.])'
+# 两端共同维护的仅是工程事实；检测宿主不依赖另一个运行时。
+RULES = json.loads((Path(__file__).resolve().parent / 'dsh/project-markers.json').read_bytes())
+LIMITS = RULES['limits']
+SETTINGS, METADATA, BUILD = RULES['settings'], RULES['metadata'], RULES['build']
+MAVEN = next(name for name, fmt in BUILD.items() if fmt == 'maven')
+VERSION = RULES['version']
+COMMENTS = re.compile(RULES['comments'])
+INCLUDE = re.compile(RULES['include'], re.M)
+MODULE = re.compile(RULES['module'])
+MAVEN_MODULES = re.compile(RULES['mavenModules'])
+MAVEN_MODULE = re.compile(RULES['mavenModule'])
+VERSIONED = re.compile(RULES['declarations']['dependency']['versioned'], re.I)
+
+
+def _syntax(text):
+    return re.sub(r'\{([a-z]+)\}', lambda m: _syntax(RULES['tokens'][m[1]]), text)
+
+
+@cache
+def _patterns(fmt):
+    """仅在缓存未命中且存在该格式声明时才编译；不留工程文本。"""
+    sections = {}
+    for rule in RULES['declarations'].values():
+        for formats, syntax, *fields in rule['syntax']:
+            for scope in formats:
+                language, _, section = scope.partition('.')
+                if language != fmt:
+                    continue
+                # 先匹配带字面量实参的完整声明；孤立字符串整体跳过，内部不能再起一个调用。
+                pattern = re.compile(_syntax(syntax + '|{literal}'), re.I | re.M | re.ASCII)
+                recognize = tuple((label, re.compile(expr.replace('{version}', VERSION), re.I | re.ASCII))
+                                  for label, expr in rule['recognize'].items())
+                sections.setdefault(section, []).append((pattern, fields[0] if fields else None, recognize))
+    return sections
 
 
 def _key(value):
@@ -42,109 +74,237 @@ def clear_cache():
             db.execute('delete from delivered')
 
 
-def _root(start):
-    candidate = None
-    for directory in (start, *start.parents):
-        if any((directory / name).is_file() for name in SETTINGS):
-            return directory
-        if not candidate and (any((directory / name).is_file() for name in BUILD)
-                              or (directory / 'src/main/resources').is_dir()):
-            candidate = directory
-        if (directory / '.git').exists():
-            break
-    return candidate or start
+def model_workspace(cwd):
+    if not cwd:
+        return False
+    try:
+        with os.scandir(cwd) as items:
+            return any(item.name.lower().endswith(RULES['modelSuffix']) and item.is_file(follow_symlinks=False)
+                       for item in islice(items, LIMITS['entries']))
+    except OSError:
+        return False
 
 
 def _read(path):
     try:
-        if path.is_file() and not path.is_symlink():
-            with path.open('rb') as stream:
-                return stream.read(65536).decode('utf-8-sig', errors='replace')
+        if path:
+            flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
+            with os.fdopen(os.open(path, flags), 'rb') as stream:
+                return stream.read(LIMITS['bytes']).decode('utf-8-sig', errors='replace')
     except OSError:
         pass
     return ''
 
 
-def _snapshot(root):
-    settings = '\n'.join(_read(root / name) for name in SETTINGS)
-    settings = re.sub(r'(?m)//.*|/\*[\s\S]*?\*/', '', settings)
+def _uncomment(text):
+    return COMMENTS.sub(lambda match: match[1] or ' ', text)
+
+
+def _modules(settings, pom):
     modules = set()
-    for group in re.findall(r'\binclude\s*(?:\(([^)]*)\)|([^\n;]+))', settings):
-        for name in re.findall(r'''['"]:?([\w.-]+(?::[\w.-]+)*)['"]''', ''.join(group)):
-            if not {'.', '..'}.intersection(name.split(':')):
-                modules.add(name.replace(':', '/'))
-    files = {}
-    for module in ['', *sorted(modules)[:32]]:
-        base = root / module
-        if module and not base.resolve().is_relative_to(root):
+    for source, groups, names, separator in ((settings, INCLUDE, MODULE, ':'), (pom, MAVEN_MODULES, MAVEN_MODULE, '/')):
+        for group in groups.finditer(source):
+            for name in names.findall(group[group.lastindex]):
+                parts = name.strip().split(separator)
+                if len(parts) <= LIMITS['depth'] and all(
+                        p and not p.endswith(('.', ' ')) and p.lower() != RULES['boundary'] for p in parts):
+                    modules.add('/'.join(parts))
+    return sorted(modules)
+
+
+class _Workspace:
+    def __init__(self):
+        self.entries = {}
+        self.poms = {}
+
+    def kind(self, path):
+        if path not in self.entries:
+            try:
+                info = path.lstat()
+                link = getattr(info, 'st_file_attributes', 0) & FILE_ATTRIBUTE_REPARSE_POINT
+                self.entries[path] = -1 if link else S_IFMT(info.st_mode)
+            except FileNotFoundError:
+                self.entries[path] = 0
+            except OSError:
+                self.entries[path] = -1  # 无法核实仓库边界时停止上溯。
+        return self.entries[path]
+
+    def settings(self, base):
+        return any(self.kind(base / name) == S_IFREG for name in SETTINGS)
+
+    def parents(self, start):
+        for base in islice(chain((start,), start.parents), LIMITS['depth']):
+            yield base
+            if self.kind(base / RULES['boundary']):
+                break
+
+    def directory(self, base, name, module=False):
+        for part in name.split('/'):
+            base /= part
+            if (self.kind(base) != S_IFDIR or self.kind(base / RULES['boundary']) or
+                    (module and self.settings(base))):
+                return None
+        return base
+
+    def file(self, base, name):
+        parent, _, leaf = name.rpartition('/')
+        if parent:
+            base = self.directory(base, parent)
+        if base and self.kind(base / leaf) == S_IFREG:
+            return base / leaf
+
+    def pom(self, base):
+        if base not in self.poms:
+            self.poms[base] = _read(self.file(base, MAVEN))
+        return self.poms[base]
+
+    def owner(self, closest):
+        for base in self.parents(closest):
+            gradle = self.settings(base)
+            if not gradle and not self.file(base, MAVEN):
+                continue
+            text = '\n'.join(_uncomment(_read(self.file(base, name))) for name in SETTINGS)
+            modules = _modules(text, _uncomment(self.pom(base)))
+            if base == closest and not gradle and not modules:
+                continue
+            # 只允许最近的聚合构建收归已声明的子工程；独立嵌套构建就地判定。
+            child = closest.relative_to(base).as_posix()
+            if base == closest or child in modules or (gradle and any(name.startswith(child + '/') for name in modules)):
+                return base, text, modules
+            break
+        return closest, '', []
+
+    def snapshot(self, start):
+        if self.kind(start) != S_IFDIR:
+            return start, ('', [], {})
+        for base in self.parents(start):
+            if (self.settings(base) or any(self.file(base, name) for name in BUILD) or
+                    any(self.directory(base, folder) for folder in RULES['resources'])):
+                break
+        else:
+            return start, ('', [], {})
+        root, settings, modules = self.owner(base)
+        selected = modules
+        if base != root:
+            child = base.relative_to(root).as_posix()
+            selected = [child, *(name for name in modules if name != child)]
+        files = {}
+        for module in ['', *selected[:LIMITS['modules']]]:
+            base = self.directory(root, module, module=True) if module else root
+            if not base:
+                continue
+            for name in BUILD:
+                if path := self.file(base, name):
+                    files[path.relative_to(root).as_posix()] = self.pom(base) if name == MAVEN else _read(path)
+            for folder in RULES['resources']:
+                if resources := self.directory(base, folder):
+                    for name in METADATA:
+                        if path := self.file(resources, name):
+                            files[path.relative_to(root).as_posix()] = _read(path)
+        return root, (settings, modules, files)
+
+
+def _declarations(config, patterns):
+    for syntax, fields, recognize in patterns:
+        for match in syntax.finditer(config):
+            if not match[1]:
+                continue
+            if fields:
+                # 仅在同一张内联表或同一次调用内按键组合，字段顺序无关。
+                attrs = dict(re.findall(RULES['field'], match[1], re.I | re.ASCII))
+                value = ':'.join(attrs.get(key, '') for key in fields)
+                version = attrs.get('version')
+            else:
+                parts = match.groups()
+                value = ':'.join(parts[:2])
+                version = parts[2] if len(parts) > 2 else None
+            for label, pattern in recognize:
+                if pattern.fullmatch(value):
+                    yield label, value, version
+                    break
+
+
+def _evidence(configs):
+    for fmt, config in configs:
+        if not config:
             continue
-        for name in BUILD:
-            value = _read(base / name)
-            if value:
-                files[module + '/' + name] = value
-        for folder in ('src/main/resources', 'src/main/templates'):
-            for name in METADATA:
-                path = base / folder / name
-                if path.is_file():
-                    files[path.relative_to(root).as_posix()] = _read(path)
-    return settings, sorted(modules), files
+        patterns = _patterns(fmt)
+        if fmt == 'catalog':
+            parts = re.split(RULES['catalogSection'], config, flags=re.M)
+            for section, body in zip(parts[1::2], parts[2::2]):
+                yield from _declarations(body, patterns.get(section.strip(), ()))
+        else:
+            yield from _declarations(config, patterns[''])
 
 
 def _parse(settings, modules, files):
-    text = '\n'.join((settings, *files.values())).lower()
-    text = re.sub(r'(?m)^\s*#.*|(?<!:)//.*|/\*[\s\S]*?\*/|<!--[\s\S]*?-->', '', text)
-    loaders = {loader for name, loader in METADATA.items() if any(p.endswith('/' + name) for p in files)}
-    for loader, pattern in {
-        'fabric': r'[\'\"](?:net\.fabricmc\.)?fabric-loom(?:-remap)?[\'\"]|net\.fabricmc:fabric-loader:',
-        'neoforge': r'net\.neoforged\.(?:moddev|gradle)\b|net\.neoforged:neoforge:|\bneo(?:_?forge)?_version\s*=',
-        'forge': r'net\.minecraftforge\.gradle\b|net\.minecraftforge:forge:|\bforge_version\s*=',
-        'quilt': r'org\.quiltmc\.loom\b|org\.quiltmc:quilt-loader:',
-    }.items():
-        if re.search(pattern, text):
-            loaders.add(loader)
-    versions = set(re.findall(r'''(?:com\.mojang:minecraft:|net\.minecraftforge:forge:)(%s)(?=[-"'\s]|$)''' % VERSION, text))
-    versions.update(re.findall(r'''(?m)^[ \t]*(?:minecraft|mc)(?:[._-]?version)?[ \t]*=[ \t]*["']?(%s)["']?[ \t]*(?:[#;].*)?$''' % VERSION, text))
-    versions.update(re.findall(r'<m(?:inecraft|c)[._-]?version>\s*(%s)\s*</m(?:inecraft|c)[._-]?version>' % VERSION, text))
-    versions.update(re.findall(r'<artifactid>\s*minecraft\s*</artifactid>\s*<version>\s*(%s)\s*</version>' % VERSION, text))
-    metadata_versions = set()
+    if not settings and not files:
+        return dict(minecraft=False, versions=[], loaders=[], java=[], mappings=[], libraries=[], modules=modules)
+    loaders, versions, yarn_versions = set(), set(), set()
+    configs, metadata = [('gradle', settings)], []
     for path, content in files.items():
-        if path.endswith('/fabric.mod.json') or path.endswith('/quilt.mod.json'):
+        for name, loader in METADATA.items():
+            if path.endswith('/' + name):
+                loaders.add(loader)
+                metadata.append((loader, content))
+                break
+        else:
+            fmt = next(fmt for name, fmt in BUILD.items() if path == name or path.endswith('/' + name))
+            configs.append((fmt, _uncomment(content)))
+    minecraft = bool(loaders)
+    mappings = set()
+    for label, value, declared_version in _evidence(configs):
+        minecraft = True
+        if label == 'version':
+            versions.add(value.partition(':')[2])
+        elif label == 'mappingVersion':
+            yarn_versions.add(value.partition(':')[2].split('+')[0])
+        elif label == 'mojmap':
+            mappings.add(label)
+        elif label != 'minecraft':
+            loaders.add(label)
+        if VERSIONED.fullmatch(value) and (version := re.match(f'({VERSION})(?=-|$)', declared_version or '')):
+            versions.add(version[1])
+    versions = versions or yarn_versions or _metadata_versions(metadata)
+    text = '\n'.join([*(config for _, config in configs), *(_uncomment(content) for _, content in metadata)]).lower()
+    java = re.findall(r'''(?:javalanguageversion\.of|jvmtoolchain|java[._-]?version|javaversion\.version_|maven.compiler.release>)[\s=("']*(\d{1,2})\b''', text)
+    mappings.update(name for name in ('yarn', 'parchment', 'intermediary', 'mojmap') if name in text)
+    if re.search(r'''(?:channel|mapping_channel)\s*[:=]\s*['"]?official''', text):
+        mappings.add('mojmap')
+    libraries = [name for name in ('architectury', 'cloth-config', 'fabric-api', 'geckolib', 'jei', 'kotlin',
+                                    'mixin', 'modmenu', 'patchouli', 'rei', 'sodium')
+                 if re.search(r'\b' + name + r'\b', text)]
+    return dict(minecraft=minecraft,
+                versions=sorted(versions), loaders=sorted(loaders), java=sorted(set(java)),
+                mappings=sorted(mappings), libraries=libraries, modules=modules)
+
+
+def _metadata_versions(metadata):
+    versions = set()
+    for loader, content in metadata:
+        if loader in ('fabric', 'quilt'):
             try:
                 mod = json.loads(content)
-                if path.endswith('/fabric.mod.json'):
+                if loader == 'fabric':
                     depends = mod.get('depends', {})
                     candidates = [depends.get('minecraft')] if isinstance(depends, dict) else []
                 else:
                     depends = mod.get('quilt_loader', {}).get('depends', [])
                     candidates = [item.get('versions') for item in depends if isinstance(item, dict) and item.get('id') == 'minecraft']
-                metadata_versions.update(value for value in candidates if isinstance(value, str) and re.fullmatch(VERSION, value))
-            except (AttributeError, TypeError, ValueError):
+                versions.update(value for value in candidates if isinstance(value, str) and re.fullmatch(VERSION, value))
+            except (AttributeError, TypeError, ValueError, RecursionError):
                 pass
-        elif path.endswith(('/META-INF/mods.toml', '/META-INF/neoforge.mods.toml')):
-            for block in re.split(r'(?m)^\s*\[\[dependencies\.', content.lower())[1:]:
-                block = re.split(r'(?m)^\s*\[\[', block, maxsplit=1)[0]
-                if re.search(r'''(?m)^\s*modid\s*=\s*["']minecraft["']''', block):
-                    metadata_versions.update(re.findall(r'''(?m)^\s*versionrange\s*=\s*["']\[(%s)\]["']''' % VERSION, block))
-    if not versions:
-        versions.update(re.findall(r'(?m)^\s*yarn_mappings\s*=\s*(%s)\+build\.\d+\s*$' % VERSION, text))
-    if not versions:
-        versions.update(metadata_versions)
-    java = re.findall(r'''(?:javalanguageversion\.of|jvmtoolchain|java[._-]?version|javaversion\.version_|maven.compiler.release>)[\s=("']*(\d{1,2})\b''', text)
-    mappings = {name for name in ('yarn', 'parchment', 'intermediary', 'mojmap') if name in text}
-    if 'officialmojangmappings' in text or re.search(r'''(?:channel|mapping_channel)\s*[:=]\s*['"]?official''', text):
-        mappings.add('mojmap')
-    libraries = [name for name in ('architectury', 'cloth-config', 'fabric-api', 'geckolib', 'jei', 'kotlin',
-                                    'mixin', 'modmenu', 'patchouli', 'rei', 'sodium')
-                 if re.search(r'\b' + name + r'\b', text)]
-    return dict(minecraft=bool(loaders or versions or 'com.mojang:minecraft:' in text),
-                versions=sorted(versions), loaders=sorted(loaders), java=sorted(set(java)),
-                mappings=sorted(mappings), libraries=libraries, modules=modules)
+        elif loader in ('forge', 'neoforge'):
+            for block in re.split(r'(?m)^[ \t]*\[\[dependencies\.', content.lower())[1:]:
+                block = re.split(r'(?m)^[ \t]*\[\[', block, maxsplit=1)[0]
+                if re.search(r'''(?m)^[ \t]*modid\s*=\s*["']minecraft["']''', block):
+                    versions.update(re.findall(r'''(?m)^[ \t]*versionrange\s*=\s*["']\[(%s)\]["']''' % VERSION, block))
+    return versions
 
 
 def detect(cwd: str) -> dict:
-    root = _root(Path(cwd).resolve())
-    snapshot = _snapshot(root)
-    fingerprint = _key([2, snapshot])
+    root, snapshot = _Workspace().snapshot(Path(cwd).resolve())
+    fingerprint = _key([3, RULES, snapshot])
     result = None
     try:
         with _cache() as db:

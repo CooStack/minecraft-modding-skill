@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import zlib
 
+from . import ledger
 from .store import checked, digest, flush_dir, key, relative, require, stamp, unique
 from .ownership import AGENT_ORIGINS, origin
 
@@ -64,13 +65,8 @@ def receipts(folder, name):
 def state_info(root, folder):
     if folder is None:
         return None
-    ledger = checked(folder, 'review.json')
-    require(ledger.is_file() and not folder.is_relative_to(root), '须先在工程外初始化本轮验收台账')
-    report = json.loads(ledger.read_bytes())
-    checksum = report.pop('checksum')
-    require(hashlib.sha256(json.dumps(report, sort_keys=True).encode()).hexdigest() == checksum and
-            Path(report['root']).resolve() == root, '验收台账异常或不属于本项目')
-    return report
+    require(ledger.exists(folder) and not folder.is_relative_to(root), '须先在工程外初始化本轮验收台账')
+    return ledger.read(folder, root)
 
 
 def proof_paths(s):
@@ -81,14 +77,14 @@ def proof_paths(s):
             paths.update(order.get('evidence', ()))
             for name in order['reviews']:
                 folder = Path(name)
-                if not (folder / 'review.json').is_file():
+                if not ledger.exists(folder):
                     if 'evidence' not in order:
                         return None
                     continue
                 if db is s.db:
                     report = state_info(s.root, folder)
                 else:
-                    report = json.loads(checked(folder, 'review.json').read_bytes())
+                    report = ledger.read(folder)
                 for row in [*report.get('history', []), *report.get('corrections', [])]:
                     paths.update(row.get('evidence', {}))
                 for path in report.get('tracked', []):

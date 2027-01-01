@@ -94,6 +94,7 @@ class HookManageTest(unittest.TestCase):
         self.assertEqual(result['iterations']['core'], 2)
         self.assertEqual(result['iterations']['codex_process'], 1)
         self.assertEqual(result['iterations']['dsh_callback_process'], 1)
+        self.assertGreater(result['dsh_index_callback_plus_python_process']['mean_output_chars'], 0)
         self.assertIn('p50', result['core_in_process']['elapsed_ms'])
         self.assertIn('codex', result['independent_cold_start_ms'])
         self.assertIn('analysis', result['core_stage_timings_ms'])

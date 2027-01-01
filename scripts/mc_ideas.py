@@ -8,9 +8,22 @@ import re
 import sqlite3
 import zlib
 
-from mc_community import catalog, rank, permalink
-from mc_hook import (DOMAINS, EXCLUDE, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, SCOPE_TAGS, WEAK_GENERATION, analyze, card_id, cue_score,
-                     development_request, independent_terms, media_match, preferences, recommendation, system_evidence)
+if __package__:
+    from .mc_community import catalog, rank, permalink
+    from .mc_prompt_scope import scoped_tasks
+    from .mc_recall.analysis import plan
+    from .mc_recall.cards import card_id, system_cards
+    from .mc_recall.scenarios import WEAK_GENERATION
+    from .mc_recall.scoring import cue_score, independent_terms, media_match, preferences, recommendation, system_evidence
+    from .mc_recall.terms import DOMAINS, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, SCOPE_TAGS
+else:
+    from mc_community import catalog, rank, permalink
+    from mc_prompt_scope import scoped_tasks
+    from mc_recall.analysis import plan
+    from mc_recall.cards import card_id, system_cards
+    from mc_recall.scenarios import WEAK_GENERATION
+    from mc_recall.scoring import cue_score, independent_terms, media_match, preferences, recommendation, system_evidence
+    from mc_recall.terms import DOMAINS, GENERAL_CUES, MEDIA_DOMAINS, MEDIUM, SCOPE_TAGS
 
 
 def studies(root, version):
@@ -74,16 +87,24 @@ def topic_hits(root, phrase):
             yield from best.values()
 
 
-def experience_hits(folder, phrase):
-    phrase = development_request(phrase)
-    if not phrase:
-        return
-    positive = EXCLUDE.sub(' ', phrase.casefold())
-    direct = analyze(phrase)[0]
-    scoped = {t for d in direct for t in DOMAINS[d].split()}
-    bias = preferences()
-    words = set(re.findall(r'[a-z0-9_]+|[一-鿿]{2,}', positive))
-    words.update(direct.get('inventory_ui', ()))
+def _best(tasks, lookup, clauses=()):
+    """按委托绑定分句。重复卡片只合并已支持的位置，不跨委托拼分数或关键词。"""
+    found = {}
+    for task in tasks:
+        positive = task.positive.casefold()
+        sources = [(i, text) for i, text in clauses if text in positive]
+        for score, hit in lookup(task):
+            key = hit['id']
+            prior, best = found.get(key, (score, hit))
+            chosen = hit if score > prior else best
+            if clauses:
+                positions = {i for i, text in sources if any(t.casefold() in text for t in hit['matched'])}
+                chosen['clauses'] = sorted(positions.union(best.get('clauses', ())))
+            found[key] = max(score, prior), chosen
+    return found.values()
+
+
+def _sections(folder):
     for path in sorted(folder.glob('*.md')):
         if path.stem=='index':
             continue
@@ -92,58 +113,54 @@ def experience_hits(folder, phrase):
             title,body = section.groups()
             fields = dict(re.findall(r'(?m)^(线索|判断|依据|边界|验证)：(.+)$',body))
             terms = fields['线索'].casefold().split()
-            if scenario := SCOPE_TAGS.get(terms[0]):
-                matched = direct.get(scenario)
-                if not matched:
-                    continue
-                score = cue_score(matched) + 9
-            elif path.stem == 'media':
-                hit = media_match(terms, positive, words, direct)
-                if not hit:
-                    continue
-                _, matched, score = hit
-            else:
-                matched = [t for t in terms if (t in words if t.isascii() else t in positive)
-                           and (t not in WEAK_GENERATION or t in direct.get('worldgen', ()))]
-                # 若上下文分析已排除某个同名领域（如机器菜单、背包图标），不能只凭名词再派一次。
-                if matched and not set(matched) & scoped and all(t in DOMAIN_WORDS for t in matched):
-                    continue
-                # 不按出处名或验证样例召回，避免同名个案挤掉机制相关的经验。
-                concepts = title.casefold()+' '+fields['判断'].casefold()
-                hints = sorted(w for w in words if len(w)>=2 and w in concepts and w not in matched)
-                if not matched and (not hints or (len(words)>1 and len(hints)<2)):
-                    continue
-                if direct.keys() & MEDIA_DOMAINS and set(matched+hints) <= MEDIUM | {'静态'}:
-                    continue
-                score = cue_score(matched)+2*len(hints)
-                matched += hints
             doc = path.relative_to(folder.parent).as_posix()
-            result = recommendation(card_id('references/'+doc, title), score, bias)
-            yield result['score'],dict(doc=doc,line=text.count('\n',0,section.start())+1, **result,
-                                       section=title,matched=matched,decision=fields['判断'],boundary=fields['边界'],
-                                       check=fields['验证'],evidence=fields['依据'])
+            yield doc, text.count('\n', 0, section.start()) + 1, title, fields, terms, path.stem == 'media'
 
 
-def system_cards(root):
-    books = {}
-    for path in sorted((root/'handbook').glob('*.md')):
-        if path.stem!='index':
-            books[path.stem] = {i:s[3:].strip() for i,s in enumerate(path.read_text(encoding='utf8').splitlines(),1)
-                                if s.startswith('## ')}
-    cards = {}
-    for file in sorted((root.parent/'experience/systems').glob('*.tsv')):
-        for pos,row in enumerate(file.read_text(encoding='utf8').splitlines(),1):
-            parts = row.split('\t')
-            if len(parts)!=6 or not all(s.strip() for s in parts) or not parts[1].isdecimal():
-                raise ValueError(f'{file.name}:{pos} 经验字段错误：用制表符分隔 6 个非空字段（模组 ID、标题行号、线索、判断、边界、验证），行号用十进制数字')
-            mod,num,terms,decision,boundary,check = parts
-            key = mod,int(num)
-            if key[1] not in books.get(mod,{}):
-                raise ValueError(f'{file.name}:{pos} 第二列应指向 handbook/{mod}.md 的二级标题行（从 1 计），当前为 {num}')
-            cards.setdefault(key,[]).append((terms.casefold().split(),decision,boundary,check))
-    if not cards:
-        raise ValueError('references/experience/systems/*.tsv 中未读到经验记录')
-    return books,cards
+def _experience(sections, task, bias):
+    positive = task.positive.casefold()
+    direct = task.direct
+    scoped = {t for d in direct for t in DOMAINS[d].split()}
+    words = set(re.findall(r'[a-z0-9_]+|[一-鿿]{2,}', positive))
+    words.update(direct.get('inventory_ui', ()))
+    for doc, line, title, fields, terms, media in sections:
+        if scenario := SCOPE_TAGS.get(terms[0]):
+            matched = direct.get(scenario)
+            if not matched:
+                continue
+            score = cue_score(matched) + 9
+        elif media:
+            hit = media_match(terms, positive, words, direct)
+            if not hit:
+                continue
+            _, matched, score = hit
+        else:
+            matched = [t for t in terms if (t in words if t.isascii() else t in positive)
+                       and (t not in WEAK_GENERATION or t in direct.get('worldgen', ()))]
+            # 若上下文分析已排除某个同名领域（如机器菜单、背包图标），不能只凭名词再派一次。
+            if matched and not set(matched) & scoped and all(t in DOMAIN_WORDS for t in matched):
+                continue
+            # 不按出处名或验证样例召回，避免同名个案挤掉机制相关的经验。
+            concepts = title.casefold()+' '+fields['判断'].casefold()
+            hints = sorted(w for w in words if len(w)>=2 and w in concepts and w not in matched)
+            if not matched and (not hints or (len(words)>1 and len(hints)<2)):
+                continue
+            if direct.keys() & MEDIA_DOMAINS and set(matched+hints) <= MEDIUM | {'静态'}:
+                continue
+            score = cue_score(matched)+2*len(hints)
+            matched += hints
+        result = recommendation(card_id('references/'+doc, title), score, bias)
+        yield result['score'], dict(doc=doc, line=line, **result, section=title, matched=matched,
+                                    decision=fields['判断'], boundary=fields['边界'],
+                                    check=fields['验证'], evidence=fields['依据'])
+
+
+def experience_hits(folder, phrase, *, tasks=None, clauses=()):
+    tasks = plan(phrase) if tasks is None else tasks
+    if not tasks:
+        return
+    sections, bias = list(_sections(folder)), preferences()
+    yield from _best(tasks, lambda task: _experience(sections, task, bias), clauses)
 
 
 def coverage(books,cards):
@@ -167,28 +184,35 @@ def coverage(books,cards):
 DOMAIN_WORDS = {t for aliases in DOMAINS.values() for t in aliases.split()}
 
 
-def guide_hits(root,phrase,books,cards,mod):
-    phrase = development_request(phrase)
-    if not phrase:
+def guide_hits(root, phrase, books, cards, mod, *, tasks=None, clauses=()):
+    tasks = plan(phrase) if tasks is None else tasks
+    if not tasks:
         return
-    query = EXCLUDE.sub(' ', phrase.casefold())
-    creative = analyze(phrase)[0].keys() & MEDIA_DOMAINS
-    bias = preferences()
+    counts = Counter(t for variants in cards.values() for terms,*_ in variants for t in set(terms))
+    rows = [r for r in catalog() if r['id'] == r['project']]
+    bias, bodies = preferences(), {}
+    yield from _best(tasks, lambda task: _guide(root, books, cards, mod, task, counts, rows, bias, bodies), clauses)
+
+
+def _guide(root, books, cards, mod, task, counts, rows, bias, bodies):
+    query = task.positive.casefold()
+    creative = task.direct.keys() & MEDIA_DOMAINS
     words = set(re.findall('[a-z0-9_]+',query))
     pairs = {s[i:i+2] for s in re.findall('[一-鿿]+',query) for i in range(len(s)-1)}
     pairs.difference_update(GENERAL_CUES, '一个 一起 时候 可以 这个 那个 不能 不要 之后 继续 另一 出来 起来 做一 设计 制作 实现 添加 创建 个人 通过 现在'.split())
-    projects = {r['id']:rank(r,query) for r in catalog() if r['id']==r['project']}
-    counts = Counter(t for variants in cards.values() for terms,*_ in variants for t in set(terms))
+    projects = {r['id']:rank(r,query) for r in rows}
     passages = {}
     if len(pairs)>=2:
-        for project,sections in books.items():
-            if mod and mod!=project:
-                continue
-            lines = (root/'handbook'/f'{project}.md').read_text(encoding='utf8').splitlines()
-            starts = list(sections)+[len(lines)+1]
-            for start,end in zip(starts,starts[1:]):
-                body = re.sub(r'`[^`]+`','',' '.join(lines[start:end-1]))
-                passages[project,start] = {p for p in pairs if p in body}
+        if not bodies:
+            for project, sections in books.items():
+                if mod and mod != project:
+                    continue
+                lines = (root/'handbook'/f'{project}.md').read_text(encoding='utf8').splitlines()
+                starts = list(sections)+[len(lines)+1]
+                for start, end in zip(starts, starts[1:]):
+                    bodies[project, start] = re.sub(r'`[^`]+`', '', ' '.join(lines[start:end-1]))
+        for key, body in bodies.items():
+            passages[key] = {p for p in pairs if p in body}
     frequency = Counter(p for found in passages.values() for p in found)
     for (project,line),variants in cards.items():
         if mod and mod!=project:
@@ -227,8 +251,20 @@ def guide_hits(root,phrase,books,cards,mod):
                                        decision=decision,boundary=boundary,check=check)
 
 
-def select_guide(results,phrase,limit):
-    clauses = [s.strip() for s in re.split(r'[，,。！？!?；;\n]+',phrase) if s.strip()]
+def guide_clauses(phrase):
+    """保留旧编号。仅将有效内容交给命中归属，否定项和其他平台上的同名对象不算命中。"""
+    clauses = [s.strip() for s in re.split(r'[，,。！？!?；;\n]+', phrase) if s.strip()]
+    sources = []
+    if len(clauses) > 1:
+        for i, clause in enumerate(clauses, 1):
+            for scope in scoped_tasks(clause):
+                if scope.positive and not scope.unrelated:
+                    sources.append((i, scope.positive.casefold()))
+    return clauses, sources
+
+
+def select_guide(results, phrase, limit, *, coverage=None):
+    clauses, sources = coverage if coverage is not None else guide_clauses(phrase)
     ranked = sorted(results,key=lambda item:-item[0])
     if len(clauses)<2 or not ranked:
         return ranked[:limit]
@@ -236,7 +272,8 @@ def select_guide(results,phrase,limit):
     selected = []
     remaining = []
     for score,hit in ranked:
-        hit['clauses'] = [i for i,text in enumerate(clauses,1) if any(t.casefold() in text.casefold() for t in hit['matched'])]
+        if 'clauses' not in hit:
+            hit['clauses'] = sorted({i for i, text in sources if any(t.casefold() in text for t in hit['matched'])})
         if not selected or (not pending.isdisjoint(hit['clauses']) and score>=ranked[0][0]/3):
             selected.append((score,hit))
             pending.difference_update(hit['clauses'])
@@ -359,16 +396,18 @@ def main():
             for row in coverage(books,cards):
                 print(json.dumps(row,ensure_ascii=False) if a.json else ' | '.join(f'{k}={v}' for k,v in row.items()))
             return
-        results = list(guide_hits(root,a.phrase,books,cards,a.mod))
+        tasks = plan(a.phrase)
+        coverage_info = guide_clauses(a.phrase)
+        results = list(guide_hits(root,a.phrase,books,cards,a.mod,tasks=tasks,clauses=coverage_info[1]))
         if not a.mod:
-            general = sorted(experience_hits(root.parent/'experience',a.phrase),key=lambda hit:-hit[0])
+            general = sorted(experience_hits(root.parent/'experience',a.phrase,tasks=tasks,clauses=coverage_info[1]),key=lambda hit:-hit[0])
             results.extend(general)
     elif a.version in ('topics','experience'):
         results = list(topic_hits(root,a.phrase) if a.version=='topics' else experience_hits(root.parent/'experience',a.phrase))
     else:
         results = list(card_hits(root, a))
     if a.version=='guide':
-        results = select_guide(results,a.phrase,a.limit)
+        results = select_guide(results,a.phrase,a.limit,coverage=coverage_info)
         try:
             implementation_hits(root,books,results)
         except (ValueError,sqlite3.Error,OSError,zlib.error) as exc:

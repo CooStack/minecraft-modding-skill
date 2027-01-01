@@ -30,15 +30,23 @@ def stamp(value):
     return hashlib.sha256(code(value)).hexdigest()
 
 
+HASH_BLOCK = 64 * 1024
+
+
+def file_digest(path):
+    """读取已经确认的普通文件。缺失是错误还是空版本由调用者决定。"""
+    with path.open('rb') as stream:
+        h = hashlib.sha256()
+        for block in iter(lambda: stream.read(HASH_BLOCK), b''):
+            h.update(block)
+        return h.hexdigest()
+
+
 def digest(path):
     if not path.exists():
         return None
     require(path.is_file(), f'不是普通文件：{path}')
-    with path.open('rb') as stream:
-        h = hashlib.sha256()
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            h.update(block)
-        return h.hexdigest()
+    return file_digest(path)
 
 
 def unique(prefix):

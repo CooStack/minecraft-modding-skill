@@ -7,7 +7,8 @@ import secrets
 import shutil
 import time
 
-from .catalog import active, check_native, check_unique, editing, file_info, graph, page, public_lock, resolve, strings
+from .catalog import (AssetLinks, active, check_native, check_unique, dependencies_of, editing,
+                      file_info, page, providers, public_lock, resolve, strings)
 from .native import normalize_native
 from .ownership import approval_rows, native_locked
 from .storage import preserve, receipts, scratch, state_info, unpack
@@ -111,9 +112,11 @@ def file_rows(s, group):
         for f in target['files']:
             path = f['path']
             candidate = staged(s, f)
-            actual = digest(candidate_file(s, f))
+            source = candidate_file(s, f)
+            original = s.file(path)
+            actual = digest(source)
             rows.append(dict(asset=aid, path=path, role=f['role'], base=f['sha256'], sha256=actual,
-                             current=digest(s.file(path)), selected=f['selected'],
+                             current=actual if source == original else digest(original), selected=f['selected'],
                              copy=str(candidate) if f['selected'] else None, changed=actual != f['sha256']))
     return rows
 
@@ -144,6 +147,22 @@ def materialize(s, group):
                 require(digest(path) == sha, f'提取期间原件发生变化：{original}')
 
 
+def dependency_versions(assets, targets):
+    """签出和恢复按同一版本锁定新显式依赖及现有推导依赖的上游。"""
+    roots, lookup = set(), None
+    for aid, target in targets.items():
+        asset = assets[aid]
+        if set(asset['explicit']) <= set(target['explicit']):
+            roots.update(asset['dependencies'])
+            roots.update(target['explicit'])
+        else:
+            if lookup is None:
+                lookup = providers(assets)
+            roots.update(dependencies_of(aid, target['explicit'], asset['references'], lookup))
+    deps = AssetLinks(assets).reachable(roots, exclude=targets)
+    return {key: assets[key]['version'] for key in deps}
+
+
 def checkout(s, args, actor, folder):
     # Reservation becomes visible first. Copies and compression happen outside the metadata transaction.
     with s.edit():
@@ -159,7 +178,7 @@ def checkout(s, args, actor, folder):
             attach(s, order, folder)
         oid = order['id']
         gid = unique('edit-')
-        group = dict(id=gid, targets={}, dependencies={})
+        group = dict(id=gid, targets={})
         require(len(aids) == 1 or not {'addFiles', 'dependencies'}.intersection(args), '文件或依赖映射变更须指定单一资产')
         paths = {relative(n) for n in args.get('paths', [])}
         found = set()
@@ -210,9 +229,7 @@ def checkout(s, args, actor, folder):
                             f['restoreSize'] = prior['size']
             group['targets'][aid] = dict(version=a['version'], files=files, native=a.get('native'),
                                          explicit=explicit, references=a['references'])
-            deps = (set(a['dependencies']) - set(a['explicit'])) | set(explicit)
-            for dep in (deps.union(*(graph(s, i) for i in deps)) - set(aids)):
-                group['dependencies'][dep] = s.assets[dep]['version']
+        group['dependencies'] = dependency_versions(s.assets, group['targets'])
         require(not paths - found, 'paths 中包含不属于该组的文件')
         if s.policy['maxBytes']:
             from .storage import storage_plan
@@ -427,12 +444,8 @@ def recover_order(s, args, actor, folder):
     if person(order['owner']) == person(g['holder']) and args.get('resumeKey'):
         order['owner'] = dict(actor)
     if prior_drafts:
-        g['dependencies'] = {}
-        for aid, target in g['targets'].items():
-            a = s.assets[aid]
-            deps = (set(a['dependencies']) - set(a['explicit'])) | set(target['explicit'])
-            for dep in deps.union(*(graph(s, i) for i in deps)) - g['targets'].keys():
-                g['dependencies'][dep] = s.assets[dep]['version']
+        g['dependencies'] = dependency_versions(s.assets, g['targets'])
+        for target in g['targets'].values():
             order.setdefault('trialInputs', {}).update({f['path']: stamp([episode, target['version'], target['explicit']])
                                                         for f in target['files']})
     credentials = issue(g, actor, args)

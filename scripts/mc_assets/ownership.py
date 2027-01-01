@@ -75,9 +75,18 @@ def _old_texture(folder, ledger, row):
             yield path, sha, completed, 'legacy-delivery', ledger['baseline'].get(path)
 
 
+def preserve_legacy_delivery(state):
+    """只冻结回执机制启用前的交付范围，旧证据仍须逐次核对。"""
+    if 'startedAt' not in state and any(row.get('textureSigned') for row in state['history']):
+        fields = ('revision', 'changed', 'risks', 'missing', 'blocked', 'pending')
+        state['legacyDelivery'] = {key: state[key] for key in fields if key in state}
+        state['legacyDelivery'].update(count=len(state['history']), tracked=state['tracked'].copy())
+
+
 def _prior_deliveries(s):
     """Consult only Guide's own local records. Filter by project before reading the body."""
-    from .storage import receipts, state_info
+    from .ledger import read
+    from .storage import receipts
     cache = _cache()
     if not cache.is_dir() or cache.resolve() != cache or cache.is_relative_to(s.root):
         return
@@ -86,18 +95,21 @@ def _prior_deliveries(s):
         if not re.fullmatch(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}', folder.name):
             continue
         try:
-            file = checked(cache, folder.name + '/review.json')
-            if not file.is_file() or file.stat().st_size > 32 * 1024 * 1024:
-                continue
-            with file.open('rb') as stream:
-                header = stream.read(4096)
-            if not re.match(rb'\s*\{\s*"root"\s*:\s*' + re.escape(root_field) + rb'\s*,', header):
-                continue
-            # Only deserialize project-matched ledgers. New records have precise Host receipts.
+            database = checked(cache, folder.name + '/review.sqlite')
             writes = checked(folder, 'writes.jsonl')
-            if not writes.is_file() and (b'"startedAt"' in header or b'"textureSigned"' not in _history_prefix(file)):
+            if not database.is_file():
+                file = checked(folder, 'review.json')
+                if not file.is_file() or file.stat().st_size > 32 * 1024 * 1024:
+                    continue
+                with file.open('rb') as stream:
+                    header = stream.read(4096)
+                if not re.match(rb'\s*\{\s*"root"\s*:\s*' + re.escape(root_field) + rb'\s*,', header):
+                    continue
+                if not writes.is_file() and (b'"startedAt"' in header or b'"textureSigned"' not in _history_prefix(file)):
+                    continue
+            ledger = read(folder, s.root, legacy_only=not writes.is_file())
+            if ledger is None:
                 continue
-            ledger = state_info(s.root, folder)
             for write in receipts(folder, 'writes.jsonl'):
                 path = Path(write['path'])
                 if not path.is_absolute() or not path.is_relative_to(s.root):
@@ -111,6 +123,9 @@ def _prior_deliveries(s):
                     yield name, write['sha256'], write['time'], 'agent-write', None
                 elif isinstance(write.get('before'), str) and re.fullmatch('[a-f0-9]{64}', write['before']):
                     yield name, write['sha256'], write['time'], 'agent-write', write['before']
+            if database.is_file() and 'legacyDelivery' in ledger:
+                original = ledger['legacyDelivery']
+                ledger = dict(original, baseline=ledger['baseline'], history=ledger['history'][:original['count']])
             if 'startedAt' not in ledger:
                 last = next((r for r in reversed(ledger['history']) if r['id'] == 'risk.texture'), None)
                 if last:

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { registerGate, delivery, inspectGate } from '../review.js'
 import { reviewEvents } from './history-fixture.js'
 import { apply } from '../index.js'
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
@@ -531,6 +531,24 @@ async function workspace(t, prompt, initial = {}) {
   return {f, project, hint, state, run, marker:messages.find(m=>m.source.kind==='minecraft-delivery-review')}
 }
 
+test('同一工作区按任务分库，缺少可读摘要仍能从数据库恢复', async t => {
+  const {f, state, project} = await workspace(t, 'MC 验收背包')
+  const summary = join(state, 'review.json')
+  assert.equal(JSON.parse(readFileSync(summary)).database, 'review.sqlite')
+  assert.equal(readFileSync(join(state, 'review.sqlite')).subarray(0,15).toString(), 'SQLite format 3')
+  renameSync(summary, join(state, 'fixture-summary.json'))
+  const pending = await inspectGate({state, cwd:project}, f.payload.signal)
+  assert.equal(pending[0].id, 'core.verify')
+  assert.equal(JSON.parse(readFileSync(summary)).checks['core.verify'].status, 'PENDING')
+  f.payload.turn++
+  const resumed = await f.start('继续补验')
+  assert.equal(resumed.messages.at(-1).source.state, state)
+  f.payload.turn++
+  const fresh = await f.start('MC 制作一把新剑')
+  assert.ok(fresh.messages.at(-1).source.state)
+  assert.notEqual(fresh.messages.at(-1).source.state, state)
+})
+
 test('a verified A completion advances A+B to B+C even when discovery grows the list',async t=>{
   const {f,state,run}=await workspace(t,'Minecraft 验收物品栏图标')
   run('sync',['--add','a=核对主体','--add','b=核对边界'])
@@ -636,7 +654,11 @@ test('light review accepts one record, then invalidates it after a change', asyn
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {'item.demo.axe':'铜斧'})
   run('record', ['--revision', latest.revision, '--note', '已解析语言文件，译文和键名符合预期', '--evidence', file])
   assert.deepEqual(await f.run(), chunks)
-  assert.match(await inspectGate({cwd:process.cwd(),state}), /无法核实.*工作区/)
+  // 临时目录可能位于当前工作区内。用已知的父目录和同级工程验证归属边界。
+  const parent = join(project, '..'), sibling = join(parent, '另一工程')
+  mkdirSync(sibling)
+  assert.equal(await inspectGate({cwd:parent,state}), '')
+  assert.match(await inspectGate({cwd:sibling,state}), /无法核实.*工作区/)
   writeFileSync(file, '{"item.demo.axe":"铁斧"}')
   await f.run(); f.stop()
   assert.match(f.writes.at(-1)[0].content, /复验.*core.verify/)

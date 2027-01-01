@@ -9,8 +9,10 @@ import sqlite3
 from tempfile import NamedTemporaryFile
 import time
 
-from mc_ideas import system_cards
-from mc_hook import card_id
+if __package__:
+    from .mc_recall.cards import MIN_WEIGHT, card_id, system_cards
+else:
+    from mc_recall.cards import MIN_WEIGHT, card_id, system_cards
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +31,7 @@ def sources():
 def fingerprint(paths):
     digest = sha256()
     digest.update(card_id('owner', 'section', 2).encode() + b'\0')
-    for path in [*paths, ROOT/'scripts/mc_index.py', ROOT/'scripts/mc_ideas.py']:
+    for path in [*paths, ROOT/'scripts/mc_index.py', ROOT/'scripts/mc_recall/cards.py']:
         digest.update(path.relative_to(ROOT).as_posix().encode() + b'\0')
         digest.update(sha256(path.read_bytes().replace(b'\r\n', b'\n')).digest())
     return digest.hexdigest()
@@ -37,8 +39,8 @@ def fingerprint(paths):
 
 def terms(title, summary, hints, body):
     weights = {}
-    # 标题权重只计当前小节，跳过共用的书名。
-    for text, weight in ((body, 1), (summary, 4), (title.split(' · ')[-1], 7), (hints, 9)):
+    # 原文仍纳入版本和摘要哈希，权重 1–2 的正文片段从未进入查询，构建时不再展开。
+    for text, weight in ((summary, MIN_WEIGHT), (title.split(' · ')[-1], 7), (hints, 9)):
         for word in WORDS.findall(text.casefold()):
             if word.isascii():
                 weights[word] = weight + 1
@@ -157,7 +159,7 @@ def populate(db, paths):
     db.executescript('''
         create table metadata(fingerprint text);
         create table cards(id text primary key, hash text, source text, line integer, title text,
-                           summary text, priority integer, versions text, loaders text, hints text);
+                           summary text, priority integer, versions text, loaders text, hints text) without rowid;
         create index cards_by_source on cards(source);
         create table terms(term text, id text, weight integer, primary key(term, weight desc, id)) without rowid;
     ''')

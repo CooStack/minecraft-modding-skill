@@ -8,9 +8,9 @@ import re
 from pathlib import Path
 
 if __package__:
-    from .mc_prompt_scope import guide_tasks, motion_cues, narrow_edit
+    from .mc_prompt_scope import gui_cues, motion_in_task, narrow_edit, scene_text, scoped_tasks
 else:
-    from mc_prompt_scope import guide_tasks, motion_cues, narrow_edit
+    from mc_prompt_scope import gui_cues, motion_in_task, narrow_edit, scene_text, scoped_tasks
 
 
 # Scope candidates, not completion or exclusion decisions. File evidence is independent
@@ -64,59 +64,91 @@ _SOURCES = {
 }
 
 
-def detect(prompt: str, files: list[Path], *, paths_only=False, physical=None) -> dict[str, list[str]]:
-    """Return ordered domains with short provenance; input paths are caller-scoped."""
-    found = {'core': ['通用交付复核']}
+_SOURCE_PATTERNS = {domain: re.compile(pattern, re.I) for domain, pattern in _SOURCES.items()}
+
+
+def _add(found, domain, reason):
+    reasons = found.setdefault(domain, [])
+    if reason not in reasons:
+        reasons.append(reason)
+
+
+def _request_candidates(task, scene, found):
+    # 否定约束仅限制本项提示里的隐含动作。真实产物及另行要求的验收独立处理。
+    skip_motion = task.motion_excluded and not re.search(_REQUESTS['animation'], scene, re.I)
 
     def add(domain, reason):
-        reasons = found.setdefault(domain, [])
-        if reason not in reasons:
-            reasons.append(reason)
+        if not (skip_motion and domain in ('animation', 'held_animation') or task.model_excluded and domain == 'model'):
+            _add(found, domain, '需求：' + reason)
 
-    def scan(text, rules, source):
-        for domain, pattern in rules.items():
-            if hit := re.search(pattern, text, re.I):
-                add(domain, f'{source}：{hit[0]}')
+    def scan(text, *domains):
+        visual = scene_text(text)
+        for domain in domains or _REQUESTS:
+            evidence = visual if domain in ('shader', 'vfx') else text
+            if hit := re.search(_REQUESTS[domain], evidence, re.I):
+                add(domain, hit[0])
 
-    if cues := motion_cues(prompt):
-        add('animation', '需求：' + '、'.join(cues) + '；力度按需验 risk.force；仅用户明确要求验证流畅性时 sync --check risk.continuity')
-
-    for clause in re.split(r'[，。；,;\n!?！？]', guide_tasks(prompt)):
-        clause = re.split(r'不要|不做|不改|不用|无需|禁止|不需要|别加|\b(?:without|do not|no)\b', clause, flags=re.I)[0]
+    if cues := motion_in_task(scene):
+        add('animation', '、'.join(cues) + '；力度按需验 risk.force；仅用户明确要求验证流畅性时 sync --check risk.continuity')
+    for clause in re.split(r'[，,!?！？]', task.positive):
         if not clause.strip() or narrow_edit(clause):
             continue
+        for cues in gui_cues(clause).values():
+            add('ui', '、'.join(cues))
         # A subject used as an asset's name does not request the whole feature.
         narrow = re.search(r'(?:只|仅)(?:需|要)?(?:修改|调整|改|做|换|画)|\bonly\b', clause, re.I)
         asset = re.search(r'图标|纹理|贴图|模型|建模|音效|动画|\b(?:icon|texture|model|sound|animation)\b', clause, re.I)
         if narrow and asset and re.search(r'和|以及|并|与|、|附带|带有|带.*(?:特效|动画)', clause):
-            scan(clause, {k: _REQUESTS[k] for k in ('texture', 'model', 'animation', 'sound', 'ui', 'shader', 'vfx')}, '需求')
+            scan(clause, 'texture', 'model', 'animation', 'sound', 'ui', 'shader', 'vfx')
             if re.search(r'动画|动作', clause):
-                scan(clause, {'held_animation': _REQUESTS['held_animation']}, '需求')
+                scan(clause, 'held_animation')
         if narrow and not re.search(r'和|以及|并|与|、', clause):
             target = re.search(r'(贴图|纹理|图标|音效|声音|模型)\s*$', clause)
             if target:
-                scan(target[0], {k: _REQUESTS[k] for k in ('texture', 'sound', 'model')}, '需求')
+                scan(target[0], 'texture', 'sound', 'model')
                 continue
         if narrow and re.search(r'伤害|冷却|数值|配方|掉落表|倍率|判定', clause) and not re.search(r'动画和|音效和|特效和', clause):
-            scan(clause, {k: _REQUESTS[k] for k in ('combat', 'data', 'gameplay')}, '需求')
-            add('gameplay', '需求：规则或数值')
+            scan(clause, 'combat', 'data', 'gameplay')
+            add('gameplay', '规则或数值')
             continue
         if asset and (narrow or asset.end() == len(clause.rstrip())) and not re.search(r'和|以及|并|附带|右键|长按|着色器|shader|发光|粒子特效', clause, re.I):
-            scan(clause, {k: _REQUESTS[k] for k in ('model', 'texture', 'sound', 'animation', 'ui')}, '需求')
+            scan(clause, 'model', 'texture', 'sound', 'animation', 'ui')
             if re.search(r'动画|animation', clause, re.I):
-                scan(clause, {'vfx': _REQUESTS['vfx']}, '需求')
+                scan(clause, 'vfx')
             if re.search(r'动画|animation', clause, re.I) and not re.search(r'只做飞行|离手后|枪机|滑套', clause):
-                scan(clause, {'held_animation': _REQUESTS['held_animation']}, '需求')
+                scan(clause, 'held_animation')
                 if re.search(r'法杖|手持|施法|投掷|持枪|第一人称|第三人称', clause):
-                    add('held_animation', '需求：角色持用动画')
+                    add('held_animation', '角色持用动画')
             continue
-        if re.search(r'(?:只|仅)(?:改|做|调整|制作).*(?:粒子|特效|光效|泛光)', clause):
-            add('vfx', '需求：视觉表现')
-            scan(clause, {'shader': _REQUESTS['shader']}, '需求')
+        if re.search(r'(?:只|仅)(?:改|做|调整|制作).*(?:粒子|特效|光效|泛光)', scene_text(clause)):
+            add('vfx', '视觉表现')
+            scan(clause, 'shader')
             continue
-        scan(clause, _REQUESTS, '需求')
-        if 'held_animation' not in found and re.search(_REQUESTS['item'], clause, re.I) and re.search(r'发射|施法|蓄力|射击|攻击|砸地|放出|持续放|投掷|开火|抽打|翻地', clause):
-            add('held_animation', '需求：角色持用发力')
+        scan(clause)
+        if not task.motion_excluded and re.search(_REQUESTS['item'], clause, re.I) and re.search(r'发射|施法|蓄力|射击|攻击|砸地|放出|持续放|投掷|开火|抽打|翻地', clause):
+            add('held_animation', '角色持用发力')
+
+
+def request_scope(prompt):
+    """同一次委托投影分别给出候选和明确的力度要求，不从候选倒推验收授权。"""
+    found, force = {}, False
+    for task in scoped_tasks(prompt):
+        if task.positive and not task.unrelated:
+            scene = scene_text(task.positive)
+            _request_candidates(task, scene, found)
+            force = force or bool(motion_in_task(scene, force_only=True))
+    include_related(found)
+    return found, force
+
+
+def detect(prompt: str, files: list[Path], *, paths_only=False, physical=None) -> dict[str, list[str]]:
+    """Return ordered domains with short provenance; input paths are caller-scoped."""
+    found = {'core': ['通用交付复核']}
+    if prompt:
+        found.update(request_scope(prompt)[0])
+
+    def add(domain, reason):
+        _add(found, domain, reason)
 
     for logical in files:
         # 路径语义、扩展名和输出均按正式名；仅打开文件时使用工作副本。
@@ -164,7 +196,9 @@ def detect(prompt: str, files: list[Path], *, paths_only=False, physical=None) -
             add('core', f'{origin} 未读：{type(exc).__name__}，人工核对范围')
             continue
         if suffix not in {'.bbmodel', '.json'}:
-            scan(text, _SOURCES, origin)
+            for domain, pattern in _SOURCE_PATTERNS.items():
+                if hit := pattern.search(text):
+                    add(domain, f'{origin}：{hit[0]}')
             continue
         if re.search(r'#\s*version\s+\d{3}|gl_FragColor|gl_Position', text):
             add('shader', origin + ' 内嵌着色器')
@@ -193,6 +227,9 @@ _CONTRACT = re.compile(r'\b(?:register\w*|(?:ResourceLocation|ResourceKey|Identi
 _DISPLAY = re.compile(r'\b(?:Component|Text)\.literal\(\s*"(?:\\.|[^"\\\n])*"\s*\)')
 _INPUT = re.compile(r'\b(?:keyPressed|keyReleased|mouseClicked|mouseReleased|mouseDragged|consumeClick|isKeyDown|KeyMapping|KeyBinding|sendToServer|ClientPlayNetworking\.send)\s*\(')
 _DRAW = re.compile(r'\b(?:draw\w*|render\w*|blit\w*|setShader\w*|addParticle|spawnParticle|sendParticles|setupAnim|setBounds|addRenderableWidget)\s*\(')
+_AUDIO = re.compile(r'\b(?:playSound|playLocalSound|playStreamingMusic)\s*\(')
+_CALLS = (('risk.compat', _CONTRACT), ('risk.client', _INPUT), ('risk.visual', _DRAW),
+          ('risk.visual', _SOURCE_PATTERNS['shader']), ('risk.audio', _AUDIO))
 _LEX = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*[\s\S]*?\*/|[;{}\n]')
 
 
@@ -211,6 +248,28 @@ def statements(text):
             yield ''.join(parts).strip()
             parts = []
     yield (''.join(parts) + text[start:]).strip()
+
+
+def _call_context(code, stack):
+    """跟随括号层级；嵌套调用结束只撤掉它自己的风险，保留外层消费者。"""
+    active = stack[-1] if stack else frozenset()
+    if not stack and code.count('(') == code.count(')'):
+        return active
+    if '(' not in code and ')' not in code:
+        return active
+    opening = {}
+    for risk, pattern in _CALLS:
+        for match in pattern.finditer(code):
+            start = match.end() - 1 if match[0].endswith('(') else code.find('(', match.end())
+            if start >= 0:
+                opening.setdefault(start, set()).add(risk)
+    for token in re.finditer(r'[()]', code):
+        if token[0] == '(':
+            parent = stack[-1] if stack else frozenset()
+            stack.append(parent | opening[token.start()] if token.start() in opening else parent)
+        elif stack:
+            stack.pop()
+    return active
 
 
 def source_index(path, *, logical=None):
@@ -233,7 +292,7 @@ def source_index(path, *, logical=None):
     signals = {}
     order, presentation = [], []
     context = [set()]
-    pending = set()
+    calls = []
     for statement in statements(text):
         if not statement:
             continue
@@ -242,7 +301,7 @@ def source_index(path, *, logical=None):
         code = _LEX.sub(lambda m: '""' if m[0][0] in "\"'" else m[0], statement)
         if statement == '}' and len(context) > 1:
             context.pop()
-        tags = [k for k, pattern in _SOURCES.items() if re.search(pattern, code, re.I)]
+        tags = [k for k, pattern in _SOURCE_PATTERNS.items() if pattern.search(code)]
         if re.search(_SOURCES['shader'], statement, re.I):
             tags.append('shader')
         if _CONTRACT.search(code) and '"' in code:
@@ -253,17 +312,9 @@ def source_index(path, *, logical=None):
             tags.append('risk.visual')
         if re.search(r'\b(?:partialTicks?|tickDelta|seekTime|frameTime)\b', code, re.I):
             tags.append('animation')
-        if re.search(r'\b(?:playSound|playLocalSound|playStreamingMusic)\s*\(', code):
+        if _AUDIO.search(code):
             tags.append('risk.audio')
-        # Keep multiline argument changes tied to the consumer, not to all
-        # other statements in the file. Distinguish identical lines by role.
-        tags.extend(pending)
-        if code.count('(') > code.count(')'):
-            pending.update(t for t in tags if t.startswith('risk.'))
-            if _CONTRACT.search(code):
-                pending.add('risk.compat')
-        elif ')' in code or code.endswith((';', '{', '}')):
-            pending.clear()
+        tags.extend(_call_context(code, calls))
         if statement.endswith('{'):
             context.append(context[-1] | {t for t in tags if t in {'risk.client', 'risk.visual'}})
         if statement != '}':

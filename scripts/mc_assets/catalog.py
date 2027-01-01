@@ -147,30 +147,60 @@ def query(s, action, args):
     return page(items, args)
 
 
+class AssetLinks:
+    """一份目录投影的依赖关系。正查沿现有边走；只有反查时才构造逆向表。"""
+
+    def __init__(self, assets):
+        self.assets = assets
+        self.reverse = None
+
+    def reachable(self, roots, *, reverse=False, exclude=()):
+        # 同组正在替换的节点不沿旧边继续；其新边由调用方作为起点统一提交。
+        seen = set(roots).difference(exclude)
+        if not seen:
+            return seen
+        if reverse and self.reverse is None:
+            self.reverse = defaultdict(set)
+            for key, asset in self.assets.items():
+                for dependency in asset['dependencies']:
+                    self.reverse[dependency].add(key)
+        todo = list(seen)
+        while todo:
+            key = todo.pop()
+            edges = self.reverse.get(key, ()) if reverse else self.assets[key]['dependencies']
+            for target in edges:
+                if target not in seen and target not in exclude:
+                    seen.add(target)
+                    todo.append(target)
+        return seen
+
+
 def graph(s, aid, *, reverse=False):
-    links = defaultdict(set)
-    for a in s.assets.values():
-        for dep in a['dependencies']:
-            src, dst = (dep, a['id']) if reverse else (a['id'], dep)
-            links[src].add(dst)
-    todo, seen = [aid], set()
-    while todo:
-        now = todo.pop()
-        if now not in seen:
-            seen.add(now)
-            todo.extend(links[now] - seen)
-    return seen - {aid}
+    return AssetLinks(s.assets).reachable([aid], reverse=reverse) - {aid}
+
+
+def providers(assets, *, paths=False):
+    """保留同一资源的所有提供者。省略命名空间只供源码路径线索查漏，不用于正式引用。"""
+    index = defaultdict(set)
+    for aid, asset in assets.items():
+        for rid in identity(asset):
+            index[rid].add(aid)
+            if paths and '/' in rid and ':' in rid:
+                index[rid.partition(':')[2]].add(aid)
+    return index
+
+
+def dependencies_of(aid, explicit, references, lookup):
+    """显式关系与文件引用共同决定直接依赖，取消其中一种不抹去另一种。"""
+    inferred = {key for rid in references for key in lookup.get(rid, ())}
+    return (set(explicit) | inferred) - {aid}
 
 
 def refresh_links(s, *, actor=None):
-    paths = defaultdict(set)
+    paths = providers(s.assets)
     affected = set()
     for aid, a in s.assets.items():
-        for rid in identity(a):
-            paths[rid].add(aid)
-    for aid, a in s.assets.items():
-        inferred = {i for rid in a['references'] for i in paths[rid]}
-        linked = sorted((set(a['explicit']) | inferred) - {aid})
+        linked = sorted(dependencies_of(aid, a['explicit'], a['references'], paths))
         if linked != a['dependencies']:
             affected.add(aid)
             affected.update(set(linked) ^ set(a['dependencies']))
@@ -205,7 +235,7 @@ def check_unique(s, a):
     require(len(taken) == len(a['files']), '同组的文件路径重复')
     check_native(s, a['id'], a.get('native'))
     for project, db in s.data['projects'].items():
-        def claim(f):
+        def claim(f, db=db, project=project):
             common = s.library_key(db, f['path'])
             return (common and key(common) in shared) or project == s.project and key(f['path']) in taken
 
@@ -371,6 +401,8 @@ def repair(s, args, actor, report):
             skipped.append({'path': row['path'], 'reason': str(exc)})
         else:
             require(a['files'][0]['sha256'] == row['sha256'], '扫描后发生变化，请重查')
+            # 扫描分类供检索使用，不代表作者确认了交付用途。
+            a['typeInferred'] = True
             imported.append(a['id'])
     refresh_links(s, actor=actor)
     for aid in [*imported, *by_asset]:

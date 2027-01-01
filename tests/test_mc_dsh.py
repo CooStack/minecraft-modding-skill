@@ -61,6 +61,8 @@ class DshTests(unittest.TestCase):
         scripts = self.hook.parent
         shutil.copy2(self.skill_root / 'scripts' / 'mc_environment.py', scripts / 'mc_environment.py')
         shutil.copy2(self.skill_root / 'scripts' / 'mc_prompt_scope.py', scripts / 'mc_prompt_scope.py')
+        shutil.copytree(self.skill_root / 'scripts/mc_recall', scripts / 'mc_recall',
+                        ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copytree(self.skill_root / 'assets', self.root / 'assets')
         shutil.copytree(self.skill_root / 'references', self.root / 'references')
         project = self.root / 'Minecraft 项目'

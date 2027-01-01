@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { styleContext } from './styles.js'
 import { admittedPrompt, registerGate, shouldLookup } from './review.js'
 import { registerAssets } from './assets.js'
+import { registerPalettes } from './palettes.js'
 
 export { Config } from './styles.js'
 
@@ -15,7 +16,8 @@ const source = 'minecraft-modding-knowledge'
 
 function lookup(input, signal) {
   return new Promise((resolve, reject) => {
-    const child = execFile(python, ['-E', '-s', '-B', '-X', 'utf8', join(scripts, 'mc_hook.py')], {
+    // 检索只依赖标准库。跳过用户和系统 site 初始化，不触发无关的启动脚本。
+    const child = execFile(python, ['-E', '-S', '-B', '-X', 'utf8', join(scripts, 'mc_hook.py')], {
       cwd: scripts, signal, timeout: 5000, maxBuffer: 256 * 1024, windowsHide: true,
     }, (error, stdout) => error ? reject(error) : resolve(stdout.trim()))
     child.stdin.on('error', reject)
@@ -26,11 +28,17 @@ function lookup(input, signal) {
 export const inject = ['workingDirectory', 'tools']
 
 export function apply(ctx, config = {}) {
-  registerAssets(ctx, registerGate(ctx, config))
+  // 两层 waterfall 共享这次准入的分析；其间若其他插件更换正文或工程，按最终准入重判。
+  const steps = new WeakMap()
+  registerPalettes(ctx)
+  registerAssets(ctx, registerGate(ctx, config, undefined, steps))
   const lifetime = new AbortController()
   ctx.effect(() => () => lifetime.abort())
-  ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
+  ctx.on('agent/pre-step', async (step, next) => {
+    const { agent, messages, signal } = step
     const decision = await next()
+    const saved = steps.get(step)
+    steps.delete(step)
     if (decision.kind !== 'enter' || !messages.length || signal.aborted || lifetime.signal.aborted) return decision
     try {
       const { session } = agent
@@ -40,7 +48,8 @@ export function apply(ctx, config = {}) {
       const prompt = admittedPrompt(messages, admitted)
       if (!prompt.trim()) return decision
       const cwd = ctx.workingDirectory.get(session)
-      if (!shouldLookup(prompt, cwd)) return decision
+      const candidate = saved?.prompt === prompt.trim() && saved.cwd === cwd ? saved.route.lookup : shouldLookup(prompt, cwd)
+      if (!candidate) return decision
       const stop = AbortSignal.any([signal, lifetime.signal])
       const text = await lookup({ prompt, cwd, host: 'dsh', ttl: 0 }, stop)
       if (!text || stop.aborted) return decision

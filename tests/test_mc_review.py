@@ -1,4 +1,6 @@
+from contextlib import closing
 import json
+import sqlite3
 import pytest
 from scripts import mc_review as review
 
@@ -119,10 +121,10 @@ def test_explicit_output_and_tamper(task):
     assert run('gate')[0]['missing'] == ['build/beam.fsh']
     updated, _ = run('sync','--replace-file','build/beam.fsh','build/new.fsh','renamed')
     assert not updated['missing'] and updated['replacements'] and 'shader' in updated['candidates']
-    path = state/'review.json'
-    doc = json.loads(path.read_bytes())
-    doc['scope'].pop('risk')
-    path.write_text(json.dumps(doc))
+    with closing(sqlite3.connect(state/'review.sqlite')) as db, db:
+        doc = json.loads(db.execute('SELECT body FROM review').fetchone()[0])
+        doc['scope'].pop('risk')
+        db.execute('UPDATE review SET body=?', (json.dumps(doc),))
     with pytest.raises(ValueError):
         run('gate')
 
@@ -182,7 +184,7 @@ def test_ingame_preparation_and_rerun(task):
     duplicate = submit(run, state, current, [prep])[0]
     assert duplicate['checks']['ingame.run']['status'] == 'PASS'
     assert submit(run, state, current, [dict(prep, note='same preflight, restated')])[0]['checks']['ingame.run']['status'] == 'PASS'
-    assert len([r for r in json.loads((state/'review.json').read_text(encoding='utf8'))['history'] if r['id']=='ingame.prepare']) == 1
+    assert len([r for r in review.ledger.read(state)['history'] if r['id']=='ingame.prepare']) == 1
     (state/'preflight.log').write_text('fixture: reviewed a different target')
     submit(run, state, current, [prep])
     assert run('gate')[0]['checks']['ingame.run']['status'] == 'STALE'
@@ -338,7 +340,7 @@ def test_mixed_risks_and_correction(task):
     for key in ('risk.visual','risk.client'):
         with pytest.raises(ValueError):
             submit(run,state,report,[risk_row(key,'logic.log')])
-    for path in ('missing', 'review.json', 'logic.log', str(f)):
+    for path in ('missing', 'review.json', 'review.sqlite', 'logic.log', str(f)):
         with pytest.raises(ValueError):
             run('sync','--correct','machine','not a machine',path)
     (state/'scope.diff').write_text('Controls.java: keyPressed -> sendToServer, no inventory or machine changes')
@@ -671,7 +673,7 @@ def test_ingame_motion_recheck_and_scoped_evidence(task):
         submit(run, state, r, [rows[0]])
     r, _ = run('sync', '--prompt', '玩家反馈移动抽搐')
     assert all(r['checks'][k]['status'] == 'STALE' for k in review.MOTION)
-    assert len(json.loads((state/'review.json').read_text(encoding='utf8'))['history']) == 2
+    assert len(review.ledger.read(state)['history']) == 2
     for entry in records['records']:
         entry['media'] = 'clip08'
     save()

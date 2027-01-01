@@ -22,6 +22,7 @@
 
 |想解决的问题|推荐阅读|
 |---|---|
+|玩家物品栏、设置页和教程书怎么做？|[原版物品栏边界](references/agent-art.md#容器界面) · [六套布局与配色表](references/gui-palettes.md) · [色卡预览](references/gui-palettes.png)|
 |想给已有模组写附属，从哪个系统开始查？|[社区模组子系统手册](references/community/handbook/index.md)按项目分章，[设计案例](references/community/ideas.md)按玩法给出源码位置。|
 |动画注册了，为什么角色不动？|先查 [GeckoLib 的控制器与时钟](references/community/geckolib/animation.md)，再对照 [Occultism 的职业变体](references/community/geckolib/occultism.md)和 [Neo Origins 的变形替身](references/community/geckolib/neo-origins.md)。|
 |如何让机器运转、停止并显示当前状态？|对照 [Theurgy 的设备动画](references/community/geckolib/theurgy.md)和 [Farmer’s Delight 的加工与分装](references/community/mainline/farmers-delight.md)，分别追踪服务端结算与客户端反馈。|
@@ -39,9 +40,11 @@
 
 ## 安装与使用
 
-三种模式任选一种。使用可信发布的 `Minecraft-Modding-Guide-<版本>.zip`，用 `Get-FileHash -Algorithm SHA256` 与维护者独立公布的摘要比对，解压到稳定目录，进入包含 `.agents` 和 `plugins` 的目录。**安装命令都从这个目录运行**。插件默认不注册提示词 Hook、不调用模型、不需要 API Key，也没有安装脚本或第三方包依赖。运行离线查询需要 Python 3.11+。
+三种模式任选一种。使用可信发布的 `Minecraft-Modding-Guide-<版本>.zip`，用 `Get-FileHash -Algorithm SHA256` 与维护者独立公布的摘要比对，解压到稳定目录，进入包含 `.agents` 和 `plugins` 的目录。**安装命令都从这个目录运行**。插件不调用模型、不需要 API Key，没有安装脚本或第三方包依赖。运行离线查询需要 Python 3.11+。
 
 ### DSH 插件
+
+完整插件默认不做通用知识召回。允许参考时，画板和建模入口可将本轮题面开头（最多 2048 个 UTF-16 代码单元）交给本机 Python 匹配[离线色卡](docs/dsh.md#绘图与建模共用色卡)。如需通用知识召回，改用下方的[本地检索插件](#提示词-hook可选)，两个入口不要同时启用。
 
 在「插件 → 添加插件」选择解压目录中的 `plugins/minecraft-modding-guide`。或用与宿主匹配的 DSH CLI 运行下列 PowerShell 命令。`dsh plugin add` 在 0.3.0-rc.2 要求把配置档名放在 `add` 前，把 `desktop` 换成目标配置档。
 
@@ -78,13 +81,13 @@ Copy-Item -Recurse ./plugins/minecraft-modding-guide/skills/minecraft-modding-gu
 
 > 使用 $minecraft-modding-guide，检查这个项目的 Minecraft 版本和加载器，再找出新增方块需要接入的注册、创造模式分类和数据生成入口。
 
-确认项目类型后，技能会回复「我已知道这是一个MC项目 (5.2.7)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
+确认项目类型后，技能会回复「我已知道这是一个MC项目 (5.3.0)」。括号中的版本可与 [SKILL.md](SKILL.md) 对照。升级时保留已验证的旧包，先停用旧版本和重复安装的副本。使用旧名 `minecraft-modding-skill` 的用户还需检查已有 Hook 路径。新包解压到独立目录，重新链接或添加新市场。回滚时切回旧目录。后续 Python 示例均相对于技能根目录。
 
 在 DSH 输入 `/mc-assets 资产名` 查找，`/mc-assets read 资产名` 直接读内容和更新时间。**锁只管写入。** 别人正在编辑时，照常读登记版；加 `work=工作单号` 可对照未发布稿，加 `version=版本号` 可读保留的旧版。智能体用 `asset_manager`，默认看分行摘要，程序仍可取结构化结果。独立技能用 `python -X utf8 scripts/asset_manager.py scan --root "工程目录"` 只读接入。默认复用项目的 `mod-assets`，不搬迁既有原件。见[资产读取、提交与恢复](references/asset-manager.md)和[原生创作工具](references/asset-native.md)。
 
 AI 自制资产的返修、跨会话续作、验收后提交及策略内的安全回收由智能体自行处理。已有文件不会自动触发授权。只有要替换受保护或来源未核实的原件时，才请用户核对具体文件；用户手改与并发冲突先保护双方。
 
-交付图标、平铺、模型等纹理时必须[独立盲审](references/texture-review.md)。新子代理先单看匿名成品，再与目标风格同尺度对照。作者自检、编译、预览和玩法测试都不能替签。关闭交付接管只关闭脚本拦截。
+交付图标、平铺、模型等纹理时必须[独立盲审](references/texture-review.md)。新子代理先描述匿名成品，再揭题对照易混对象。图标分评形态、美感、材质和画风；猜名不同先查所见的关键关系，保留明确的无提示辨认要求。返修只复审受影响项。作者自检、编译、预览和玩法测试都不能替签。关闭交付接管只关闭脚本拦截。
 
 DSH Guide 配置 → 交付审查门禁（`reviewGateEnabled: true`，默认开启）。本机根会话按请求和工程识别 Minecraft 制作、修改和受托验收，纯问答、仅观察、只读分析和列方案、维护向导本身不接管。另有实际委托（如列方案后立即实施）仍接管。接管时开工前按本轮 `--state` 初始化。普通对话最终文本先缓冲，工具调用正常送出；完成前重新运行[统一审查](references/delivery-review.md)。有待办时自动补验一次，未取得新进展就停止自动续跑。只剩失败判定时保留未通过结果，不再重复注入。可在同一工作区回复「继续补验」接续原账。确有必要权限缺口且无替代路径，或只差受保护原件的替换决定时，暂停等待。关闭后不拦截，独立资产提交仍须绑定验收台账。远程工程、子智能体和非对话请求不接管；只装 Markdown 技能没有宿主拦截。升级本地链接插件后重启 DSH 以加载新代码。
 
@@ -123,7 +126,9 @@ python -X utf8 scripts/mc_hook_manage.py doctor --target dsh
 python -X utf8 scripts/mc_hook_manage.py install --target dsh --dry-run
 ```
 
-若需要自动检索，在 DSH「插件 → 添加插件」中另选技能根目录的 `scripts/dsh`。它会把当前配置档的本地用户消息交给本机 Python 处理，按请求判断是否注入。明确说“建模不许参考该 Skill”时，本次跳过整条自动注入。可用 `python -X utf8 scripts/mc_hook_manage.py explain --prompt "NeoForge 机器的存档与网络同步"` 检查命中原因。更新知识后运行 `python -X utf8 scripts/mc_hook_manage.py build-index`。管理脚本不改 DSH 配置档，Codex 配置只有显式传 `--apply` 才会修改。备份与卸载范围见对应指南。
+若已安装独立 Skill 并需要自动检索，在 DSH「插件 → 添加插件」中选择技能根目录的 `scripts/dsh`。它与完整插件共用色卡、资产工具和交付审查，还会把当前配置档中符合条件的本地用户消息交给本机 Python 检索。明确说“建模不许参考该 Skill”时，跳过建模部分；同轮另行委托的配方、代码等仍单独判断。明确排除整个技能时，整轮跳过。
+
+可用 `python -X utf8 scripts/mc_hook_manage.py explain --prompt "NeoForge 机器的存档与网络同步"` 检查命中原因。更新知识后运行 `python -X utf8 scripts/mc_hook_manage.py build-index`。管理脚本不改 DSH 配置档，Codex 配置只有显式传 `--apply` 才会修改。备份与卸载范围见对应指南。
 
 ## 从 1.21.1 查 26.4 写法
 

@@ -2,10 +2,8 @@
 
 import json
 import os
-from pathlib import Path
-import shlex
 import sys
-from tempfile import NamedTemporaryFile
+from pathlib import Path
 
 
 EVENT = 'UserPromptSubmit'
@@ -32,17 +30,23 @@ def main():
         print(f'mc_codex: {type(error).__name__}', file=sys.stderr)
 
 
-def _handler():
-    paths = [sys.executable, str(Path(__file__).resolve())]
+def _quote(path):
     if os.name == 'nt':
-        python, script = ["'" + path.replace("'", "''") + "'" for path in paths]
+        return "'" + path.replace("'", "''") + "'"
+    import shlex
+    return shlex.quote(path)
+
+
+def _handler():
+    python, script = _quote(sys.executable), _quote(str(Path(__file__).resolve()))
+    if os.name == 'nt':
         python = '& ' + python
-    else:
-        python, script = map(shlex.quote, paths)
     return dict(type='command', command=f'{python} -E -s -B -X utf8 {script} {MARKER}', timeout=10)
 
 
 def _save(path, original, config):
+    from tempfile import NamedTemporaryFile
+
     data = (json.dumps(config, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode()
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
@@ -107,9 +111,7 @@ def manage(action, root, dry_run):
         if not current:
             scope = ''
             if root is not None:
-                project = str(folder.parent)
-                quoted = "'" + project.replace("'", "''") + "'" if os.name == 'nt' else shlex.quote(project)
-                scope = f' --root {quoted}'
+                scope = f' --root {_quote(str(folder.parent))}'
             action = 'update' if owned else 'install'
             raise ValueError(f'{path}：需要 1 个使用当前命令且无 matcher 限制的受管钩子，现有 {len(owned)} 个。用 {action} --target codex{scope} --dry-run 预览')
         if not Path(__file__).with_name('mc_hook.py').is_file():

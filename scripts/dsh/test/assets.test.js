@@ -70,7 +70,8 @@ async function setup(t, packaged = false, real = false) {
   mkdirSync(join(scripts, 'dsh'), { recursive: true })
   mkdirSync(cwd)
   writeFileSync(join(root, 'package.json'), '{"type":"module"}')
-  for (const file of ['assets.js', 'asset-view.js', 'review.js', 'review-history.js', 'styles.js', 'index.js']) {
+  const bundle = JSON.parse(readFileSync(join(source, 'scripts/dsh/package.json'), 'utf8'))
+  for (const file of bundle.files.filter(file => /^[\w-]+\.(?:js|json)$/.test(file))) {
     copyFileSync(join(source, 'scripts/dsh', file), join(scripts, 'dsh', file))
   }
   if (packaged) {
@@ -145,9 +146,9 @@ async function setup(t, packaged = false, real = false) {
     h.spawn();h.answer('匿名首读');h.follow();h.answer('画风对照')
     for (const fn of listeners['agent/pre-step']) await fn({agent:lead,messages:[],turn:1,signal},async()=>({kind:'enter',messages:[]}))
   }
-  f.init = () => {
+  f.init = (file = 'review.json') => {
     mkdirSync(f.state, { recursive: true })
-    writeFileSync(join(f.state, 'review.json'), JSON.stringify({ root: cwd }))
+    writeFileSync(join(f.state, file), JSON.stringify({ root: cwd }))
   }
   f.rows = file => readFileSync(join(f.state, `${file}.jsonl`), 'utf8').trim().split('\n').map(row => JSON.parse(row))
   return f
@@ -354,7 +355,8 @@ test('同轮真实委派、独立跟进与成功写入归属；关闭和新轮�
   const f = await setup(t)
   await f.start()
   await assert.rejects(f.tool('checkout', { asset: 'a' }), /init/)
-  f.init()
+  f.init('review.sqlite')
+  assert.equal((await f.tool('checkout', {asset:'a'})).request.state, f.state)
   const path = join(f.cwd, '名称.txt'), other = join(f.cwd, 'new.txt'), removed = join(f.cwd, 'old.txt')
   writeFileSync(path, '文本\r\n')
   writeFileSync(other, 'new')
@@ -397,6 +399,22 @@ test('同轮真实委派、独立跟进与成功写入归属；关闭和新轮�
   f.done('edit', receipt, {}, f.child)
   assert.ok(!existsSync(join(f.state, 'writes.jsonl')))
   assert.deepEqual((await f.tool('status')).request.reviewers, [])
+})
+
+test('重载后凭本轮委派事件恢复原子会话的台账，拒绝同名其他会话', async t => {
+  const f = await setup(t)
+  await f.start(); f.init('review.sqlite')
+  f.fire('agent/disposed', {agent:f.lead})
+  const h = reviewEvents(f.lead.session, f.cwd, f.marker)
+  h.spawn('artist')
+  await f.start(1, '继续补验')
+  assert.equal((await f.tool('renew', {}, {}, f.child)).request.state, f.state)
+  const path = join(f.cwd, 'output.txt')
+  writeFileSync(path, 'result')
+  f.done('write', {path, after:'result'}, {}, f.child)
+  assert.equal(f.rows('writes')[0].agent, 'artist')
+  f.child.session.id = f.child.id = 'unrelated'
+  await assert.rejects(f.tool('renew', {}, {}, f.child), /台账不匹配/)
 })
 
 test('原生回执去除内容、图片和历史重放；只将正式导出记为写入', async t => {
@@ -616,7 +634,8 @@ test('已审贴图接入普通构建前提示原件授权，接入后仍须集�
   writeFileSync(files[0].copy, pixels)
   writeFileSync(join(f.state, 'sample.png'), pixels)
   const pass = {verdict:'PASS',reason:'fixture'}
-  const item = {asset:path, sha256:sha(pixels), view:'sample.png', blind:'button', reference:'fixture', identity:pass, material:pass, style:pass}
+  const item = {asset:path, sha256:sha(pixels), view:'sample.png', blind:'button', reference:'fixture',
+    kind:'icon', scores:{form:4, beauty:4, material:4, style:4}, identity:pass, material:pass, style:pass}
   writeFileSync(join(f.state, 'receipt.json'), JSON.stringify({method:'subagent',reviewer:'reader',items:[item]}))
   review('record', [], {revision:review('status').revision, results:[{id:'risk.texture',status:'PASS',note:'fixture',
     expected:'button',observed:'button',inputs:[path],authors:['lead'],textureReview:'receipt.json',evidence:['sample.png','receipt.json']}]})

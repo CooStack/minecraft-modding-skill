@@ -39,6 +39,18 @@ def test_work_face_guide_uses_the_same_scope_as_automatic_retrieval():
         assert all(hit.get('section') != title for hit in read_cases(phrase, '-v', 'guide'))
 
 
+def test_tinted_ramp_guide_follows_shading_not_palette_controls():
+    for mode in ('guide', 'experience'):
+        for prompt, expected in [('给青釉灯的次亮面加暖反光', True), ('像素贴图怎么藏色', True),
+                                 ('设计一套像素调色板', True), ('隐藏色板按钮，给木纹贴图加一点藏色', True),
+                                 ('隐藏色板按钮', False), ('收藏色卡', False), ('只检查贴图尺寸', False),
+                                 ('只改像素调色板的隐藏色板按钮代码', False), ('只导出像素调色板', False),
+                                 ('隐藏像素调色板按钮', False),
+                                 ('只改像素调色板的导出路径', False), ('不用藏色，只改贴图尺寸', False)]:
+            hits = read_cases(prompt, '-v', mode)
+            assert any('#按明暗位置藏色' in hit.get('evidence', '') for hit in hits) == expected, (prompt, hits)
+
+
 def test_gameplay_review_in_manual_guide():
     for positive, adjacent, section in [
         ('喷壶物品提示全是固定教学', '首次使用只播放一次音效', '首次使用与物品提示'),
@@ -478,6 +490,7 @@ def test_camera_feedback_routes():
 
 def test_inventory_ui_uses_visible_regions_in_manual_search():
     for prompt, expected in [('交易菜单隐藏背包槽位，只显示玩家快捷栏供取物', True),
+                             ('HUD 快捷栏的背景换肤', True), ('航海日志界面显示玩家装备槽', True),
                              ('炼金台界面展示玩家背包并优化 HUD 能量计', True),
                              ('交易菜单只显示玩家背包剩余空间', False),
                              ('container screen with player inventory', True),
@@ -485,6 +498,16 @@ def test_inventory_ui_uses_visible_regions_in_manual_search():
                              ('服务端玩家背包和箱子之间转移物品', False)]:
         results = read_cases(prompt, '-v', 'guide')
         assert any(r.get('section') == '容器界面中的玩家物品栏' for r in results) == expected, prompt
+
+
+def test_gui_palettes_are_searchable_by_purpose():
+    for prompt, expected in [('配置页布局', True), ('设计无背包的悬赏看板界面', True),
+                             ('教程书排版', True), ('调试 HUD 配色', True),
+                             ('设计 HUD，快捷栏旁的倒计时', True), ('设计宠物背包界面', True),
+                             ('设计传送界面，玩家快捷栏保留，目的地列表重新配色', True),
+                             ('给玩家物品栏界面配色', False), ('服务端配置项默认值', False)]:
+        results = read_cases(prompt, '-v', 'guide', '--limit', '4')
+        assert any('gui-palettes.md' in r.get('decision', '') for r in results) == expected, prompt
 
 
 def test_experience_sources_and_sections():
@@ -592,3 +615,16 @@ def test_guide_reports_only_returned_clause_matches():
     first,=read_cases(phrase,'-v','guide','--limit','1')
     assert first['section']==hits[0]['section']
     assert len(first['unmatched'])==2
+
+
+def test_guide_does_not_credit_excluded_or_foreign_uses_of_the_same_words():
+    for text, excluded in [('MC 做一个法杖音效，另外给 Python 脚本添加音效', '另外给 Python 脚本添加音效'),
+                           ('MC 改动画，另给法杖贴图，法杖动画保持不变', '法杖动画保持不变'),
+                           ('MC 修改配方，另外修复 Guide 插件的配方示例', '另外修复 Guide 插件的配方示例')]:
+        hits = read_cases(text, '-v', 'guide')
+        assert hits[0]['unmatched'] == [excluded]
+        assert all(text.count('，') + 1 not in h['clauses'] for h in hits)
+    for mode in ('guide', 'experience'):
+        hits = read_cases('MC 给角色制作爆炸特效图标', '-v', mode)
+        assert hits and all('特效' not in hit['section'] for hit in hits)
+        assert read_cases('MC 画个镐子图标，一切参考图都禁止查看', '-v', mode) == [{'hits': 0}]

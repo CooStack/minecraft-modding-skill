@@ -1,11 +1,11 @@
 {
   "name": "@local/minecraft-modding-context",
-  "version": "5.2.7",
+  "version": "5.3.0",
   "private": true,
   "type": "module",
   "engines": { "dsh": "^0.3.0-rc.1 || ^0.4.0-rc.1" },
   "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
-  "files": ["index.js", "styles.js", "review.js", "review-history.js", "assets.js", "asset-view.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "docs"],
+  "files": ["index.js", "styles.js", "review.js", "review-history.js", "routing.js", "workspace.js", "task-contract.json", "project-markers.json", "assets.js", "palettes.js", "asset-view.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "docs"],
   "scripts": { "test": "node --test test/*.test.js" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },

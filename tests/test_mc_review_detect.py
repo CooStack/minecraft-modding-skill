@@ -61,6 +61,28 @@ def test_literal_delta_vs_layout_delta(tmp_path):
     assert 'risk.visual' in impacts(tmp_path,[f.name],before,[])[1]
 
 
+def test_nested_operands_retain_only_the_enclosing_risk(tmp_path):
+    calls = {'ResourceLocation.fromNamespaceAndPath': 'risk.compat', 'level.playSound': 'risk.audio',
+             'graphics.blit': 'risk.visual', 'client.sendToServer': 'risk.client',
+             'new ShaderProgram': 'risk.visual', 'SAVE_KEY = compose': 'risk.compat'}
+    for suffix in ('java', 'kt'):
+        f = tmp_path / f'Example.{suffix}'
+        for call, risk in calls.items():
+            code = (f'{call}(\n  owner.id(next(\n   ")")), /* ) */\n  "old");\n'
+                    'unrelated(\n  helper(),\n  "other");')
+            f.write_text(code, encoding='utf8')
+            before = {f.name: source_index(f)}
+            f.write_text(code.replace('old', 'new'), encoding='utf8')
+            assert impacts(tmp_path, [f.name], before, [])[1][risk] == [f.name]
+            f.write_text(code.replace('other', 'new'), encoding='utf8')
+            assert set(impacts(tmp_path, [f.name], before, [])[1]) == {'risk.result'}
+        nested = 'consume(\n  level.playSound(\n    event()),\n  "unchanged");'
+        f.write_text(nested, encoding='utf8')
+        before = {f.name: source_index(f)}
+        f.write_text(nested.replace('unchanged', 'new'), encoding='utf8')
+        assert 'risk.audio' not in impacts(tmp_path, [f.name], before, [])[1]
+
+
 def test_natural_scopes():
     for prompt, want in [
         ('做一把蓄力后砸地的战锤', {'item', 'gameplay', 'held_animation', 'animation'}),
@@ -74,6 +96,9 @@ def test_natural_scopes():
         ('做个生物群系，新增矿石和战利品表', {'worldgen', 'block', 'data'}),
         ('攻击怪物伤害不同步', {'entity', 'combat', 'gameplay', 'network'}),
         ('兼容别的模组机器，优化客户端界面卡顿', {'compat', 'build', 'machine', 'performance', 'client', 'ui'}),
+        ('教程书配色与排版', {'ui'}), ('做一个旅行日志的详情页', {'ui'}),
+        ('调整任务面板布局', {'ui'}),
+        ('改造玩家物品栏', {'ui'}), ('更换快捷栏底板', {'ui'}),
         ('在游戏内建造一座塔', {'construction', 'client'}),
     ]:
         result = detect(prompt, [])
@@ -83,6 +108,8 @@ def test_natural_scopes():
 
 def test_narrow_edits_do_not_expand_subject():
     for prompt, avoid in [
+        ('只改教程书的物品图标', {'ui'}), ('修改服务端配置项', {'ui'}),
+        ('设计一个金属面板方块的配色', {'ui'}), ('修复服务端玩家背包的容量', {'ui'}),
         ('只改法杖施法动画的贴图', {'item', 'held_animation', 'gameplay'}),
         ('只改火球伤害', {'vfx', 'shader'}), ('做魔法阵图标', {'vfx', 'shader'}),
         ('只做法杖施法时的粒子', {'item', 'held_animation', 'gameplay'}),

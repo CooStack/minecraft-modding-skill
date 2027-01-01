@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 import shutil
 
-from .catalog import check_unique, graph, identity, refresh_links, resolve, snapshot, strings
+from .catalog import (AssetLinks, check_unique, identity, providers,
+                      refresh_links, resolve, snapshot, strings)
 from .native import discover, game_image, provides, references, resource_id, validate_file
 from .ownership import approval_rows, published_origin
 from .storage import preserve, proof_paths, receipts, reclaimable, recycle, state_info, storage_plan
@@ -21,12 +22,12 @@ class ProtectedOverwrite(ValueError):
 
 def gate(s, order, folder, reviewers, *, textures_only=False):
     if __package__.startswith('scripts.'):
-        from .. import mc_review
+        from ..mc_review_service import ReviewService
     else:
-        import mc_review
+        from mc_review_service import ReviewService
     require(folder and str(folder) in order['reviews'], '提交前须绑定本工作单的 Guide 台账')
     state_info(s.root, folder)
-    report, code = mc_review.main(['gate', '--candidate', '--workspace', str(s.root), '--state', str(folder)])
+    report = ReviewService().gate(folder, workspace=s.root, candidate=True)
     require(report.get('work') == order['id'], '台账工作单不符')
     missing = [k for k, row in report['checks'].items() if row['status'] not in ('PASS', 'N/A')]
     texture = report['checks'].get('risk.texture')
@@ -36,7 +37,7 @@ def gate(s, order, folder, reviewers, *, textures_only=False):
                 '先解决工作单阻塞、缺件和归属问题')
         report['texturesOnly'] = True
     else:
-        require(code == 0 and report['complete'] and not report.get('blocked'),
+        require(report['complete'] and not report.get('blocked'),
                 '验收未完成，保留工作稿：' + '；'.join(missing + report.get('blocked', []) + report.get('missing', [])))
     if reviewers is not None and texture:
         required = {texture.get('textureReviewer'), *texture.get('textureSigned', {}).values()}
@@ -118,9 +119,8 @@ def finish_tracking(s, args, actor, folder, reviewers):
         return dict(work=order['id'], verified=_record_writes(s, order, folder, report, actor), accepted=accepted)
 
 
-def _validate_links(s, g, order, report, baseline):
-    require(not order['links'], '临时联调不能直接发布；改用已确认的正式依赖并解除临时引用')
-    for aid, old in g['dependencies'].items():
+def _validate_dependencies(s, versions, report, baseline):
+    for aid, old in versions.items():
         dep = s.assets[aid]
         require(dep['version'] and dep['status'] != 'archived', '依赖没有可用的正式版：' + dep['name'])
         for f in dep['files']:
@@ -183,7 +183,8 @@ def validate(s, g, order, args, report, folder, host):
     rows = file_rows(s, g)
     require(dirty(s, g, rows), '没有实际修改，使用 release')
     ledger = _same_review(s, order, folder, report)
-    _validate_links(s, g, order, report, ledger['baseline'])
+    require(not order['links'], '临时联调不能直接发布；改用已确认的正式依赖并解除临时引用')
+    _validate_dependencies(s, g['dependencies'], report, ledger['baseline'])
     candidates = {}
     for aid, target in g['targets'].items():
         a = s.assets[aid]
@@ -218,16 +219,26 @@ def validate(s, g, order, args, report, folder, host):
     if manual:
         raise ProtectedOverwrite('仅以下受保护或来源未确认的原件需用户 authorize：' + '、'.join(r['path'] for r in manual))
     available = {rid for aid in g['targets'] for rid in identity({**s.assets[aid], **candidates.get(aid, {})})}
-    discovered = None
-    for aid, update in candidates.items():
+    discovered = lookup = None
+    roots = set()
+    for update in candidates.values():
+        roots.update(update['explicit'])
         for ref in update['references']:
             if ref in available:
                 continue
-            matches = [a for a in s.assets.values() if a['id'] not in candidates and ref in identity(a)]
+            if lookup is None:
+                lookup = providers(s.assets)
+            matches = sorted(lookup.get(ref, set()) - candidates.keys())
             if matches:
-                require(any(a['version'] and a['status'] != 'archived' and
-                            all(digest(s.file(f['path'])) == f['sha256'] for f in a['files']) for a in matches),
-                        '引用了缺失或变更中的正式文件：' + ref)
+                # 已锁定的直接提供者在入口处已验。新增引用只取真正可用的提供者。
+                for key in matches:
+                    asset = s.assets[key]
+                    if key in g['dependencies'] or (asset['version'] and asset['status'] != 'archived' and
+                            all(digest(s.file(f['path'])) == f['sha256'] for f in asset['files'])):
+                        roots.add(key)
+                        break
+                else:
+                    raise ValueError('引用了缺失或变更中的正式文件：' + ref)
                 continue
             namespace = ref.partition(':')[0]
             if namespace != 'minecraft' and any(resource_id(f['path']).partition(':')[0] == namespace for f in update['files']):
@@ -238,6 +249,10 @@ def validate(s, g, order, args, report, folder, host):
                             discovered.add(item['resourceId'])
                             discovered.update(provides(Path(item['path']), s.logical(item['path'])))
                 require(ref in discovered, '本命名空间引用尚未登记或缺件：' + ref)
+    # 旧工作单或新添加的引用可能不在签出版本表。按实选引用复核传递上游。
+    extra = AssetLinks(s.assets).reachable(roots, exclude=candidates) - g['dependencies'].keys()
+    if extra:
+        _validate_dependencies(s, {key: s.assets[key]['version'] for key in extra}, report, ledger['baseline'])
     return rows, candidates
 
 
@@ -390,7 +405,7 @@ def _publish(s, g, order, args, actor, report, rows, candidates):
         raise
     _finish(s, journal, True)
     return dict(work=order['id'], updatedAt=event['time'], published={aid: s.assets[aid]['version'] for aid in candidates},
-                affected=sorted({i for aid in candidates for i in graph(s, aid, reverse=True)} - candidates.keys()),
+                affected=sorted(AssetLinks(s.assets).reachable(candidates, reverse=True) - candidates.keys()),
                 revision=report['revision'])
 
 

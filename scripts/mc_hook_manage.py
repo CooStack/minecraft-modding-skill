@@ -117,25 +117,28 @@ def _dsh_driver():
     return """import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 const { apply } = await import(pathToFileURL(resolve(process.argv[2])).href);
-let callback;
+const listeners = [];
 const cwd = process.cwd();
 const session = { id: 'benchmark-session', header: {} };
 const ctx = {
   workingDirectory: { host: () => null, get: () => cwd },
   systemPrompt: { section: () => {} },
   effect: setup => setup(),
-  on: (name, handler) => { if (name === 'agent/pre-step') callback = handler; },
+  on: (name, handler, options) => {
+    if (name === 'agent/pre-step') listeners[options?.prepend ? 'unshift' : 'push'](handler);
+  },
 };
 apply(ctx);
 let input = '';
 for await (const part of process.stdin) input += part;
 const request = JSON.parse(input);
-const message = { id: 'benchmark-user', source: { kind: 'user' },
+const message = { id: 'benchmark-user', role: 'user', source: { kind: 'user' },
   content: [{ type: 'text', text: request.prompt }] };
-const decision = await callback({ agent: { session }, messages: [message],
-  signal: new AbortController().signal }, async () => ({ kind: 'enter', messages: [message] }));
+const step = { agent: { session }, turn: 1, messages: [message], signal: new AbortController().signal };
+const decision = await listeners.reduceRight((next, handler) => () => handler(step, next),
+  async () => ({ kind: 'enter', messages: [message] }))();
 if (decision.messages[0] !== message || message.content.length !== 1) throw Error('mutated user message');
-process.stdout.write(decision.messages.find(m => m.source.form === 'recall')?.content[0].text ?? '');
+process.stdout.write(decision.messages.find(m => m.source.kind === 'minecraft-modding-knowledge')?.content[0].text ?? '');
 """
 
 
@@ -164,7 +167,8 @@ def _measure_core(iterations):
 
 def _process_command(kind, cache, env):
     if kind == 'codex':
-        return [sys.executable, '-B', '-X', 'utf8', str(SCRIPTS / 'mc_codex.py')], env
+        from mc_codex import MARKER
+        return [sys.executable, '-E', '-s', '-B', '-X', 'utf8', str(SCRIPTS / 'mc_codex.py'), MARKER], env
     node = shutil.which('node')
     if not node:
         raise RuntimeError('DSH 性能基准需要 Node.js，请将 node 所在目录加入 PATH')

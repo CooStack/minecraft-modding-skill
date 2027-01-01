@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { Config, styleContext } from './skills/minecraft-modding-guide/scripts/dsh/styles.js'
 import { registerGate } from './skills/minecraft-modding-guide/scripts/dsh/review.js'
 import { registerAssets } from './skills/minecraft-modding-guide/scripts/dsh/assets.js'
+import { registerPalettes } from './skills/minecraft-modding-guide/scripts/dsh/palettes.js'
 
 export { Config }
 
 export const inject = ['skills', 'workingDirectory', 'tools']
 
 export function apply(ctx, config = {}) {
+  registerPalettes(ctx)
   registerAssets(ctx, registerGate(ctx, config))
   const path = fileURLToPath(new URL('./skills/minecraft-modding-guide/SKILL.md', import.meta.url))
   const skill = readFileSync(path, 'utf8').replaceAll('\r\n', '\n')

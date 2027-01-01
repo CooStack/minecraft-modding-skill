@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / 'packaging/guide'
+BINARY = {'.sqlite', '.png'}
 
 
 def runtime_files():
@@ -21,8 +22,10 @@ def runtime_files():
         path = ROOT / name
         if not meta.startswith('100644 ') or not meta.endswith(' 0') or path.resolve(strict=True) != path:
             raise ValueError(f'{name}：打包要求 Git 模式 100644、阶段 0，路径不能经过链接')
-        if path.suffix not in {'.md', '.yaml', '.yml', '.py', '.template', '.sqlite', '.json',
-                               '.jsonl', '.csv', '.tsv', '.html', '.js', '.svg'} or any(
+        if path.suffix == '.png' and not name.startswith('references/'):
+            raise ValueError(f'{name}：仅允许在 references 下发布 PNG 参考图')
+        if path.suffix not in BINARY | {'.md', '.yaml', '.yml', '.py', '.template', '.json',
+                                        '.jsonl', '.csv', '.tsv', '.html', '.js', '.svg'} or any(
                 part.startswith('.') or part in ('__pycache__', 'node_modules') for part in Path(name).parts):
             raise ValueError(f'{name}：检查 runtime_files() 允许的文件扩展名和目录')
         yield name
@@ -59,7 +62,7 @@ def build(output):
         data = source.read_bytes()
         if target == f'{plugin}/client.js':
             data = data.replace(b'@local/minecraft-modding-context', name.encode())
-        if source.suffix != '.sqlite':
+        if source.suffix not in BINARY:
             if data.startswith(b'\xef\xbb\xbf'):
                 raise ValueError(f'{target}：请另存为 UTF-8 无 BOM')
             data = data.decode('utf8').replace('\r\n', '\n').encode()

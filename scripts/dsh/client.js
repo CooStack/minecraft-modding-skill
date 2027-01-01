@@ -9,13 +9,26 @@ window.__ModuleLoader__.load({
     const defaults = '16:80,32:10,64:7.5,128:2.5'
     const rowStyle = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }
     const hint = { fontSize: 13, color: 'var(--dsw-alias-label-secondary)' }
+    // 整条回执跟随宿主的次级字号，按钮外的常驻提醒也不继承聊天正文样式。
+    const toolRow = {
+      minWidth: 0, overflowWrap: 'anywhere', color: hint.color, fontWeight: 400,
+      fontSize: 'var(--dsh-content-font-size-secondary, 13px)',
+      lineHeight: 'calc(24px + var(--dsh-content-font-delta-secondary, 0px))',
+    }
+    // 沿用文件预览的代码卡片样式，长路径和报告正文仍可直接折行阅读。
+    const toolPreview = {
+      marginBlock: 4, marginInlineStart: 4, padding: '12px 22px', borderRadius: 'var(--dsw-radius-lg, 16px)',
+      background: 'var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-layer-1))',
+      color: 'var(--dsw-alias-label-primary)', font: 'var(--dsw-font-markdown-code-block, 12px/1.6 var(--ds-font-family-code, monospace))',
+      whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
+    }
 
     function RejectionNotice({ code, children, host }) {
       if (!code?.startsWith('【Minecraft Guide】交付未通过：')) return children
-      return h('details', { style: { minWidth: 0 } },
-        h('summary', { style: { ...hint, display: 'list-item', listStylePosition: 'inside',
-          cursor: 'pointer', fontWeight: 500, lineHeight: '24px' } }, host.zh() ? '交付驳回' : 'Delivery rejected'),
-        h('div', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginBlockStart: 4 } }, code))
+      return h('details', { style: toolRow },
+        h('summary', { style: { display: 'list-item', listStylePosition: 'inside', cursor: 'pointer', font: 'inherit', color: 'inherit' } },
+          host.zh() ? '交付驳回' : 'Delivery rejected'),
+        h('div', { style: toolPreview }, code))
     }
 
     // 同一个动作可能是预览、执行或部分完成。不同结果不能共用一个成功摘要。
@@ -201,7 +214,7 @@ window.__ModuleLoader__.load({
       if (row.running) return [zh ? `正在处理 · ${label}` : `Working · ${label}`]
       if (row.failed) {
         const status = row.failed === 'stopped' ? (zh ? '已停止' : 'Stopped') : (zh ? '操作失败' : 'Failed')
-        return [`${label} · ${status}`,row.text?.split('\n',1)[0]]
+        return [status,label,row.text?.split('\n',1)[0]]
       }
       if (row.invalid) return [zh ? '旧版回执不完整' : 'Incomplete legacy receipt']
       if (row.action === 'scratch' && row.kind) {
@@ -239,21 +252,22 @@ window.__ModuleLoader__.load({
       const rows = useChat ? useChat(chat => receiptRun(chat,block,row),
         (a,b) => a.length === b.length && a.every((item,i) => item === b[i])) : [row]
       if (!rows.length) return null
-      const [title,detail] = summary(rows,zh)
+      const caption = summary(rows,zh).filter(Boolean).join(' · ')
       const style = {display:'flex', alignItems:'center', gap:6, maxWidth:'100%', minWidth:0, border:0, padding:0,
-        background:'transparent', textAlign:'start', font:'inherit', ...hint, lineHeight:'24px'}
+        background:'transparent', textAlign:'start', font:'inherit', color:'inherit'}
       const interactive = Boolean(row.text)
+      // 只有能展开的回执才省略长摘要；纯状态行没有其他入口可读全文。
+      const captionStyle = interactive ? {minWidth:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'} : {minWidth:0,whiteSpace:'normal'}
       const control = interactive ? {type:'button','aria-expanded':expanded,onClick:toggle,style:{...style,cursor:'pointer'}} : {style}
-      return h('div',{style:{minWidth:0,overflowWrap:'anywhere'},role:row.failed ? 'alert' : row.running ? 'status' : undefined},
+      return h('div',{style:toolRow,role:row.failed ? 'alert' : row.running ? 'status' : undefined},
         h(interactive ? 'button' : 'div',control,
           icon(16,glyph(row.action)),
-          h('span',{style:{flexShrink:0,maxWidth:'calc(100% - 48px)'}},title),
-          detail && h('span',{style:{minWidth:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},`· ${detail}`),
+          h('span',{style:captionStyle},caption),
           interactive && icon(14,expanded ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6')),
-        (row.notice || row.attention) && h('div',{role:'alert',style:{whiteSpace:'pre-wrap',marginInlineStart:22}},
+        (row.notice || row.attention) && h('div',{role:'alert',style:{whiteSpace:'pre-wrap',marginInlineStart:22,lineHeight:1.6}},
           row.notice || (row.changed ? (zh ? '磁盘内容与登记版不同' : 'Disk differs from the registered version') :
             row.protectedFiles ? (zh ? '受保护文件待核对' : 'Review protected files') : (zh ? '有待核对事项，请查看详情' : 'Review the details before continuing'))),
-        expanded && interactive && h('div',{style:{whiteSpace:'pre-wrap',overflowWrap:'anywhere',marginInlineStart:22,marginBlockStart:4}},
+        expanded && interactive && h('div',{style:toolPreview},
           rows.map((item,i) => h('div',{key:i,style:{marginBlockStart:i ? 8 : 0}},
             item.project && h('div',null,`${zh ? '子工程：' : 'Project: '}${item.project}`),
             !item.kind && item.name && !item.text.includes(item.name) && h('div',null,item.name),

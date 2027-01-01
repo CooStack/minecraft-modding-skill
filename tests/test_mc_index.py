@@ -21,7 +21,7 @@ class IndexTest(unittest.TestCase):
         self.addCleanup(paths.stop)
         self.tsv = self.root/'references/experience/systems/01.tsv'
         for name, text in {
-            'scripts/mc_index.py': '', 'scripts/mc_ideas.py': '',
+            'scripts/mc_index.py': '', 'scripts/mc_recall/cards.py': '',
             'SKILL.md': '---\nname: hidden_metadata\n---\n# 规则\n先确认项目版本和加载器。\n先确认项目版本和加载器。',
             'references/community/handbook/example.md': '# 示例\n## 物品同步\n跟踪物品从发送到接收的全部过程。',
             'references/minecraft-1.21.1/atlas/item.md': '# NeoForge\n## ClientPacket\n检查包处理入口与执行线程。',

@@ -4,6 +4,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, rea
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assetCall, assetMeta, assetResult, fields, readable, renderAsset } from './asset-view.js'
+import { hasLedger } from './review-history.js'
 
 const scripts = dirname(dirname(realpathSync(fileURLToPath(import.meta.url))))
 const python = process.env.MC_DSH_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
@@ -54,7 +55,8 @@ function caller(ctx, getTask, exec, readOnly = false) {
     owner = root.id
   }
   let task = getTask(owner)
-  if (task && (relative(cwd, realpathSync(task.cwd)) || (name !== 'lead' && !task.members?.has(name)))) {
+  const member = name === 'lead' || task?.members?.has(name) || task?.children?.get(session.id) === name
+  if (task && (relative(cwd, realpathSync(task.cwd)) || !member)) {
     if (!readOnly) throw Error('当前工作区或委派与本轮台账不匹配')
     task = undefined // 只查当前工作区，不继承其他任务的台账或委派。
   }
@@ -102,7 +104,7 @@ async function dispatch(ctx, getTask, input, exec, user, binding) {
   const { session, actor, task, cwd } = caller(ctx, getTask, exec, !writable(input.action, args))
   const root = projectRoot(cwd, input.project)
   if (binding && (root !== binding.root || actor.task !== binding.task)) throw Error('会话任务或工程已变化，请重新预览')
-  if (task && writable(input.action, args) && !lstatSync(join(task.state, 'review.json'), { throwIfNoEntry: false })?.isFile()) {
+  if (task && writable(input.action, args) && !hasLedger(task.state)) {
     throw Error('本轮须先使用宿主指定的 --state 运行 mc_review.py init，核对工程目录后再写入')
   }
   const policy = ctx.get('sandboxPolicy')?.resolve({ session, parent: exec.parent?.token })
@@ -128,8 +130,7 @@ async function dispatch(ctx, getTask, input, exec, user, binding) {
 
 // 宿主只追加自己的回执，不创建、修复或重定向审查台账。
 function append(task, file, rows) {
-  if (!rows.length || inside(task.cwd, task.state) || relative(task.state, realpathSync(task.state)) ||
-    !lstatSync(join(task.state, 'review.json')).isFile()) return
+  if (!rows.length || inside(task.cwd, task.state) || relative(task.state, realpathSync(task.state)) || !hasLedger(task.state)) return
   const path = join(task.state, file)
   const prior = lstatSync(path, { throwIfNoEntry: false })
   if (prior && (!prior.isFile() || prior.nlink !== 1)) throw Error('回执路径不安全')
